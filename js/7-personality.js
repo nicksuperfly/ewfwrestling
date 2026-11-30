@@ -936,7 +936,9 @@
     // jealous mate cracks
     const jr = relsOf(W.id, st).find(r => r.t === 'jealous' && r.by !== W.id && outsiders.some(o => o.id === r.other));
     if (jr && ctx.summary && ctx.summary.titleWon) out.push({ type: 'jump', att: byId(jr.other), vic: W, jealous: true, w: 3 });
-    return out;
+    // BATCH 19: ONE FEUD AT A TIME. No attacks between superstars where one is busy feuding with someone else
+    const can19 = (a, b) => !a || !b || typeof window.ewfCanFeud !== 'function' || window.ewfCanFeud(a.id, b.id);
+    return out.filter(a => a.type === 'interrupt' ? can19(a.ch, a.champ) : can19(a.att, a.vic));
   }
 
   function runAngle(a, ctx, done) {
@@ -1626,7 +1628,9 @@
     const st = load();
     const pIds = (participants || []).map(p => p && p.id);
     const cands = [];
+    const can19 = (a, b) => typeof window.ewfCanFeud !== 'function' || window.ewfCanFeud(a, b);
     free.forEach(w => {
+      if (!pIds.some(id => id && can19(w.id, id))) return; // BATCH 19: busy with another feud
       let wt = 1, vic = null;
       if (isBad(w.id, st)) wt += 2;
       const f = st.furious[w.id];
@@ -1637,9 +1641,11 @@
     });
     if (!cands.length) return null;
     const c = weighted(cands);
+    if (c.vic && !can19(c.w.id, c.vic)) c.vic = null;
     if (!c.vic) {
-      const goods = pIds.filter(id => id && !isBad(id, st));
-      c.vic = (goods.length ? pick(goods) : pick(pIds)) || null;
+      const okIds = pIds.filter(id => id && can19(c.w.id, id));
+      const goods = okIds.filter(id => !isBad(id, st));
+      c.vic = (goods.length ? pick(goods) : pick(okIds)) || null;
     }
     return { attacker: c.w, victimId: c.vic };
   }

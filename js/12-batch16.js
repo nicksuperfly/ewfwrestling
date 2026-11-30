@@ -103,6 +103,7 @@
   window.ewfGetBookings = load;
   window.ewfBookingsFull = () => load().length >= BK_CAP;
   window.ewfQueueBooking = function (m) {
+    try { fixTitleOnly(m); } catch (e) {} // BATCH 19: Hardcore title fix on queued bookings
     const list = load();
     if (list.length >= BK_CAP) {
       popup(`📋 CARD'S FULL!\n\nThere are already ${BK_CAP} matches booked for the next shows. Fight it now, or let it go!`);
@@ -262,8 +263,25 @@
     const ok = opts.find(x => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(x).locked)) || 'Normal Match';
     return pre + ok;
   }
+  // BATCH 19 (Nicko): the HARDCORE title is only defended in hardcore-style matches
+  const HC_TYPES = ['Ladder Match', 'Tables Match', 'TLC Match', 'Hardcore Match', 'Ambulance Match'];
+  const hcOpen = t => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(t).locked);
+  window.EWF_HC_TYPES = HC_TYPES;
+  window.ewfHardcoreTypeOk = t => HC_TYPES.includes(baseType(t));
+  function fixHardcoreTitle(bout) {
+    if (!bout || !bout.isTitleMatch || bout.titleCode !== 'hardcore' || ['mitb', 'rumble', 'kotr'].includes(bout.formatKey)) return;
+    if (HC_TYPES.includes(baseType(bout.matchType))) return;
+    const pre = (String(bout.matchType || '').match(/^(Triple Threat |Fatal 4-Way )/) || [''])[0];
+    const open = HC_TYPES.filter(hcOpen);
+    const pickT = open.includes('Hardcore Match') ? 'Hardcore Match' : (open.length ? open[Math.floor(Math.random() * open.length)] : 'Ladder Match');
+    bout.matchType = pre + pickT;
+    bout.referee = bout.referee || null;
+  }
+  window.ewfFixHardcoreTitle = fixHardcoreTitle;
   function fixTitleOnly(bout) {
-    if (!bout || bout.isTitleMatch || bout.formatKey === 'mitb') return;
+    if (!bout) return;
+    try { fixHardcoreTitle(bout); } catch (e) {}
+    if (bout.isTitleMatch || bout.formatKey === 'mitb') return;
     if (isTitleOnly(bout.matchType)) bout.matchType = noTitleSwap(bout.matchType);
   }
   window.ewfFixTitleOnly = fixTitleOnly;
@@ -341,6 +359,7 @@
     if (typeof orig !== 'function' || orig.__b16) return;
     const w = function (...a) {
       const m = curMatch();
+      try { fixHardcoreTitle(m); } catch (e) {} // BATCH 19: every route into a match
       if (m && !m.isTitleMatch && m.formatKey !== 'mitb' && isTitleOnly(m.matchType) && !/Cash-In/i.test(m.matchType)) {
         if (window.activeShowSession) { fixTitleOnly(m); }
         else {
@@ -686,8 +705,11 @@
       const armed = localStorage.getItem('ewf_test_tease');
       if (armed) { localStorage.removeItem('ewf_test_tease'); return { kind: armed, test: true }; }
     } catch (e) {}
-    if (lvl === (UL.undertaker || 5) - 1 && !have.includes(TAKER) && toNext <= 260 && Math.random() < 0.85) return { kind: 'gong' };
-    if (lvl === (UL.kane || 9) - 1 && !have.includes(KANE) && toNext <= 260 && Math.random() < 0.85) return { kind: 'kane' };
+    // BATCH 19 (Nicko): every match on the level before the unlock gets it, until it has actually played once
+    // (XP from achievements/stories can't make him miss it any more). Stored so it never plays twice.
+    const done19 = k => { try { return localStorage.getItem('ewf_unlock_tease_' + k) === '1'; } catch (e) { return false; } };
+    if (lvl === (UL.undertaker || 5) - 1 && !have.includes(TAKER) && !done19('gong')) return { kind: 'gong', unlock: true };
+    if (lvl === (UL.kane || 9) - 1 && !have.includes(KANE) && !done19('kane')) return { kind: 'kane', unlock: true };
     // item 23 / 24b: torment the superstar who hurt them (only when the revenge run-in isn't coming this match)
     try {
       if (typeof window.ewfInjuryPlan === 'function' && window.ewfInjuryPlan()) return null;
@@ -739,10 +761,13 @@
   function kaneTease(done) {
     const ov = blackOverlay();
     try { if (typeof stopMatchCrowd === 'function') stopMatchCrowd(); } catch (e) {}
-    const crowd = teaseCrowd();
+    let crowd = null; // BATCH 19 (Nicko): the crowd only comes in when the video starts
     setTimeout(() => { ov.style.background = '#d50000'; }, 350);
+    // BATCH 19 (Nicko): after the red, a few seconds of nothing (black, silent) before the fire, for drama
+    setTimeout(() => { ov.style.background = '#000'; }, 1300);
     setTimeout(() => {
       ov.remove();
+      crowd = teaseCrowd();
       let finished = false;
       const back = () => {
         if (finished) return; finished = true;
@@ -776,10 +801,11 @@
       const iframe = document.getElementById('youtubeIframe');
       const listen = setInterval(() => { try { iframe.contentWindow.postMessage('{"event":"listening","id":1}', '*'); } catch (e) {} }, 700);
       const cap = setTimeout(back, 22000); // the video is under 20 seconds
-    }, 900);
+    }, 4300);
   }
   function fireTease(t) {
     t.fired = true; t.active = true;
+    if (t.unlock) { try { localStorage.setItem('ewf_unlock_tease_' + t.kind, '1'); } catch (e) {} }
     const att = t.attacker && byIdW(t.attacker);
     if (t.torment && att) {
       histLog(t.kind === 'gong'

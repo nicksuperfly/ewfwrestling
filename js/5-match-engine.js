@@ -1914,6 +1914,14 @@ function renderTitleStakeModal() {
       const champInMatch = participantIds.includes(title.holderId);
       const isSanctioned = isVacant || checkTitleChallengerEligibility(title.code, activeBookedMatch.participants, title.holderId);
 
+      // BATCH 19 (Nicko): the Hardcore title is only on the line in hardcore-style matches
+      if (title.code === 'hardcore' && typeof window.ewfHardcoreTypeOk === 'function' && !window.ewfHardcoreTypeOk(activeBookedMatch.matchType)) {
+        btn.className = 'action-btn'; btn.disabled = true; btn.style.opacity = '0.4'; btn.style.cursor = 'not-allowed';
+        btn.innerHTML = `<span>🔒 ${title.name}</span> <span style="font-size:0.68rem; color:#ff9800;">(LADDER, TABLES, TLC, HARDCORE OR SLAMBULANCE MATCHES ONLY)</span>`;
+        container.appendChild(btn);
+        return;
+      }
+
       if (isVacant) {
         btn.className = 'action-btn btn-blue'; btn.style.borderColor = '#00ff66';
         btn.innerHTML = `<span>🏆 ${title.name}</span> <span style="font-size:0.7rem; color:#00ff66;">(EMPTY: UP FOR GRABS)</span>`;
@@ -3846,7 +3854,7 @@ function executePendingReturnAmbushIfArmed() {
 window.triggerManualLightsOutAmbush = function() {
   const allWrestlers = typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers().filter(w => typeof getInjuryRecord === 'function' && !getInjuryRecord(w.id)) : defaultWrestlers;
   const matchIds = (activeBookedMatch.participants || []).map(w => w.id);
-  const freeWrestlers = allWrestlers.filter(w => !matchIds.includes(w.id));
+  let freeWrestlers = allWrestlers.filter(w => !matchIds.includes(w.id));
   if (freeWrestlers.length === 0) { alert("Nobody is free to run in right now!"); return; }
 
   const rivalries = typeof getRivalries === 'function' ? getRivalries() : [];
@@ -3860,6 +3868,12 @@ window.triggerManualLightsOutAmbush = function() {
     }
   }
 
+  // BATCH 19: ONE FEUD AT A TIME. Someone feuding elsewhere doesn't run in on a stranger.
+  if (!targetRival && typeof window.ewfCanFeud === 'function') {
+    const pIds19 = (activeBookedMatch.participants || []).filter(Boolean).map(p => p.id);
+    const ok19 = freeWrestlers.filter(fw => fw && pIds19.some(id => window.ewfCanFeud(fw.id, id)));
+    if (ok19.length) freeWrestlers = ok19;
+  }
   let attacker = targetRival || freeWrestlers[Math.floor(Math.random() * freeWrestlers.length)];
   // BATCH 10: bad guys, furious superstars and bad blood rivals are the likeliest to run in
   let victimId = null;
@@ -4537,7 +4551,8 @@ function evaluatePostMatchRivalry(participants) {
         pA = shuffled[0]; pB = shuffled[1];
       }
 
-      if (pA && pB && pA.id !== pB.id && !(typeof areInSameAlliance === 'function' && areInSameAlliance(pA.id, pB.id))) {
+      if (pA && pB && pA.id !== pB.id && !(typeof areInSameAlliance === 'function' && areInSameAlliance(pA.id, pB.id))
+          && !(typeof window.ewfCanFeud === 'function' && !window.ewfCanFeud(pA.id, pB.id))) { // BATCH 19: one feud at a time
         if (typeof addOrUpdateRivalry === 'function') addOrUpdateRivalry(pA.id, pB.id, `${activeBookedMatch.matchType} Bad Blood`, 1);
         const logMsg = `🔥 RIVALRY IGNITED: Tensions boiled over between ${pA.name} and ${pB.name}!`;
         if (typeof saveHistoryLog === 'function') saveHistoryLog(logMsg, 'feud');

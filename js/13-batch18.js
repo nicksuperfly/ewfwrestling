@@ -26,6 +26,15 @@
     const st = document.createElement('style');
     st.id = 'ewf18-styles';
     st.textContent = `
+      /* BATCH 19: anything parked on <html> during full screen keeps the app's font */
+      html { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      /* BATCH 19: cutscenes (EWFP): the cut-off bottom of a pose tucks behind the text panel, like standing
+         behind a desk, instead of stopping in mid-air just above it; title scales down on short screens */
+      .ewfp-scene .ewfp-pose:not(.square) { bottom: calc(-1 * min(34px, 5vh)) !important; }
+      .ewfp-scene .ewfp-title { font-size: clamp(1rem, min(3vw, 4.6vh), 2rem) !important; padding: min(10px, 1.4vh) 22px !important; margin-top: min(18px, 2.4vh) !important; }
+      .ewfp-scene .ewfp-panel { margin-bottom: min(22px, 3vh) !important; box-shadow: 0 -10px 30px rgba(0,0,0,0.75), 0 0 30px rgba(0,0,0,0.9) !important; }
+      /* BATCH 19: triple threat match card: the show logo sat on top of the middle superstar's name plate */
+      #matchCardOverlay .mc-stage.is-triple .mc-center-col { bottom: 30% !important; }
       /* ---- the frame: wide, header + tabs pinned at the top, buttons pinned at the bottom ---- */
       #universeModal .modal-content.ewf18-uni { width: 96vw !important; max-width: 1280px !important; height: 92vh !important; max-height: 92vh !important;
         display: flex !important; flex-direction: column; overflow: hidden !important; padding: 12px 18px 12px !important; box-sizing: border-box; }
@@ -70,6 +79,13 @@
       .ewf18-belt.mitb { border-color: #00c853; background: linear-gradient(180deg, rgba(0, 40, 16, 0.92), rgba(8, 8, 14, 0.95)); }
       .ewf18-belt.mitb .bname { color: #69f0ae; }
       .ewf18-belt.mitb .champ img, .ewf18-belt.mitb .champ .ewf18-vacant { border-color: #00c853; }
+      .ewf18-belt.rr { border-color: #e53935; background: linear-gradient(180deg, rgba(50, 6, 6, 0.92), rgba(8, 8, 14, 0.95)); }
+      .ewf18-belt.rr .bname { color: #ff8a80; }
+      .ewf18-belt.rr .champ img, .ewf18-belt.rr .champ .ewf18-vacant { border-color: #e53935; }
+      .ewf18-belt.kotr { border-color: #b388ff; background: linear-gradient(180deg, rgba(30, 12, 50, 0.92), rgba(8, 8, 14, 0.95)); }
+      .ewf18-belt.kotr .bname { color: #d1b3ff; }
+      .ewf18-belt.kotr .champ img, .ewf18-belt.kotr .champ .ewf18-vacant { border-color: #b388ff; }
+      .ewf18-belt .bsub { font-size: 0.68rem; color: #aaa; letter-spacing: 0.5px; }
       @media (max-width: 760px) { .ewf18-belts { grid-template-columns: 1fr; } .ewf18-belt.wide { grid-column: auto; } }
 
       /* ---- teams ---- */
@@ -214,7 +230,7 @@
     const w = function () {
       try { frame(); } catch (e) { console.warn(e); }
       const r = orig.apply(this, arguments);
-      try { frame(); refreshAll(); } catch (e) { console.warn(e); }
+      try { frame(); fillExtraSelects(); refreshAll(); } catch (e) { console.warn(e); }
       return r;
     };
     w.__b18 = true;
@@ -286,8 +302,12 @@
     grid.id = 'ewf18Belts'; grid.className = 'ewf18-belts';
     grid.innerHTML = BELTS.map(b => `<div class="ewf18-belt" data-belt="${b.key}"><img class="bimg" src="${b.img}" alt=""><div class="bname">${b.name}</div><div class="champs">${champBox(b.sel)}</div></div>`).join('')
       + `<div class="ewf18-belt wide" data-belt="tag"><img class="bimg" src="tag_title.png" alt=""><div class="bname">Tag Team Champions</div><div class="champs">${champBox('tag1Select')}${champBox('tag2Select')}</div></div>`
-      + `<div class="ewf18-belt mitb" data-belt="mitb"><img class="bimg" src="mitb_briefcase.png" alt=""><div class="bname">Money in the Bank</div><div class="champs">${champBox('mitbSelect')}</div></div>`;
+      + `<div class="ewf18-belt mitb" data-belt="mitb" data-show="mitb"><img class="bimg" src="mitb_briefcase.png" alt=""><div class="bname">Money in the Bank</div><div class="champs">${champBox('mitbSelect')}</div></div>`
+      // BATCH 19: Royal Rumble and King of the Ring winners get cards too (each only once it's unlocked)
+      + `<div class="ewf18-belt rr" data-belt="rumble" data-show="rumble"><img class="bimg" src="rumble_logo.png" alt=""><div class="bname">Royal Rumble Winner</div><div class="champs">${champBox('ewf19RumbleSelect')}</div><div class="bsub">Gets a World title shot</div></div>`
+      + `<div class="ewf18-belt kotr" data-belt="kotr" data-show="kotr"><img class="bimg" src="kotr_crown.png" alt=""><div class="bname">King of the Ring</div><div class="champs">${champBox('ewf19KotrSelect')}</div><div class="bsub">Wears the crown</div></div>`;
     tab.appendChild(grid);
+    ['ewf19RumbleSelect', 'ewf19KotrSelect'].forEach(id => { if (!$(id)) { const sel = document.createElement('select'); sel.id = id; grid.querySelector(`[data-for="${id}"]`).appendChild(sel); } });
     // move the real dropdowns (same ids, so saving still works) under each champ, drop the old labels
     grid.querySelectorAll('.champ').forEach(ch => {
       const s = $(ch.getAttribute('data-for'));
@@ -297,9 +317,32 @@
     });
     [...tab.querySelectorAll(':scope > label')].forEach(l => l.remove());
   }
+  const showOpen = key => { try { return !(typeof isShowLocked === 'function' && isShowLocked(key).locked); } catch (e) { return true; } };
+  function fillExtraSelects() {
+    const opts = '<option value="">-- Vacant / None --</option>' + roster().map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+    const rr = $('ewf19RumbleSelect'), kg = $('ewf19KotrSelect');
+    if (rr) { rr.innerHTML = opts; rr.value = localStorage.getItem('rumble_whc_mandatory') || ''; }
+    if (kg) { kg.innerHTML = opts; let k = ''; try { k = (typeof getKotrHolder === 'function' ? getKotrHolder() : localStorage.getItem('kotr_holder')) || ''; } catch (e) {} kg.value = k; }
+  }
+  function saveExtraSelects() {
+    const rr = $('ewf19RumbleSelect'), kg = $('ewf19KotrSelect');
+    try {
+      if (rr && showOpen('rumble')) { const old = localStorage.getItem('rumble_whc_mandatory') || ''; if (rr.value !== old) { if (rr.value) localStorage.setItem('rumble_whc_mandatory', rr.value); else localStorage.removeItem('rumble_whc_mandatory'); } }
+      if (kg && showOpen('kotr')) { let old = ''; try { old = (typeof getKotrHolder === 'function' ? getKotrHolder() : '') || ''; } catch (e) {} if (kg.value !== old && typeof setKotrHolder === 'function') setKotrHolder(kg.value || null); }
+    } catch (e) {}
+  }
+  function wrapSave() {
+    const orig = window.saveUniverseModal;
+    if (typeof orig !== 'function' || orig.__b19) return;
+    const w = function () { try { saveExtraSelects(); } catch (e) {} return orig.apply(this, arguments); };
+    w.__b19 = true;
+    window.saveUniverseModal = w;
+    try { saveUniverseModal = w; } catch (e) {}
+  }
   function refreshTitles() {
     const grid = $('ewf18Belts');
     if (!grid) return;
+    grid.querySelectorAll('[data-show]').forEach(c => { c.style.display = showOpen(c.getAttribute('data-show')) ? '' : 'none'; });
     grid.querySelectorAll('.champ').forEach(ch => {
       const s = $(ch.getAttribute('data-for'));
       const w = s && s.value ? byId(s.value) : null;
@@ -482,6 +525,11 @@
       [16, 'CAGE SLAM', 'Steel Cage: into the steel!', 'grey', !cage]
     ];
   }
+  // BATCH 19: laid out like the real pad, which has PAD 1 bottom left and PAD 13-16 along the top
+  function padOrder(list) {
+    const by = {}; list.forEach(p => { by[p[0]] = p; });
+    return [13, 14, 15, 16, 9, 10, 11, 12, 5, 6, 7, 8, 1, 2, 3, 4].map(n => by[n]);
+  }
   function showPadGuide() {
     styles();
     const old = $('ewf18PadGuide'); if (old) { old.remove(); return; }
@@ -489,11 +537,58 @@
     ov.id = 'ewf18PadGuide';
     const t = curType();
     ov.innerHTML = `<div class="pgbox"><h3>🎛️ WHAT THE PADS DO${t ? ` <span style="color:#fff; font-size:0.75rem;">· ${esc(t.toUpperCase())}</span>` : ''}</h3>
-      <div class="pggrid">${padList().map(([n, title, sub, col, off, hot]) => `<div class="pgpad c-${col}${off ? ' off' : ''}${hot ? ' hot' : ''}"><div class="n">PAD ${n}</div><div class="t">${title}</div><div class="s">${sub}</div></div>`).join('')}</div>
+      <div class="pggrid">${padOrder(padList()).map(([n, title, sub, col, off, hot]) => `<div class="pgpad c-${col}${off ? ' off' : ''}${hot ? ' hot' : ''}"><div class="n">PAD ${n}</div><div class="t">${title}</div><div class="s">${sub}</div></div>`).join('')}</div>
       <div class="pgfoot">Dimmed pads aren't used in this match · TAP ANYWHERE TO CLOSE</div></div>`;
-    ov.onclick = () => ov.remove();
+    const x = $('videoCloseBtn');
+    const close = () => { ov.remove(); if (x) x.style.visibility = ''; };
+    ov.onclick = close;
+    ov.__close = close;
+    // BATCH 19: the video screen's ✕ sat on top of the guide and Ellis would tap it to close the guide,
+    // which quit the match. Hide it while the guide is open (tap anywhere closes the guide).
+    if (x) x.style.visibility = 'hidden';
     const host = (window.EWF15 && typeof window.EWF15.host === 'function' && window.EWF15.host()) || document.fullscreenElement || document.body;
     host.appendChild(ov);
+  }
+  // close the guide by itself once the match screen has gone (match over or cancelled)
+  function guideWatch() {
+    const ov = $('ewf18PadGuide');
+    if (!ov) return;
+    const vis = id => { const e = $(id); return e && getComputedStyle(e).display !== 'none'; };
+    let live = false; try { live = !!isMatchInProgressLooping; } catch (e) {}
+    if (!live && !vis('qmStepWinner') && !vis('qmStepRumbleHud') && ov.__close) ov.__close();
+  }
+
+  /* ---------- BATCH 19: the video screen ✕ during a live match asks first ---------- */
+  function matchLive() {
+    let live = false; try { live = !!isMatchInProgressLooping; } catch (e) {}
+    const vis = id => { const e = $(id); return e && getComputedStyle(e).display !== 'none'; };
+    return live || vis('qmStepWinner') || vis('qmStepRumbleHud');
+  }
+  function askLeave() {
+    styles();
+    if ($('ewf19Leave')) return;
+    const ov = document.createElement('div');
+    ov.id = 'ewf19Leave';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;';
+    ov.innerHTML = `<div style="background:#0d0d14;border:2px solid #e53935;padding:22px 26px;max-width:520px;width:90vw;text-align:center;box-shadow:0 0 40px rgba(229,57,53,.45);">
+      <div style="font-family:'Russo One',sans-serif;font-size:1.5rem;color:#fff;margin-bottom:6px;">LEAVE THE MATCH?</div>
+      <div style="color:#bbb;font-size:0.9rem;margin-bottom:18px;">The match is still going! If you leave now it won't count.</div>
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <button type="button" class="action-btn btn-blue" id="ewf19Stay" style="max-width:none;width:100%;font-size:1.15rem;padding:16px;">🥊 BACK TO THE MATCH</button>
+        <button type="button" class="action-btn" id="ewf19Go" style="max-width:none;width:70%;min-width:0;font-size:0.75rem;padding:8px;background:#222;color:#ccc;border-color:#666;">🚪 Yes, cancel the match</button>
+      </div></div>`;
+    const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
+    (host === document.documentElement ? document.body : host).appendChild(ov);
+    ov.querySelector('#ewf19Stay').onclick = () => ov.remove();
+    ov.querySelector('#ewf19Go').onclick = () => { ov.remove(); try { closeVideoModal(); } catch (e) {} };
+  }
+  function guardCloseX() {
+    document.addEventListener('click', e => {
+      const x = e.target && e.target.closest && e.target.closest('#videoCloseBtn, #qmStepWinner button[onclick="closeVideoModal()"], #qmStepRumbleHud button[onclick="closeVideoModal()"]');
+      if (!x || !matchLive()) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      askLeave();
+    }, true);
   }
   window.ewfShowPadGuide = showPadGuide;
   function addPadButtons() {
@@ -574,6 +669,98 @@
   }
 
   /* ==========================================================================
+     5. (Batch 19) KEEP SKIP BUTTONS ON TOP: plugging the pad in mid-intro made Chrome switch
+        full screen and the SKIP INTRO button was left behind on a layer that wasn't showing.
+        Whenever full screen changes (and every second as a safety net) a showing skip button
+        is moved into whatever is full screen now.
+     ========================================================================== */
+  const FLOAT_BTNS = ['debutSkipIntroBtn', 'reinstatementSkipIntroBtn', 'mitbFloatingExitBtn', 'rumbleFloatingExitBtn'];
+  function keepButtons() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    const home = (fs && !/^(IFRAME|VIDEO)$/.test(fs.tagName)) ? (fs === document.documentElement ? document.body : fs) : document.body;
+    FLOAT_BTNS.forEach(id => {
+      const b = $(id);
+      if (!b || b.style.display === 'none') return;
+      if (!home.contains(b)) home.appendChild(b);
+    });
+  }
+
+  /* ==========================================================================
+     6. (Batch 19) YOU HAVE UNLOCKED: a superstar's pose stands on their name plate,
+        so their legs don't just stop in mid-air. Logos/belts keep the plain look.
+     ========================================================================== */
+  function showcasePlate() {
+    const ov = $('unlockShowcaseOverlay'), img = $('showcaseAssetImg'), nm = $('showcaseAssetName');
+    if (!ov || !img || !nm || getComputedStyle(ov).display === 'none') return;
+    const pose = /pose/i.test(img.getAttribute('src') || '') && img.complete && img.naturalHeight;
+    const wrap = img.parentElement;
+    if (pose) {
+      if (nm.dataset.ewf19 !== '1') {
+        nm.dataset.ewf19 = '1';
+        nm.dataset.oldCss = nm.style.cssText;
+        if (wrap) { wrap.dataset.oldMargin = wrap.style.margin; wrap.style.margin = '15px 0 0 0'; }
+        img.style.display = 'block'; img.style.maxHeight = 'min(46vh, 340px)';
+        nm.style.marginTop = '0'; nm.style.boxSizing = 'border-box'; nm.style.textAlign = 'center';
+        nm.style.padding = '10px 12px'; nm.style.border = '3px solid #ffd700'; nm.style.borderTopWidth = '5px';
+        nm.style.background = 'linear-gradient(180deg, rgba(40,32,8,.97), rgba(8,6,2,.98))';
+        nm.style.boxShadow = '0 -8px 22px rgba(0,0,0,.7), 0 8px 22px rgba(0,0,0,.8), 0 0 24px rgba(255,215,0,.35)';
+        nm.style.position = 'relative'; nm.style.zIndex = '2'; nm.style.whiteSpace = 'nowrap';
+        nm.style.marginBottom = '14px';
+      }
+      const w = Math.round(img.getBoundingClientRect().width);
+      if (w > 60 && nm.style.width !== w + 'px') nm.style.width = w + 'px';
+    } else if (nm.dataset.ewf19 === '1') {
+      nm.dataset.ewf19 = '';
+      nm.style.cssText = nm.dataset.oldCss || '';
+      if (wrap) wrap.style.margin = wrap.dataset.oldMargin || '15px 0';
+      img.style.display = ''; img.style.maxHeight = '280px';
+    }
+  }
+
+  /* ==========================================================================
+     7. (Batch 19) LEGENDARY TEAM NAMES: Rock & Mankind formed by a story or the "team up" scene got an
+        automatic "MANKIND & ROCK" name, which beat ROCK 'N' SOCK. An automatic name on a legendary pair
+        now becomes the legendary name (a name Ellis typed himself still wins).
+     ========================================================================== */
+  function autoName(name, p1, p2) {
+    const n = String(name || '').trim().toUpperCase();
+    if (!n) return true;
+    const a = byId(p1), b = byId(p2);
+    if (!a || !b) return false;
+    const last = w => String(w.name).split(' ').pop().toUpperCase();
+    const full = w => String(w.name).toUpperCase();
+    return [`${full(a)} & ${full(b)}`, `${full(b)} & ${full(a)}`, `${last(a)} & ${last(b)}`, `${last(b)} & ${last(a)}`].includes(n);
+  }
+  function legendName(p1, p2) {
+    const L = window.EWF_LEGENDS || [];
+    const hit = L.find(l => l.ids.includes(p1) && l.ids.includes(p2) && p1 !== p2);
+    return hit ? hit.name : null;
+  }
+  function fixLegendNames() {
+    try {
+      const raw = localStorage.getItem('custom_alliances');
+      if (!raw) return;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return;
+      let changed = false;
+      list.forEach(t => { if (!t) return; const ln = legendName(t.p1, t.p2); if (ln && t.name !== ln && autoName(t.name, t.p1, t.p2)) { t.name = ln; changed = true; } });
+      if (changed) { localStorage.setItem('custom_alliances', JSON.stringify(list)); if (typeof renderGrid === 'function') { try { renderGrid(); } catch (e) {} } }
+    } catch (e) {}
+  }
+  function wrapSaveAlliance() {
+    const orig = window.saveAlliance || (typeof saveAlliance === 'function' ? saveAlliance : null);
+    if (typeof orig !== 'function' || orig.__b19) return;
+    const w = function (a1, a2, name, color) {
+      const ln = legendName(a1, a2);
+      if (ln && autoName(name, a1, a2)) name = ln;
+      return orig.call(this, a1, a2, name, color);
+    };
+    w.__b19 = true;
+    window.saveAlliance = w;
+    try { saveAlliance = w; } catch (e) {}
+  }
+
+  /* ==========================================================================
      INIT (after js/7 and js/12 have done their wrapping)
      ========================================================================== */
   function init() {
@@ -583,10 +770,18 @@
     wrapInjuries();
     wrapSwitch();
     wrapOpen();
+    wrapSave();
+    wrapSaveAlliance();
+    fixLegendNames();
     wrapOffice();
     watchSuperstars();
     addPadButtons();
     setInterval(() => { try { addPadButtons(); } catch (e) {} }, 2000);
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { setTimeout(keepButtons, 30); setTimeout(keepButtons, 400); }));
+    setInterval(() => { try { keepButtons(); } catch (e) {} }, 1000);
+    setInterval(() => { try { guideWatch(); } catch (e) {} }, 700);
+    guardCloseX();
+    setInterval(() => { try { showcasePlate(); } catch (e) {} }, 250);
   }
   window.EWF18 = { showPadGuide, levelUpOnce, frame };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 50));

@@ -607,8 +607,24 @@ function saveRivalries(list) {
   } catch (e) {}
 }
 
+// BATCH 19 (Nicko): ONE FEUD AT A TIME. A superstar in a feud can't start another one until it's settled.
+// Tag team exception: if X is feuding with R, X can also clash with R's tag partner.
+function ewfRivalsOf(id) {
+  try { return getRivalries().filter(r => r && (r.w1 === id || r.w2 === id)).map(r => (r.w1 === id ? r.w2 : r.w1)); } catch (e) { return []; }
+}
+function ewfFeudBlocker(x, y) {
+  return ewfRivalsOf(x).find(r => r !== y && !(typeof areInSameAlliance === 'function' && areInSameAlliance(r, y))) || null;
+}
+function ewfCanFeud(a, b) {
+  if (!a || !b || a === b) return false;
+  if (ewfRivalsOf(a).includes(b)) return true; // already feuding with each other
+  return !ewfFeudBlocker(a, b) && !ewfFeudBlocker(b, a);
+}
+window.ewfRivalsOf = ewfRivalsOf; window.ewfCanFeud = ewfCanFeud; window.ewfFeudBlocker = ewfFeudBlocker;
+
 function addOrUpdateRivalry(w1Id, w2Id, origin, heat = 1) {
-  if (areInSameAlliance(w1Id, w2Id)) return;
+  if (areInSameAlliance(w1Id, w2Id)) return false;
+  if (!ewfCanFeud(w1Id, w2Id)) return false; // BATCH 19: one feud at a time
 
   let rivalries = getRivalries();
   const existingIdx = rivalries.findIndex(r => r && ((r.w1 === w1Id && r.w2 === w2Id) || (r.w2 === w1Id && r.w1 === w2Id)));
@@ -639,6 +655,7 @@ function addOrUpdateRivalry(w1Id, w2Id, origin, heat = 1) {
   if (reachedTier3 && targetFeud) {
     checkBloodFeudActivation(targetFeud);
   }
+  return true;
 }
 
 function removeRivalry(rivId) {
@@ -702,7 +719,7 @@ function promptResetUniverse() {
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
-      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches',
+      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
@@ -911,7 +928,7 @@ const EWF_BACKUP_KEYS = [
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
-  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches',
+  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
 ];
 
@@ -1182,6 +1199,12 @@ function igniteManualFeud() {
   const b = document.getElementById('newFeudBSelect').value;
   const heat = parseInt(document.getElementById('newFeudHeatSelect').value, 10);
   if (!a || !b || a === b) { alert("Pick two different superstars!"); return; }
+  if (!ewfCanFeud(a, b)) { // BATCH 19: one feud at a time
+    const nm = id => (getWrestlerById(id) || {}).name || 'Someone';
+    const busy = ewfFeudBlocker(a, b) ? a : b, with19 = ewfFeudBlocker(busy, busy === a ? b : a);
+    alert(`🔥 ONE FEUD AT A TIME!\n\n${nm(busy)} is already feuding with ${nm(with19)}. Settle that one first (tap SETTLE on their feud).`);
+    return;
+  }
   addOrUpdateRivalry(a, b, "Manual Roster Feud", heat);
   renderFeudsListUI();
 }
@@ -1623,7 +1646,9 @@ function openBloodFeudShowdown(wrestlerA, wrestlerB, feudObj = null) {
   const rightName = document.getElementById('feudRightName');
   const desc = document.getElementById('feudDescText');
   
-  const buttons = overlay.querySelectorAll('button');
+  // BATCH 19: skip our own SAVE IT button, otherwise the second time this opens it becomes buttons[1] and
+  // gets relabelled FIGHT IT OUT (two FIGHT IT OUT buttons, one of which actually saved it for later)
+  const buttons = [...overlay.querySelectorAll('button')].filter(b => b.id !== 'bloodFeudSanctionNextShowBtn');
   if (buttons.length >= 2) {
     const btnParent = buttons[0].parentElement;
     if (btnParent) {
@@ -3082,6 +3107,9 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
       const hasTeamA = activeAlliances.some(a => a.p1 === (forcedA ? forcedA.id : null) || a.p2 === (forcedA ? forcedA.id : null));
       const hasTeamB = activeAlliances.some(a => a.p1 === (forcedB ? forcedB.id : null) || a.p2 === (forcedB ? forcedB.id : null));
       if (hasTeamA || hasTeamB) return false;
+      // BATCH 19: a new team needs two superstars who aren't already in a team (it used to fall back to
+      // anyone, e.g. Rock & Austin straight after Rock 'n' Sock and Triple H & Austin had just formed)
+      if (!(forcedA && forcedB) && allWrestlers.filter(w => !activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id)).length < 2) return false;
     }
 
     if (story.type === 'betrayal') {
@@ -3183,6 +3211,14 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
     const cast = EWFP.castStory(activeStoryline, activeStoryWrestlerA, activeStoryWrestlerB, !!(forcedA && forcedB), allWrestlers);
     if (cast && cast[0] && cast[1] && cast[0].id !== cast[1].id) { activeStoryWrestlerA = cast[0]; activeStoryWrestlerB = cast[1]; }
   }
+  // BATCH 19: the villain casting can swap people around; a new-team story must still be two free agents
+  if ((activeStoryline.type === 'alliance' || activeStoryline.type === 'alliance_only') && activeStoryWrestlerA && activeStoryWrestlerB) {
+    const teamed19 = w => activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id);
+    if (teamed19(activeStoryWrestlerA) || teamed19(activeStoryWrestlerB)) {
+      const free19 = allWrestlers.filter(w => !teamed19(w)).sort(() => Math.random() - 0.5);
+      if (free19.length >= 2) { activeStoryWrestlerA = free19[0]; activeStoryWrestlerB = free19[1]; }
+    }
+  }
   if (EWF_CHAMP_B_STORIES.includes(activeStoryline.id) && !ewfBeltOf(activeStoryWrestlerB && activeStoryWrestlerB.id)) {
     if (ewfBeltOf(activeStoryWrestlerA && activeStoryWrestlerA.id)) {
       const t = activeStoryWrestlerA; activeStoryWrestlerA = activeStoryWrestlerB; activeStoryWrestlerB = t;
@@ -3203,6 +3239,23 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
     if (newA) activeStoryWrestlerA = newA;
     else if (newB) activeStoryWrestlerB = newB;
     else return;                                            // nobody else to use: skip the storyline this time
+  }
+
+  // BATCH 19: ONE FEUD AT A TIME. Feud stories use the existing rival pair or two superstars with no feud.
+  if ((activeStoryline.type === 'feud' || activeStoryline.type === 'injury_feud') && activeStoryWrestlerA && activeStoryWrestlerB
+      && !ewfCanFeud(activeStoryWrestlerA.id, activeStoryWrestlerB.id)) {
+    const fit19 = id => allWrestlers.find(w => w.id === id);
+    const okPair = (x, y) => x && y && x.id !== y.id && !areInSameAlliance(x.id, y.id) && ewfCanFeud(x.id, y.id);
+    let fixed19 = false;
+    for (const [keep, other] of [[activeStoryWrestlerA, 'B'], [activeStoryWrestlerB, 'A']]) {
+      const r = ewfRivalsOf(keep.id).map(fit19).find(Boolean);
+      if (r && okPair(keep, r)) { if (other === 'B') activeStoryWrestlerB = r; else activeStoryWrestlerA = r; fixed19 = true; break; }
+    }
+    if (!fixed19) {
+      const pool19 = allWrestlers.slice().sort(() => Math.random() - 0.5);
+      outer19: for (const x of pool19) for (const y of pool19) { if (okPair(x, y)) { activeStoryWrestlerA = x; activeStoryWrestlerB = y; fixed19 = true; break outer19; } }
+    }
+    if (!fixed19) return; // everyone's tied up in feuds: no feud story this time
   }
 
   setElDisplay('storylineModal', 'flex');

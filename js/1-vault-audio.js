@@ -657,6 +657,9 @@ window.toggleBGM = function() {
 
 function startBgmEngine() {
   if (!isBgmEnabled || isBgmPlaying) return;
+  // BATCH 19: the very first tap (GET STARTED on the Christmas welcome) used to start the music
+  // straight over the intro video. Wait until it's finished; it calls resumeBGM() when it ends.
+  if (document.getElementById('ewfIntroVideo') || document.getElementById('ewfXmas')) return;
   isBgmPlaying = true;
   activeBgmDeck = 'A';
   playBgmTrack(bgmDeckA);

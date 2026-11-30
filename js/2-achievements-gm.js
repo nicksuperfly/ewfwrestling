@@ -210,7 +210,10 @@ function showAchievementPopup(ach) {
 
   isAchievementShowing = true;
 
-  const fullscreenContainer = document.fullscreenElement || document.webkitFullscreenElement;
+  // BATCH 19: when the whole app is full screen the full-screen element is <html>, and parking the popup
+  // there (outside <body>) lost the app's font. Use <body> in that case.
+  let fullscreenContainer = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fullscreenContainer === document.documentElement) fullscreenContainer = null;
   if (fullscreenContainer && popup.parentElement !== fullscreenContainer) {
     fullscreenContainer.appendChild(popup);
   } else if (!fullscreenContainer && popup.parentElement !== document.body) {

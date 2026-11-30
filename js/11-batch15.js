@@ -480,7 +480,9 @@
     if (vis(document.getElementById('debutSkipIntroBtn'))) return true;
     if (['hofCeremonyOverlay', 'kotrCoronationOverlay', 'mitbCoronationOverlay', 'rumbleCoronationOverlay',
       'bloodFeudAlertModal', 'universeBulletinOverlay', 'contractSigningModal', 'ambulanceStrobeOverlay',
-      'mitbStrobeOverlay', 'stingerOverlay', 'beltEntranceOverlay', 'bookShowFinaleOverlay', 'ewfTease16', 'ewfStephMic16', 'ewfTrophy16']
+      'mitbStrobeOverlay', 'stingerOverlay', 'beltEntranceOverlay', 'bookShowFinaleOverlay', 'ewfTease16', 'ewfStephMic16', 'ewfTrophy16',
+      // BATCH 19: a storyline started underneath the Blood Feud Blowoff screen
+      'bloodFeudOverlay', 'feudSettlementModal', 'slambulanceEvacModal', 'universalInjuryModal', 'ewfIntroVideo', 'ewf19Leave']
       .some(id => vis(document.getElementById(id)))) return true;
     return false;
   }
