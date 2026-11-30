@@ -1316,9 +1316,7 @@ function saveUniverseModal() {
   const aColor = document.getElementById('allianceColorSelect') ? document.getElementById('allianceColorSelect').value : "";
 
   if (a1 && a2 && a1 !== a2) { saveAlliance(a1, a2, aName, aColor); } 
-  else { 
-    if (!a1 && !a2) disbandAlliance();
-  }
+  // BATCH 18: empty partner boxes no longer wipe EVERY team (Teams tab has its own Break Up button now)
 
   setTitleHolders(newHolders);
   if (typeof playTitleClinkAudio === 'function') playTitleClinkAudio();

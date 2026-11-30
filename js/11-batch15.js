@@ -99,7 +99,7 @@
   function matchState() {
     if (typeof activeBookedMatch === 'undefined' || !activeBookedMatch) return null;
     if (!activeBookedMatch.__pad || activeBookedMatch.__padType !== activeBookedMatch.matchType) {
-      activeBookedMatch.__pad = { kickout: 0, ropes: 0, saved: 0, eliminated: 0, miss: 0, dragged: 0, table: 0, chair: 0, omg: 0, cage: 0, used: false, method: null };
+      activeBookedMatch.__pad = { kickout: 0, ropes: 0, saved: 0, eliminated: 0, miss: 0, dragged: 0, table: 0, chair: 0, omg: 0, cage: 0, cheer: 0, used: false, method: null };
       activeBookedMatch.__padType = activeBookedMatch.matchType;
     }
     return activeBookedMatch.__pad;
@@ -148,6 +148,7 @@
     if (fx === 'chair') banner('STEEL CHAIR SHOT!', 'linear-gradient(180deg,#9e9e9e,#2b2b2b)');
     if (fx === 'omg') banner('OH MY GOD!', 'linear-gradient(180deg,#aa00ff,#2e0047)');
     if (fx === 'cage') banner('INTO THE STEEL!', 'linear-gradient(180deg,#9e9e9e,#2b2b2b)');
+    if (fx === 'cheer') banner('THE CROWD GOES WILD!', 'linear-gradient(180deg,#ffd700,#7a5a00)'); // BATCH 18 pad 4
   };
 
   window.ewfPadResult = function (name, result) {
@@ -289,12 +290,13 @@
     add(st.chair, 'chair or steps shot', 'chair and steps shots');
     add(st.cage, 'slam into the cage', 'slams into the cage');
     add(st.omg, '"Oh my god!" moment', '"Oh my god!" moments');
+    add(st.cheer || 0, 'huge crowd pop', 'huge crowd pops');
     return bits.join(', ');
   }
   function dramaStars(st) {
     // BATCH 17: big spots (tables, chairs, cage, "oh my god") count as much as near falls now,
     // and any match with pad action starts at 3 stars. Still max 4: the 5th star is Ellis's to give.
-    const score = st.kickout + st.ropes + st.miss + st.dragged + st.saved + st.table + st.chair + st.cage + st.omg;
+    const score = st.kickout + st.ropes + st.miss + st.dragged + st.saved + st.table + st.chair + st.cage + st.omg + (st.cheer || 0);
     if (!score) return 2;
     return score >= 3 ? 4 : 3;
   }

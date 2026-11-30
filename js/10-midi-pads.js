@@ -53,6 +53,7 @@ const CAGE_ESCAPE  = sounds("cage - escape", 0);          // set to how many you
 const CAGE_DRAGGED = sounds("cage - dragged back", 1);    // BATCH 17: Nicko added "cage - dragged back 1" (bump if you add more)
 const CAGE_SLAM    = sounds("cage - slam", 1);            // BATCH 16: Nicko added "cage - slam 1" (bump if you add more)
 const TABLE_SMASH  = sounds("fx - table smash", 3);
+const CROWD_CHEERS = sounds("fx - crowd cheer", 7);       // BATCH 18: pad 4. Nicko added 7 (bump if you add more)
 
 // ---------- PADS ----------
 // type "sound"   : plays one of the files at random (never the same twice in a row)
@@ -66,7 +67,7 @@ const PADS = {
       ]},
   2:  { type: "outcome", name: "pinfall", outcomes: [{ result: "kickout", weight: 1, files: KICKOUTS }] },
   3:  { type: "outcome", name: "pinfall", outcomes: [{ result: "win",     weight: 1, files: THREE_COUNTS }] },
-  4:  { type: "sound", fx: "bell", files: ["fx - ring bell.mp3"] },
+  4:  { type: "sound", fx: "cheer", files: CROWD_CHEERS },   // BATCH 18: was the ring bell (the app rings it itself)
 
   // Row 2: submissions
   5:  { type: "outcome", name: "submission", outcomes: [

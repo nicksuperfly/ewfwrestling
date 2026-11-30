@@ -17,7 +17,7 @@ const LEVEL_LADDER = [
   { level: 6,  xpReq: 3500,  title: "Hardcore Coordinator",      unlockType: "match",    unlockKey: "TLC Match",             unlockName: "TLC (Tables, Ladders & Chairs) Match", unlockImg: "tlc.png" },
   { level: 7,  xpReq: 4500,  title: "Tournament Director",       unlockType: "show",     unlockKey: "kotr",                  unlockName: "King of the Ring Tournament",          unlockImg: "kotr_crown.png" },
   { level: 8,  xpReq: 5600,  title: "Main Event Chairman",       unlockType: "show",     unlockKey: "rumble",                unlockName: "The 30-Man Royal Rumble Match",        unlockImg: "rumble_logo.png" },
-  { level: 9,  xpReq: 6800,  title: "Director of Chaos",         unlockType: "wrestler", unlockKey: "default-kane",          unlockName: "Kane",                                 unlockImg: "kane_pose.png" },
+  { level: 9,  xpReq: 6800,  title: "Director of Chaos",         unlockType: "wrestler", unlockKey: "default-kane",          unlockName: "Kane",                                 unlockImg: "kanepose_2.png" },
   { level: 10, xpReq: 8200,  title: "Senior Vice President",     unlockType: "show",     unlockKey: "badblood",              unlockName: "Bad Blood: Grudge Night",              unlockImg: "badblood_logo.png" },
   { level: 11, xpReq: 9800,  title: "Cage Master",               unlockType: "match",    unlockKey: "Steel Cage Match",      unlockName: "Steel Cage Match",                     unlockImg: "cagematch.png" }, // BATCH 15 ITEM 24 (swapped with Create Your Own Show)
   { level: 12, xpReq: 11600, title: "Managing Director",         unlockType: "show",     unlockKey: "judgmentday",           unlockName: "Judgment Day: Good vs Bad",            unlockImg: "judgmentday_logo.png" },

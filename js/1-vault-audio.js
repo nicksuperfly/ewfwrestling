@@ -205,8 +205,8 @@ const defaultWrestlers = [
     id: 'default-kane', 
     heelTendency: 'likely', // BATCH 13: likely / neutral / unlikely to turn bad guy
     name: "Kane", 
-    image: "kane.png", 
-    poseImage: "kane_pose.png", 
+    image: "kane_2.png",          // BATCH 18: new Kane figure (old art kane.png / kane_pose.png kept in the folder)
+    poseImage: "kanepose_2.png", 
     youtubeUrl: "https://youtu.be/pN0rmWh6nkE", 
     promoUrl: "https://www.youtube.com/watch?v=iaqhAixiENg,https://www.youtube.com/watch?v=Pc4Ybq5dc-E,https://www.youtube.com/watch?v=ACFvfIzvmbU,https://www.youtube.com/watch?v=nlIqOxxQPqM,https://www.youtube.com/watch?v=jPGL1s0ajCw,https://www.youtube.com/watch?v=HQAcJqsJcfM,https://www.youtube.com/watch?v=sV49FdblNZw,https://www.youtube.com/watch?v=3bwh529rFgk,https://www.youtube.com/watch?v=7oSWGHrK3Z0", 
     isDefault: true,

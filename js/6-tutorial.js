@@ -355,7 +355,7 @@
       text: `Entrance time! Walk each figure down to the ring while their music plays. Tap <b>NEXT</b> when they're in the ring.` },
     { key: 'bell',    test: () => { const b = document.getElementById('nextEntrantBtn'); return b && b.offsetParent !== null && /BELL/i.test(b.innerText || ''); },
       text: `Everyone's in the ring. <b>RING THE BELL</b> and let's get it on! Now wrestle with your figures!` },
-    { key: 'winner',  test: () => vis('qmStepWinner'),  text: `The match is ON! When it's over in the ring, <b>tap the WINNER here</b>. They'll get the glory, the momentum and maybe the gold!` },
+    { key: 'winner',  test: () => vis('qmStepWinner'),  text: `The match is ON! Grab your <b>match sound pad</b>: bash the pads to add table smashes, chair shots and OH MY GOD chants, and to decide the big moments, like whether they kick out or tap out! When it's over in the ring, <b>tap the WINNER here</b>. They'll get the glory, the momentum and maybe the gold!` },
     { key: 'summary', test: () => vis('universalSummaryOverlay'), text: `What a match! Give it a <b>STAR RATING</b> (5 stars for a classic!) and tap <b>CONFIRM</b> to put it in the history books.` }
   ];
   function vis(id) { const el = document.getElementById(id); return !!(el && el.offsetParent !== null && getComputedStyle(el).display !== 'none'); }

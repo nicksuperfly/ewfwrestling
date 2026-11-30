@@ -10,7 +10,28 @@ How we work:
 
 ---
 
-## Batch 17 - pushed to ellismainevent 26 Nov 2026 (item 3 still open)
+## Batch 18 - built 30 Nov 2026, ready to push (item 1 sounds still to come)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Sounds still to make (carried over from Batch 17 item 3): sounds/"rumble - saved 1.mp3" and "cage - escape 1.mp3" (then bump the counts at the top of js/10). Until then pad 9 always eliminates and pad 15 always drags them back. Optional: elimination_match.png tile (1672x941) | Waiting on Nicko |
+| 2 | EWF UNIVERSE screen redesign for landscape (Nicko, 28 Nov): can't scroll to the bottom on the tablet any more, and every tab is a narrow portrait column of dropdowns. Make the whole screen wide (fills the landscape tablet) with ALL tabs (Superstars, Titles, Alliances, Feuds, Injuries) in the same layout: tab bar pinned at the top, Cancel / Save & Update pinned at the bottom, only the middle scrolls (fixes the scrolling). Two columns where it makes sense. Nicko happy for design ideas, proposed: | ✅ Done (30 Nov), in the folder |
+| 2a | SUPERSTARS: tap a headshot strip of the roster instead of a dropdown; card + form/mood/relationships on the left, relationship buttons on the right | ✅ Done (30 Nov), in the folder |
+| 2b | TITLES: a grid of belt cards (belt image, current champ's headshot or VACANT, change champ underneath) instead of the list of dropdowns. MITB briefcase gets its own card | ✅ Done (30 Nov), in the folder |
+| 2c | ALLIANCES: pick partners on one side with a live team preview (both headshots in the chosen glow colour + team name) on the other; current alliances listed as cards | ✅ Done (30 Nov), in the folder |
+| 2d | FEUDS: active rivalries as VS cards on the left (both headshots, heat flames, head to head record); Ignite New Feud on the right with a live VS preview | ✅ Done (30 Nov), in the folder |
+| 2e | INJURIES: hospital cards with a "back in X matches" countdown bar | ✅ Done (30 Nov), in the folder |
+| 2f | GROWN-UPS: Reset Universe and the Archive Backup (export/restore) move into their own small tab at the end, out of Ellis's way | ✅ Done (30 Nov), in the folder |
+| 3 | Bret's "The match is ON!" tip (js/6 line 358, first match tour) should tell Ellis to grab his match sound pad. New text: "The match is ON! Grab your <b>match sound pad</b>: bash the pads to add table smashes, chair shots and OH MY GOD chants, and to decide the big moments, like whether they kick out or tap out! When it's over in the ring, <b>tap the WINNER here</b>. They'll get the glory, the momentum and maybe the gold!" | ✅ Done (30 Nov), in the folder |
+| 4 | PAD GUIDE button on the MATCH IN PROGRESS screen: a small "🎛️ PADS" button opens a quick cheat sheet laid out like the real pad (4 x 4, same order), each square saying what it does in kid words, e.g. Pad 1 PIN ATTEMPT (kick out or 3 count?), 2 KICK OUT!, 3 1-2-3!, 4 CROWD CHEER, 5 SUBMISSION (tap or ropes?), 6 TAP OUT!, 7 ROPE BREAK, 8 OH MY GOD!, 9 OVER THE TOP? (Rumble), 10 ELIMINATED!, 11 GRAB THE BRIEFCASE? (Ladder/MITB), 12 GOT IT!, 13 TABLE SMASH, 14 CHAIR SHOT, 15 ESCAPE THE CAGE?, 16 CAGE SLAM. Pads that only work in certain matches are dimmed when they don't apply. Doesn't pause the match; tap anywhere to close | ✅ Done (30 Nov), in the folder |
+| 5 | Pad 4 becomes a CROWD CHEER instead of the ring bell (the app already rings the bell itself). Nicko making the sounds: sounds/"fx - crowd cheer 1.mp3", "fx - crowd cheer 2.mp3" etc. (plays one at random, never the same twice in a row; set the count at the top of js/10). Counts towards the match star rating like the other big moments. Until the sounds exist pad 4 does nothing | ✅ Done (30 Nov): Nicko added 7 cheers, count set to 7 in js/10 |
+| 6 | NEW KANE FIGURE (Nicko, 30 Nov): the old Kane figure may not arrive before Christmas, so swap Kane to the new art: kane_2.png (headshot) and kanepose_2.png (pose). Nicko is happy with them as they are (headshot red top, pose black suit). Compress both like the other images (each is about 2.8 MB now). Keep the old kane.png and kane_pose.png in the folder in case we swap back. Check every place Kane's images appear (roster card, unlock reveal, poses in cutscenes, Kane tease). Code: js/1 ~line 208 (image + poseImage), the preload list in js/5 ~line 6406, and migrate any saved roster copy of Kane that still points at the old files | ✅ Done (30 Nov), in the folder |
+| 7 | DAD TOOLS > ⬆️ LEVEL UP (Nicko, 30 Nov, for testing): PIN, then jumps exactly one level with the real level-up / unlock screens. The button shows the next level number. js/13 | ✅ Done (30 Nov), in the folder |
+| 8 | Notes from the build: Teams tab's old "Disband" button wiped EVERY team, and leaving both partner boxes empty then Save also wiped every team. Now "Break Up This Team" only splits the pair picked, and empty boxes do nothing. Tapping a team in "Teams in the EWF" loads it for editing. Feud cards show the head-to-head record. Pad 4 shows "THE CROWD GOES WILD!" and counts towards the star rating. New file js/13-batch18.js (loaded in index.html) | ✅ Done (30 Nov) |
+
+---
+
+## Batch 17 - pushed to ellismainevent 26 Nov 2026 (commit 579cae6; sounds moved to Batch 18)
 
 | # | Item | Status |
 |---|------|--------|

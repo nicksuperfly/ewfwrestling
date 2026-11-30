@@ -6403,7 +6403,7 @@ function initEwfApp() {
       'ambulance.png', 'whc.png', 'ic_title.png', 'hardcore.png', 'tag_title.png', 'mitb_briefcase.png',
       'kotr_crown.png', 'kotr_crown_roster.png', 'kotr_logo.png', 'kotr_bg.png', 'rumble_bg.png', 'mitb_bg.png', 'show_bg.png',
       'survivor_logo.png', 'brethart.png', 'corbin.png', 'ellis_avatar.png', 'commentary_desk_bg.png',
-      'mankind_pose.png', 'stonecold_pose.png', 'tripleh_pose.png', 'therock_pose.png', 'theundertaker_pose.png', 'romanreigns_pose.png', 'kane_pose.png',
+      'mankind_pose.png', 'stonecold_pose.png', 'tripleh_pose.png', 'therock_pose.png', 'theundertaker_pose.png', 'romanreigns_pose.png', 'kanepose_2.png', 'kane_2.png',
       'cmpunk.png', 'cmpunk_pose.png',
       'contract_bg.png', 'contract_table.png', 'table_broken.png', 'hof_bg.png', 'hof_plaque.png', 'hof_crest.png',
       'trophy_1.png', 'trophy_2.png', 'trophy_3.png', 'trophy_4.png', 'trophy_5.png', 'trophy_6.png', 'trophy_7.png', 'trophy_8.png',
