@@ -33,6 +33,7 @@
     { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png' },
     { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png' },
     { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png' },
+    { code: 'us', name: 'United States Championship', img: 'us_title.png', usOnly: true }, // BATCH 20 (hidden until unlocked)
     { code: 'tag', name: 'Tag Team Championship', img: 'tag_title.png' }
   ];
 
@@ -393,7 +394,7 @@
   }
   function titleOptions(m) {
     const h = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
-    return TITLES.filter(t => titleAllowed(m, t.code)).map(t => {
+    return TITLES.filter(t => (!t.usOnly || (typeof ewfUsOpen === 'function' && ewfUsOpen())) && titleAllowed(m, t.code)).map(t => {
       const empty = t.code === 'tag' ? (!h.tag1 && !h.tag2) : !h[t.code];
       return `<option value="${t.code}" ${m.titleCode === t.code ? 'selected' : ''}>🏆 ${t.name}${empty ? ' (EMPTY: UP FOR GRABS)' : ''}</option>`;
     }).join('');

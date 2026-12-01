@@ -49,7 +49,7 @@ const MITB_MISSES  = sounds("mitb - miss", 2);
 const MITB_WINS    = sounds("mitb - win", 1);
 const RUMBLE_OUT   = sounds("rumble - over top rope", 1);
 const RUMBLE_SAVED = sounds("rumble - saved", 0);         // set to how many you make
-const CAGE_ESCAPE  = sounds("cage - escape", 0);          // set to how many you make
+const CAGE_ESCAPE  = sounds("cage - escape", 1);          // BATCH 20: Nicko added "cage - escape 1" (bump if you add more)
 const CAGE_DRAGGED = sounds("cage - dragged back", 1);    // BATCH 17: Nicko added "cage - dragged back 1" (bump if you add more)
 const CAGE_SLAM    = sounds("cage - slam", 1);            // BATCH 16: Nicko added "cage - slam 1" (bump if you add more)
 const TABLE_SMASH  = sounds("fx - table smash", 4);       // BATCH 19: Nicko added a 4th
@@ -76,7 +76,7 @@ const PADS = {
       ]},
   6:  { type: "outcome", name: "submission", outcomes: [{ result: "tapout", weight: 1, files: TAP_OUTS }] },
   7:  { type: "outcome", name: "submission", outcomes: [{ result: "ropes",  weight: 1, files: ROPE_BREAKS }] },
-  8:  { type: "sound", fx: "omg", files: ["fx - oh my god.mp3"] },
+  8:  { type: "sound", fx: "omg", files: ["fx - oh my god.mp3", "fx - oh my god 2.mp3"] },   // BATCH 20: 2nd one added
 
   // Row 3: Royal Rumble and Money in the Bank / ladder
   9:  { type: "outcome", name: "rumble", outcomes: [

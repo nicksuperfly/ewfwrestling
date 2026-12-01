@@ -10,9 +10,9 @@
 function getDefenses() {
   try {
     const stored = localStorage.getItem('championship_defenses');
-    return stored ? JSON.parse(stored) : { whc: 0, ic: 0, hardcore: 0, tag: 0 };
+    return stored ? JSON.parse(stored) : { whc: 0, ic: 0, hardcore: 0, us: 0, tag: 0 };
   } catch (e) {
-    return { whc: 0, ic: 0, hardcore: 0, tag: 0 };
+    return { whc: 0, ic: 0, hardcore: 0, us: 0, tag: 0 };
   }
 }
 
@@ -153,6 +153,7 @@ function renderVictoriesLeaderboard() {
       if (titles.whc === w.id) activeBelts.push(`WHC (${defenses.whc || 0}D)`);
       if (titles.ic === w.id) activeBelts.push(`IC (${defenses.ic || 0}D)`);
       if (titles.hardcore === w.id) activeBelts.push(`Hardcore (${defenses.hardcore || 0}D)`);
+      if (titles.us && titles.us === w.id) activeBelts.push(`US (${defenses.us || 0}D)`); // BATCH 20
       if (titles.tag1 === w.id || titles.tag2 === w.id) activeBelts.push(`Tag Team (${defenses.tag || 0}D)`);
       if (mitbHolder && mitbHolder.id === w.id) activeBelts.push('💼 MITB');
 
@@ -233,7 +234,7 @@ function renderVictoriesLeaderboard() {
         statusTag = `<span style="color:#ffd700; font-weight:bold; text-shadow:0 0 8px rgba(255,215,0,0.6);">⭐ #1 CONTENDER</span>`;
       } else if (hasBloodFeud) {
         statusTag = `<span style="color:#ff0055; font-weight:bold;">💀 BLOOD FEUD</span>`;
-      } else if (titles.whc === w.id || titles.ic === w.id || titles.hardcore === w.id || titles.tag1 === w.id || titles.tag2 === w.id) {
+      } else if (titles.whc === w.id || titles.ic === w.id || titles.hardcore === w.id || (titles.us && titles.us === w.id) || titles.tag1 === w.id || titles.tag2 === w.id) {
         statusTag = `<span style="color:#00ffcc; font-weight:bold;">👑 REIGNING CHAMP</span>`;
       }
 
@@ -1423,7 +1424,7 @@ function launchHofCeremony(wrestlerId, trophyTitle = null) {
     ? window.wrestlers
     : (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : (typeof defaultWrestlers !== 'undefined' ? defaultWrestlers : []));
 
-  const inductee = wrestlerId ? allW.find(w => w.id === wrestlerId) : null;
+  const inductee = wrestlerId ? (allW.find(w => w.id === wrestlerId) || (typeof getWrestlerById === 'function' ? getWrestlerById(wrestlerId) : null)) : null; // BATCH 20
 
   const isPromoterTrophy = !inductee;
   const displayName = inductee ? inductee.name.toUpperCase() : 'GENERAL MANAGER ELLIS';

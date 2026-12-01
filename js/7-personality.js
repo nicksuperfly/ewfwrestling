@@ -153,12 +153,12 @@
   function heldTitles(id) {
     const h = typeof getTitleHolders === 'function' ? (getTitleHolders() || {}) : {};
     const out = [];
-    if (h.whc === id) out.push('whc'); if (h.ic === id) out.push('ic'); if (h.hardcore === id) out.push('hardcore');
+    if (h.whc === id) out.push('whc'); if (h.ic === id) out.push('ic'); if (h.hardcore === id) out.push('hardcore'); if (h.us && h.us === id) out.push('us');
     if (h.tag1 === id || h.tag2 === id) out.push('tag');
     return out;
   }
-  const TITLE_NAMES = { whc: 'World Heavyweight Championship', ic: 'Intercontinental Championship', hardcore: 'Hardcore Championship', tag: 'Tag Team Championship' };
-  const TITLE_IMGS = { whc: 'whc.png', ic: 'ic_title.png', hardcore: 'hardcore.png', tag: 'tag_title.png' };
+  const TITLE_NAMES = { whc: 'World Heavyweight Championship', ic: 'Intercontinental Championship', hardcore: 'Hardcore Championship', us: 'United States Championship', tag: 'Tag Team Championship' };
+  const TITLE_IMGS = { whc: 'whc.png', ic: 'ic_title.png', hardcore: 'hardcore.png', us: 'us_title.png', tag: 'tag_title.png' };
 
   function momentum(id) { try { return getWrestlerMomentum(id) || { status: 'neutral' }; } catch (e) { return { status: 'neutral' }; } }
 
@@ -810,7 +810,7 @@
   }
   function champTarget(w) {
     const h = typeof getTitleHolders === 'function' ? (getTitleHolders() || {}) : {};
-    for (const code of ['whc', 'ic', 'hardcore']) {
+    for (const code of ['whc', 'ic', 'hardcore'].concat(typeof ewfUsOpen === 'function' && ewfUsOpen() ? ['us'] : [])) {
       const cid = h[code];
       if (cid && cid !== w.id && !injured(cid) && byId(cid)) return { code, champ: byId(cid) };
     }

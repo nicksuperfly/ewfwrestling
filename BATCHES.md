@@ -10,7 +10,48 @@ How we work:
 
 ---
 
-## Batch 19 - built 30 Nov 2026, ready to push (item 1 sounds still to come)
+## Batch 20 - built 1 Dec 2026, in the folder, ready to push
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Sounds still to make (carried over): sounds/"rumble - saved 1.mp3" (then bump RUMBLE_SAVED at the top of js/10). Cage escape done | Waiting on Nicko (moves to Batch 21) |
+| 2 | BLOOD FEUD ARCHIVED screen (Nicko, 30 Nov): the RETURN TO HEADQUARTERS button stretched to fill half the screen. Now a normal-sized button. js/3 | ✅ Done (30 Nov), in the folder |
+| 3 | MOMENTUM rework (Nicko, 30 Nov: multi-man matches make most of the roster ICE COLD, so titles get locked down). APPROVED: (1) losing a Triple Threat / Fatal 4-Way / tag / multi-man ladder or MITB counts as HALF a loss for every loser (no "who got pinned" step), winning one counts as 2 wins; (2) ICE COLD needs 3 straight losses (multi-man losses count half), not 2; (3) IC, Hardcore and Tag title shots open to anyone not ICE COLD, World title still needs ON FIRE or a #1 contender / Rumble / KOTR shot; (4) any win clears ICE COLD, including the Blood Feud loser's forced ICE COLD. BUILT: momentum now reads who was in each match and who won (new matches save this); Tag title shots stay as before. Tested: 3 multi-man losses = still neutral, 3 singles losses = ICE COLD, tag partners both get the win, a win clears forced ICE COLD. js/14 | ✅ Built + tested (1 Dec) |
+| 4 | UNITED STATES CHAMPIONSHIP (Nicko, 30 Nov: his Cena figure comes with the spinner US belt and the classic US belt). Cena's contract code also unlocks a new US title: YOU HAVE UNLOCKED screen straight after Cena's reveal (or, if belts aren't unlocked yet, together with the Level 2 belts). Works like the IC title everywhere (Universe Titles tab, put title on the line, show cards, roster badge + defence count, title changes in History, first-champion celebration, title stories). DECIDED (Nicko, 30 Nov): Cena STARTS AS US CHAMPION when his code is entered. Belt pictures: the classic US belt is the main one everyone else uses and the app shows (us_title.png); whenever Cena holds it, his spinner belt shows instead (us_title_cena.png). BUILT + tested: Cena holds it from the moment his code is entered, it appears once belts are unlocked (Level 2) with its own YOU HAVE UNLOCKED screen, roster badge, Universe Titles card, stakes, show cards, MITB cash-ins and Create a Show. js/3/4/5/7/8/9/13/14 | ✅ Built + tested (1 Dec) |
+| 5 | IDEA (Nicko, 1 Dec): SETH ROLLINS AS A MYSTERY ATTACKER before he unlocks at Level 15. Proposed: from Level 12 a masked attacker ambushes superstars backstage after matches (about 1 in 3 matches, max one per show), dark silhouette only; each attack leaves a clue that gets more obvious (blueprint drawing "THE ARCHITECT", "BURN IT DOWN" sprayed on the wall, CCTV of a two-tone hair silhouette, a dropped black tactical vest); victims get BAD BLOOD with "???"; after a few attacks Ellis picks WHO DO YOU THINK IT IS? from silhouettes; at Level 15 a reveal cutscene ("IT WAS SETH ROLLINS!") replaces the normal unlock, the ??? bad blood turns into Seth, a feud with the last victim starts, and a correct guess earns bonus XP + a Detective milestone. APPROVED (1 Dec): guessing game YES, victims sometimes get a MINOR injury (1 match) YES, start at Level 12 (default, Nicko can change). Assets Nicko may make: seth_hooded_pose.png (hood up, face hidden), clue_blueprint.png, clue_vest.png, clue_cctv.png, seth_attack_bg.png (dark corridor, broken light), lights_flicker.mp3, footsteps_run.mp3, spray_paint.mp3 (main folder, NOT sounds/: that folder is only for the pad). BUILT: attacks after matches at Levels 12-14 (about 1 in 3, never during a show, a different victim each time where possible), 4 clues in order, WHO DO YOU THINK IT IS? after the 3rd attack (or just before the reveal), 40% minor injury once the Medical Ward is open, ??? bad blood on profiles, reveal cutscene before his normal Level 15 debut, Detective achievement (400 XP). Dad's Office: TEST ATTACK. js/15 | ✅ Built + tested (1 Dec) |
+| 6 | RIVALRY MILESTONES (Nicko, 1 Dec, APPROVED): count each pair's SETTLED feuds. Milestones at 3 / 5 / 10, then the cycle repeats forever (13 / 15 / 20, 23 / 25 / 30...) as CHAPTER II, III etc. 3 = CLASSIC RIVALRY (named rivalry shown on their match cards), 5 = LEGENDARY RIVALRY (special grudge stipulation + trophy), 10 = GREATEST RIVALRY OF ALL TIME (Hall of Fame rivalry induction + handshake: respect / team up, or keep the war going). Milestone feuds MUST be settled at a PPV: when a pair's feud is a milestone one, its blowoff is booked for the next PPV (never Raw/SmackDown), and the 10th one (20th, 30th...) only at WRESTLEMANIA. The milestone ceremony plays after that PPV match. The Universe SETTLE button on a milestone feud explains it has to be finished at the PPV Assets Nicko may make: rivalry_bg.png (1672x941 split red/blue face-off arena), trophy_rivalry.png (Legendary Rivalry trophy, transparent), hof_rivalry_plaque.png (double Hall of Fame plaque, transparent), rivalry_sting.mp3 (main folder). Reuses hof_bg.png, hof_fanfare.mp3. BUILT: famous pairs get real rivalry names (e.g. Austin vs Rock = THE ATTITUDE WAR), others get "THE X vs Y WARS"; showdowns are Falls Count Anywhere (3rd), Last Man Standing (5th), Steel Cage (10th); settling a milestone feud anywhere else books the showdown instead, and Raw/SmackDown hold the booking until a PPV (WrestleMania for the 10th). Custom PPVs count too. Greatest Rivalry achievement (500 XP). Dad's Office: TEST RIVALRY previews each ceremony. js/15 | ✅ Built + tested (1 Dec) |
+| 7 | BUG (Nicko, 1 Dec): Ellis's picture (and everyone's) didn't show in the HALL OF FAME ceremony. Cause: the photo sat behind the plaque frame, whose middle is solid black. Photo now sits on top, filling the window; also finds superstars properly. Tested with The Rock and GM Ellis. js/4 + js/13 | ✅ Done (1 Dec), in the folder |
+| 8 | Where rivalry awards live: the LEGENDARY RIVALRY trophy (5th feud) goes in the trophy cabinet as a new shelf, one per pair, showing both faces; the GREATEST RIVALRY plaque (10th feud) goes in the Hall of Fame as a RIVALRY WING next to the superstar inductees. Both live in History > HALL OF RECORDS | ✅ Built + tested (1 Dec) |
+| 10 | Optimisation (1 Dec): new Batch 20 images squashed to under 1 MB each, cutscene sounds levelled so they're audible over the crowd, momentum reads match history once per screen instead of once per superstar | ✅ Done |
+| 9 | New pad sounds Nicko added (1 Dec): "cage - escape 1.mp3" (pad 15 can now escape as well as be dragged back) and "fx - oh my god 2.mp3" (pad 8 picks from 2). Still to make: "rumble - saved 1.mp3". js/10 | ✅ Done (1 Dec), in the folder |
+
+
+
+**Batch 20 assets checklist (1 Dec).** Images = PNG, main folder, under 1 MB. Sounds = MP3. Prompts are in the chat (1 Dec).
+
+| Done? | File | Where | Spec | For |
+|---|---|---|---|---|
+| [x] | us_title.png | main folder | belt, transparent, like whc.png | US title (classic, everyone) |
+| [x] | us_title_cena.png | main folder | belt, transparent | US title when Cena holds it (spinner) |
+| [x] | seth_hooded_pose.png | main folder | 1024x1536, transparent | Seth mystery attacker |
+| [x] | seth_attack_bg.png | main folder | 1672x941 | Seth attack scenes |
+| [x] | clue_blueprint.png | main folder | ~1024x1024, transparent | Seth clue 1 |
+| [x] | clue_vest.png | main folder | ~1024x1024, transparent | Seth clue 4 |
+| [x] | clue_cctv.png (optional) | main folder | 1280x720 | Seth clue 3 |
+| [x] | lights_flicker.mp3 | main folder | 2-3 s | Seth attacks |
+| [x] | footsteps_run.mp3 | main folder | 2-3 s | Seth attacks |
+| [x] | spray_paint.mp3 | main folder | 2-3 s | Seth clue 2 |
+| [x] | rivalry_bg.png | main folder | 1672x941 | Rivalry milestones |
+| [x] | trophy_rivalry.png | main folder | ~1024x1024, transparent | Legendary Rivalry trophy |
+| [x] | hof_rivalry_plaque.png | main folder | ~1200x900, transparent | Greatest Rivalry HOF |
+| [x] | rivalry_sting.mp3 | main folder | 4-6 s | Rivalry milestones |
+| [ ] | rumble - saved 1.mp3 | sounds/ | pad 9 | Pad: Rumble save |
+| [x] | cage - escape 1.mp3 | sounds/ | pad 15 | Pad: cage escape |
+| [x] | elimination_match.png (optional) | main folder | 1672x941 tile | Elimination Match logo |
+
+---
+
+## Batch 19 - pushed to ellismainevent 30 Nov 2026 (commit 4a4131f; sounds moved to Batch 20)
 
 | # | Item | Status |
 |---|------|--------|

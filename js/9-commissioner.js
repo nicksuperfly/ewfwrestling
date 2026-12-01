@@ -234,7 +234,7 @@
     const orders = [];
     // title shot (Triple H first in line)
     const h = titleHolders();
-    for (const code of ['whc', 'ic', 'hardcore']) {
+    for (const code of ['whc', 'ic', 'hardcore'].concat(typeof ewfUsOpen === 'function' && ewfUsOpen() ? ['us'] : [])) {
       const champ = h[code] ? ws.find(w => w.id === h[code]) : null;
       if (!champ) continue;
       const challenger = (hhh && champ.id !== HHH && Math.random() < 0.65) ? hhh : pick(ws.filter(w => w.id !== champ.id));
@@ -280,7 +280,7 @@
     bret('stephOrders', `When <b>STEPHANIE</b> gives an order, even the GM has to listen! Put her figure on the stage, GM.`, 1300);
 
     if (o.type === 'title') {
-      const tn = { whc: 'World Heavyweight Championship', ic: 'Intercontinental Championship', hardcore: 'Hardcore Championship' }[o.code];
+      const tn = { whc: 'World Heavyweight Championship', ic: 'Intercontinental Championship', hardcore: 'Hardcore Championship', us: 'United States Championship' }[o.code];
       const fav = o.challenger.id === HHH;
       scene(`<b>Stephanie McMahon</b> walks out to the stage: <i>"As your Commissioner, I've decided that <b>${o.champ.name}</b> will defend the <b>${tn}</b> against <b>${o.challenger.name}</b>!${fav ? ' And I think we ALL know who deserves it most..."' : '"'}</i>`,
         p._whenButtons(when => {

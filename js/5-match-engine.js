@@ -366,6 +366,7 @@ window.generateShowCard = function(showKey) {
       const tvTitle = (code, name, img, holderId) => holderId ? { code, name, img, id: holderId, format: '1v1' } : { code, name, img, id: null, format: '1v1', vacant: true };
       tvPool.push(tvTitle('ic', 'Intercontinental Championship', 'ic_title.png', titles.ic));
       tvPool.push(tvTitle('hardcore', 'Hardcore Championship', 'hardcore.png', titles.hardcore));
+      if (typeof ewfUsOpen === 'function' && ewfUsOpen()) tvPool.push(tvTitle('us', 'United States Championship', ewfUsImg(titles.us), titles.us)); // BATCH 20
       if (titles.tag1 && titles.tag2) tvPool.push({ code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', id: [titles.tag1, titles.tag2], format: 'tag' });
       else if (!titles.tag1 && !titles.tag2) tvPool.push({ code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', id: null, format: 'tag', vacant: true });
       if (Math.random() < 0.12) tvPool.push(tvTitle('whc', 'World Heavyweight Championship', 'whc.png', titles.whc));
@@ -381,6 +382,7 @@ window.generateShowCard = function(showKey) {
       else if (titlesUnlocked) titlesToBook.push({code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png', id: null, format: '1v1', vacant: true});
       if (titles.hardcore) titlesToBook.push({code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', id: titles.hardcore, format: '1v1'});
       else if (titlesUnlocked) titlesToBook.push({code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', id: null, format: '1v1', vacant: true});
+      if (typeof ewfUsOpen === 'function' && ewfUsOpen()) { if (titles.us) titlesToBook.push({code: 'us', name: 'United States Championship', img: ewfUsImg(titles.us), id: titles.us, format: '1v1'}); else titlesToBook.push({code: 'us', name: 'United States Championship', img: 'us_title.png', id: null, format: '1v1', vacant: true}); } // BATCH 20
       if (titles.tag1 && titles.tag2) titlesToBook.push({code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', id: [titles.tag1, titles.tag2], format: 'tag'});
       else if (titlesUnlocked && !titles.tag1 && !titles.tag2) titlesToBook.push({code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', id: null, format: 'tag', vacant: true});
     }
@@ -440,7 +442,7 @@ window.generateShowCard = function(showKey) {
         return;
       }
       const shuffled = [...pool].sort(() => Math.random() - 0.5);
-      const champIds = [titles.whc, titles.ic, titles.hardcore, titles.tag1, titles.tag2].filter(Boolean);
+      const champIds = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
       const contenders = shuffled.filter(w => !champIds.includes(w.id));
       const finalPool = contenders.length >= mitbSize ? contenders : shuffled;
       const mitbParticipants = finalPool.slice(0, mitbSize);
@@ -979,6 +981,7 @@ window.shuffleBout = function(idx) {
     if (titles.whc && inPool(titles.whc)) options.push({code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png', id: titles.whc, format: '1v1'});
     if (titles.ic && inPool(titles.ic)) options.push({code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png', id: titles.ic, format: '1v1'});
     if (titles.hardcore && inPool(titles.hardcore)) options.push({code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', id: titles.hardcore, format: '1v1'});
+    if ((typeof ewfUsOpen === 'function' && ewfUsOpen()) && titles.us && inPool(titles.us)) options.push({code: 'us', name: 'United States Championship', img: ewfUsImg(titles.us), id: titles.us, format: '1v1'}); // BATCH 20
     if (titles.tag1 && titles.tag2 && inPool(titles.tag1) && inPool(titles.tag2) && pool.length >= 4) options.push({code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', id: [titles.tag1, titles.tag2], format: 'tag'});
 
     let freeTitles = options.filter(t => !bookedCodes.includes(t.code));
@@ -1870,6 +1873,7 @@ function renderTitleStakeModal() {
     { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png', holderId: titles.whc, isTag: false },
     { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png', holderId: titles.ic, isTag: false },
     { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', holderId: titles.hardcore, isTag: false },
+    ...((typeof ewfUsOpen === 'function' && ewfUsOpen()) ? [{ code: 'us', name: 'United States Championship', img: ewfUsImg(titles.us), holderId: titles.us, isTag: false }] : []), // BATCH 20
     { code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png', holderId: [titles.tag1, titles.tag2], isTag: true }
   ];
 
@@ -4075,6 +4079,7 @@ window.handleMitbCashInClick = function() {
   if (titles.whc === targetChamp.id) heldTitles.push({ key: 'whc', name: 'World Heavyweight Championship', holderId: targetChamp.id, img: 'whc.png' });
   if (titles.ic === targetChamp.id) heldTitles.push({ key: 'ic', name: 'Intercontinental Championship', holderId: targetChamp.id, img: 'ic_title.png' });
   if (titles.hardcore === targetChamp.id) heldTitles.push({ key: 'hardcore', name: 'Hardcore Championship', holderId: targetChamp.id, img: 'hardcore.png' });
+  if (titles.us && titles.us === targetChamp.id) heldTitles.push({ key: 'us', name: 'United States Championship', holderId: targetChamp.id, img: ewfUsImg(titles.us) }); // BATCH 20
 
   if (heldTitles.length === 1) {
     window.executeMitbCashInTarget(holder, heldTitles[0], targetChamp);
@@ -4962,6 +4967,7 @@ function displayVictoryTitleChyron(winner, isNew, titleName, isVacant = false, t
     if (titleCode === 'whc') { borderCol = '#ffd700'; textCol = '#ffd700'; shadowCol = 'rgba(255, 215, 0, 0.75)'; }
     else if (titleCode === 'ic') { borderCol = '#0088ff'; textCol = '#0088ff'; shadowCol = 'rgba(0, 136, 255, 0.75)'; }
     else if (titleCode === 'hardcore') { borderCol = '#ff3300'; textCol = '#ff3300'; shadowCol = 'rgba(255, 51, 0, 0.75)'; }
+    else if (titleCode === 'us') { borderCol = '#d32f2f'; textCol = '#ffffff'; shadowCol = 'rgba(21, 101, 192, 0.85)'; } // BATCH 20
     else if (titleCode === 'tag') { borderCol = '#e0e0e0'; textCol = '#ffffff'; shadowCol = 'rgba(224, 224, 224, 0.75)'; }
     else { borderCol = '#00ffcc'; textCol = '#00ffcc'; shadowCol = 'rgba(0, 255, 204, 0.75)'; }
   }
@@ -6000,7 +6006,7 @@ window.loadAndPlayYouTube = function(url, isCashIn = false, hideMITB = false, is
 
   const mitbHolder = typeof getMitbHolder === 'function' ? getMitbHolder() : null;
   const titles = typeof getTitleHolders === 'function' ? getTitleHolders() : {};
-  const activeChampIds = [titles.whc, titles.ic, titles.hardcore, titles.tag1, titles.tag2].filter(Boolean);
+  const activeChampIds = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
   const isPlayingActiveChamp = !!(currentPlayingWrestler && activeChampIds.includes(currentPlayingWrestler.id));
 
   const mitbUiBtn = document.getElementById('mitbBtn');
@@ -6110,6 +6116,7 @@ window.checkAndShowBeltOverlay = function(wrestler) {
   else if (titles.whc === wrestler.id) { beltImgSrc = 'whc.png'; titleName = 'World Heavyweight Champion'; }
   else if (titles.ic === wrestler.id) { beltImgSrc = 'ic_title.png'; titleName = 'Intercontinental Champion'; }
   else if (titles.hardcore === wrestler.id) { beltImgSrc = 'hardcore.png'; titleName = 'Hardcore Champion'; }
+  else if (titles.us && titles.us === wrestler.id) { beltImgSrc = ewfUsImg(titles.us); titleName = 'United States Champion'; } // BATCH 20
   else if (titles.tag1 === wrestler.id || titles.tag2 === wrestler.id) { beltImgSrc = 'tag_title.png'; titleName = 'World Tag Team Champion'; }
 
   if (beltImgSrc !== '') {
@@ -6250,7 +6257,7 @@ function checkPostInjuryBoardroomDispatch() {
   setTimeout(() => {
     const titles = typeof getTitleHolders === 'function' ? getTitleHolders() : {};
     const injuries = typeof getInjuries === 'function' ? getInjuries() : [];
-    const injuredChamps = [titles.whc, titles.ic, titles.hardcore, titles.tag1, titles.tag2].filter(Boolean);
+    const injuredChamps = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
     const hasInjuredChamp = injuredChamps.some(id => injuries.some(inj => inj.id === id && inj.severity === 'major'));
 
     if (hasInjuredChamp) {
@@ -6415,7 +6422,7 @@ function initEwfApp() {
     const preloadImages = [
       ...(typeof matchTypeLogos !== 'undefined' ? Object.values(matchTypeLogos) : []),
       ...(typeof formatLogos !== 'undefined' ? formatLogos : []),
-      'ambulance.png', 'whc.png', 'ic_title.png', 'hardcore.png', 'tag_title.png', 'mitb_briefcase.png',
+      'ambulance.png', 'whc.png', 'ic_title.png', 'hardcore.png', 'us_title.png', 'us_title_cena.png', 'tag_title.png', 'mitb_briefcase.png',
       'kotr_crown.png', 'kotr_crown_roster.png', 'kotr_logo.png', 'kotr_bg.png', 'rumble_bg.png', 'mitb_bg.png', 'show_bg.png',
       'survivor_logo.png', 'brethart.png', 'corbin.png', 'ellis_avatar.png', 'commentary_desk_bg.png',
       'mankind_pose.png', 'stonecold_pose.png', 'tripleh_pose.png', 'therock_pose.png', 'theundertaker_pose.png', 'romanreigns_pose.png', 'kanepose_2.png', 'kane_2.png',

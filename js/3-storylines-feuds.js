@@ -409,12 +409,25 @@ window.reinstateBanishedWrestler = function(wrestlerId) {
 /* --------------------------------------------------------------------------
    2. ROSTER VAULT, ALLIANCES, KOTR & TITLEHOLDERS STORAGE
    -------------------------------------------------------------------------- */
+// BATCH 20: UNITED STATES CHAMPIONSHIP. Comes with John Cena's contract code (and only shows once belts
+// are unlocked at Level 2). Classic belt for everyone; Cena wears his own spinner belt.
+const EWF_US_CENA = 'vault-johncena';
+function ewfUsOpen() {
+  try {
+    const lvl = typeof getGMLevel === 'function' ? getGMLevel() : 1;
+    const ids = typeof getUnlockedVaultIds === 'function' ? getUnlockedVaultIds() : [];
+    return lvl >= 2 && ids.includes(EWF_US_CENA);
+  } catch (e) { return false; }
+}
+function ewfUsImg(holderId) { return holderId === EWF_US_CENA ? 'us_title_cena.png' : 'us_title.png'; }
+window.ewfUsOpen = ewfUsOpen; window.ewfUsImg = ewfUsImg;
+
 function getTitleHolders() {
   try {
     const stored = localStorage.getItem('championship_holders');
-    return stored ? JSON.parse(stored) : { whc: null, ic: null, hardcore: null, tag1: null, tag2: null };
+    return stored ? JSON.parse(stored) : { whc: null, ic: null, hardcore: null, us: null, tag1: null, tag2: null };
   } catch (e) {
-    return { whc: null, ic: null, hardcore: null, tag1: null, tag2: null };
+    return { whc: null, ic: null, hardcore: null, us: null, tag1: null, tag2: null };
   }
 }
 
@@ -719,7 +732,7 @@ function promptResetUniverse() {
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
-      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane',
+      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
@@ -874,7 +887,7 @@ function getHeadToHeadRecord(idA, idB) {
 
 function getTopContenderId() {
   const titles = getTitleHolders();
-  const champs = [titles.whc, titles.ic, titles.hardcore, titles.tag1, titles.tag2];
+  const champs = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2];
   const allW = getUnlockedWrestlers().filter(w => !getInjuryRecord(w.id) && !champs.includes(w.id));
 
   // Prioritize active #1 Contender Title Shot Lock holders first
@@ -928,7 +941,7 @@ const EWF_BACKUP_KEYS = [
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
-  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane',
+  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
 ];
 
@@ -1298,6 +1311,7 @@ function saveUniverseModal() {
     whc: document.getElementById('whcSelect') ? document.getElementById('whcSelect').value : null,
     ic: document.getElementById('icSelect') ? document.getElementById('icSelect').value : null,
     hardcore: document.getElementById('hardcoreSelect') ? document.getElementById('hardcoreSelect').value : null,
+    us: document.getElementById('usSelect') ? document.getElementById('usSelect').value : (oldHolders.us || null), // BATCH 20
     tag1: document.getElementById('tag1Select') ? document.getElementById('tag1Select').value : null,
     tag2: document.getElementById('tag2Select') ? document.getElementById('tag2Select').value : null
   };
@@ -1317,6 +1331,10 @@ function saveUniverseModal() {
       if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 NEW IC CHAMPION: ${getName(newHolders.ic).toUpperCase()}`, 'title-change');
       if (typeof unlockAchievement === 'function') unlockAchievement('workhorse_heritage');
     }
+  }
+  if (ewfUsOpen() && (newHolders.us || null) !== (oldHolders.us || null)) { // BATCH 20
+    if (typeof resetTitleDefense === 'function') resetTitleDefense('us');
+    if (newHolders.us && typeof saveHistoryLog === 'function') saveHistoryLog(`🇺🇸 NEW UNITED STATES CHAMPION: ${getName(newHolders.us).toUpperCase()}`, 'title-change');
   }
   if (newHolders.hardcore !== oldHolders.hardcore) {
     if (typeof resetTitleDefense === 'function') resetTitleDefense('hardcore');
@@ -1808,7 +1826,7 @@ function showFeudSettlementScreen(wA, wB, loser) {
       <div style="color:#00e5ff; font-size:0.9rem;">❄️ ${loser.name.toUpperCase()} suffers massive loss of momentum (ICE COLD)</div>
     </div>
     
-    <button class="action-btn" style="background:#ff3333; color:#fff; border:2px solid #ff0000; box-shadow:0 0 15px #ff0000;" onclick="closeFeudSettlementScreen()">
+    <button class="action-btn" style="background:#ff3333; color:#fff; border:2px solid #ff0000; box-shadow:0 0 15px #ff0000; flex:none; width:auto; min-width:280px; max-width:none; padding:14px 34px;" onclick="closeFeudSettlementScreen()">
       RETURN TO HEADQUARTERS ➔
     </button>
   `;
@@ -2049,7 +2067,8 @@ function checkEmergencyBoardroomBanner() {
   const titleList = [
     { code: 'whc', name: 'World Heavyweight Championship', id: titles.whc, img: 'whc.png' },
     { code: 'ic', name: 'Intercontinental Championship', id: titles.ic, img: 'ic_title.png' },
-    { code: 'hardcore', name: 'Hardcore Championship', id: titles.hardcore, img: 'hardcore.png' }
+    { code: 'hardcore', name: 'Hardcore Championship', id: titles.hardcore, img: 'hardcore.png' },
+    ...(ewfUsOpen() ? [{ code: 'us', name: 'United States Championship', id: titles.us, img: ewfUsImg(titles.us) }] : []) // BATCH 20
   ];
 
   for (let t of titleList) {
@@ -2107,6 +2126,7 @@ window.openBoardroomDecreeModal = function(champId, titleCode, reason = 'Title I
     { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png' },
     { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png' },
     { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png' },
+    ...(ewfUsOpen() ? [{ code: 'us', name: 'United States Championship', img: 'us_title.png' }] : []), // BATCH 20
     { code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png' }
   ];
   const tObj = titles.find(t => t.code === titleCode) || titles[0];
@@ -2566,7 +2586,8 @@ function resolveActiveSinglesChampionshipForContender(contenderId) {
   const candidates = [
     { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png', holderId: holders.whc },
     { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png', holderId: holders.ic },
-    { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', holderId: holders.hardcore }
+    { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png', holderId: holders.hardcore },
+    ...(ewfUsOpen() ? [{ code: 'us', name: 'United States Championship', img: ewfUsImg(holders.us), holderId: holders.us }] : []) // BATCH 20
   ];
 
   for (const c of candidates) {
@@ -2593,7 +2614,7 @@ function resolveActiveSinglesChampionshipForContender(contenderId) {
 window.checkEightLossRedemptionTrigger = function(loserList) {
   if (!Array.isArray(loserList) || loserList.length === 0) return false;
   const titles = getTitleHolders();
-  const activeChamps = [titles.whc, titles.ic, titles.hardcore].filter(Boolean);
+  const activeChamps = [titles.whc, titles.ic, titles.hardcore, titles.us].filter(Boolean);
   let seenMap = {};
   try {
     seenMap = JSON.parse(localStorage.getItem('ewf_eight_loss_redemption_seen') || '{}');
@@ -3043,8 +3064,8 @@ const EWF_CHAMP_B_STORIES = [2, 44, 62];
 function ewfBeltOf(id) {
   if (!id) return null;
   const h = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
-  const info = { whc: ['World Heavyweight Championship', 'whc.png'], ic: ['Intercontinental Championship', 'ic_title.png'], hardcore: ['Hardcore Championship', 'hardcore.png'] };
-  for (const code of ['whc', 'ic', 'hardcore']) if (h[code] === id) return { code, name: info[code][0], img: info[code][1] };
+  const info = { whc: ['World Heavyweight Championship', 'whc.png'], ic: ['Intercontinental Championship', 'ic_title.png'], hardcore: ['Hardcore Championship', 'hardcore.png'], us: ['United States Championship', ewfUsImg(h.us)] };
+  for (const code of ['whc', 'ic', 'hardcore', 'us']) if (h[code] === id) return { code, name: info[code][0], img: info[code][1] };
   return null;
 }
 function ewfStoryTitleFor(wA, wB) {
@@ -3756,6 +3777,7 @@ function renderGrid() {
       if (titles.whc === wrestler.id) { activeBadges.push({ img: 'whc.png', alt: 'WHC' }); totalDefenses += (defenses.whc || 0); }
       if (titles.ic === wrestler.id) { activeBadges.push({ img: 'ic_title.png', alt: 'IC' }); totalDefenses += (defenses.ic || 0); }
       if (titles.hardcore === wrestler.id) { activeBadges.push({ img: 'hardcore.png', alt: 'HC' }); totalDefenses += (defenses.hardcore || 0); }
+      if (titles.us && titles.us === wrestler.id && ewfUsOpen()) { activeBadges.push({ img: ewfUsImg(titles.us), alt: 'US' }); totalDefenses += (defenses.us || 0); } // BATCH 20
       if (titles.tag1 === wrestler.id || titles.tag2 === wrestler.id) { activeBadges.push({ img: 'tag_title.png', alt: 'TAG' }); totalDefenses += (defenses.tag || 0); }
 
       let defensePillHTML = '';

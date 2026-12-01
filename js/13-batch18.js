@@ -35,6 +35,9 @@
       .ewfp-scene .ewfp-panel { margin-bottom: min(22px, 3vh) !important; box-shadow: 0 -10px 30px rgba(0,0,0,0.75), 0 0 30px rgba(0,0,0,0.9) !important; }
       /* BATCH 19: triple threat match card: the show logo sat on top of the middle superstar's name plate */
       #matchCardOverlay .mc-stage.is-triple .mc-center-col { bottom: 30% !important; }
+      /* BATCH 20: Hall of Fame photo sat BEHIND the plaque frame (its middle is solid black), so nobody's
+         picture showed, Ellis's included. Photo now sits on top of the frame, filling the window. */
+      #hofCeremonyOverlay .hof-inductee-photo, .hof-inductee-photo { z-index: 4 !important; height: 59% !important; }
       /* ---- the frame: wide, header + tabs pinned at the top, buttons pinned at the bottom ---- */
       #universeModal .modal-content.ewf18-uni { width: 96vw !important; max-width: 1280px !important; height: 92vh !important; max-height: 92vh !important;
         display: flex !important; flex-direction: column; overflow: hidden !important; padding: 12px 18px 12px !important; box-sizing: border-box; }
@@ -301,13 +304,14 @@
     const grid = document.createElement('div');
     grid.id = 'ewf18Belts'; grid.className = 'ewf18-belts';
     grid.innerHTML = BELTS.map(b => `<div class="ewf18-belt" data-belt="${b.key}"><img class="bimg" src="${b.img}" alt=""><div class="bname">${b.name}</div><div class="champs">${champBox(b.sel)}</div></div>`).join('')
+      + `<div class="ewf18-belt us" data-belt="us" data-show="us"><img class="bimg" src="us_title.png" alt=""><div class="bname">United States</div><div class="champs">${champBox('usSelect')}</div></div>`
       + `<div class="ewf18-belt wide" data-belt="tag"><img class="bimg" src="tag_title.png" alt=""><div class="bname">Tag Team Champions</div><div class="champs">${champBox('tag1Select')}${champBox('tag2Select')}</div></div>`
       + `<div class="ewf18-belt mitb" data-belt="mitb" data-show="mitb"><img class="bimg" src="mitb_briefcase.png" alt=""><div class="bname">Money in the Bank</div><div class="champs">${champBox('mitbSelect')}</div></div>`
       // BATCH 19: Royal Rumble and King of the Ring winners get cards too (each only once it's unlocked)
       + `<div class="ewf18-belt rr" data-belt="rumble" data-show="rumble"><img class="bimg" src="rumble_logo.png" alt=""><div class="bname">Royal Rumble Winner</div><div class="champs">${champBox('ewf19RumbleSelect')}</div><div class="bsub">Gets a World title shot</div></div>`
       + `<div class="ewf18-belt kotr" data-belt="kotr" data-show="kotr"><img class="bimg" src="kotr_crown.png" alt=""><div class="bname">King of the Ring</div><div class="champs">${champBox('ewf19KotrSelect')}</div><div class="bsub">Wears the crown</div></div>`;
     tab.appendChild(grid);
-    ['ewf19RumbleSelect', 'ewf19KotrSelect'].forEach(id => { if (!$(id)) { const sel = document.createElement('select'); sel.id = id; grid.querySelector(`[data-for="${id}"]`).appendChild(sel); } });
+    ['ewf19RumbleSelect', 'ewf19KotrSelect', 'usSelect'].forEach(id => { if (!$(id)) { const sel = document.createElement('select'); sel.id = id; grid.querySelector(`[data-for="${id}"]`).appendChild(sel); } });
     // move the real dropdowns (same ids, so saving still works) under each champ, drop the old labels
     grid.querySelectorAll('.champ').forEach(ch => {
       const s = $(ch.getAttribute('data-for'));
@@ -317,11 +321,16 @@
     });
     [...tab.querySelectorAll(':scope > label')].forEach(l => l.remove());
   }
-  const showOpen = key => { try { return !(typeof isShowLocked === 'function' && isShowLocked(key).locked); } catch (e) { return true; } };
+  const showOpen = key => {
+    if (key === 'us') return typeof window.ewfUsOpen === 'function' && window.ewfUsOpen(); // BATCH 20
+    try { return !(typeof isShowLocked === 'function' && isShowLocked(key).locked); } catch (e) { return true; }
+  };
   function fillExtraSelects() {
     const opts = '<option value="">-- Vacant / None --</option>' + roster().map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
     const rr = $('ewf19RumbleSelect'), kg = $('ewf19KotrSelect');
     if (rr) { rr.innerHTML = opts; rr.value = localStorage.getItem('rumble_whc_mandatory') || ''; }
+    const us = $('usSelect');
+    if (us) { us.innerHTML = opts; let h = {}; try { h = getTitleHolders() || {}; } catch (e) {} us.value = h.us || ''; }
     if (kg) { kg.innerHTML = opts; let k = ''; try { k = (typeof getKotrHolder === 'function' ? getKotrHolder() : localStorage.getItem('kotr_holder')) || ''; } catch (e) {} kg.value = k; }
   }
   function saveExtraSelects() {
@@ -343,6 +352,7 @@
     const grid = $('ewf18Belts');
     if (!grid) return;
     grid.querySelectorAll('[data-show]').forEach(c => { c.style.display = showOpen(c.getAttribute('data-show')) ? '' : 'none'; });
+    try { const usSel = $('usSelect'), bi = grid.querySelector('[data-belt="us"] .bimg'); if (usSel && bi && window.ewfUsImg) bi.src = window.ewfUsImg(usSel.value); } catch (e) {}
     grid.querySelectorAll('.champ').forEach(ch => {
       const s = $(ch.getAttribute('data-for'));
       const w = s && s.value ? byId(s.value) : null;
