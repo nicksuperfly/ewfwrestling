@@ -626,6 +626,7 @@
   }
   function stephEligible(m) {
     if (!m || gmLevel() < ((window.EWF_UNLOCK_LEVELS || {}).stephanie || 13)) return false;
+    if (window.ewfBigOk && !window.ewfBigOk(true)) return false; // BATCH 21 PACING
     const sess = window.activeShowSession;
     if (sess) {
       if (sess.__stephMic16) return false;
@@ -639,6 +640,7 @@
     ensureStyles();
     try { if (window.activeShowSession) window.activeShowSession.__stephMic16 = true; } catch (e) {}
     quickSinceSteph = 0;
+    try { if (window.ewfBigMark) window.ewfBigMark(true); } catch (e) {}
     const before = m.matchType;
     const pre = (String(before).match(/^(Triple Threat |Fatal 4-Way )/) || [''])[0];
     const newType = pre + up.type;

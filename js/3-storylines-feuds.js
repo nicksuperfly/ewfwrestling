@@ -730,7 +730,7 @@ function promptResetUniverse() {
       'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
       'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
-      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
+      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
       'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
@@ -885,6 +885,49 @@ function getHeadToHeadRecord(idA, idB) {
   return { count: matchesCount, winsA, winsB };
 }
 
+// BATCH 21 (Nicko): "meetings" for the LOSER LEAVES THE EWF contract. Tag partners on the same side don't
+// count, Triple Threats / Fatal 4-Ways / tag matches against each other count as half, singles count as one.
+function ewfCareerMeetings(idA, idB) {
+  const history = typeof getHistory === 'function' ? getHistory() : JSON.parse(localStorage.getItem('main_event_history') || '[]');
+  const wA = getWrestlerById(idA), wB = getWrestlerById(idB);
+  const nA = wA ? wA.name.toUpperCase() : '', nB = wB ? wB.name.toUpperCase() : '';
+  let n = 0;
+  history.forEach(h => {
+    if (!h || !h.text || h.type !== 'match' || !h.winnerId) return;
+    const t = h.text.toUpperCase();
+    if (!t.includes(' DEF. ')) return;
+    const isTeam = /TAG MATCH|HANDICAP/.test(t);
+    if (Array.isArray(h.pids) && Array.isArray(h.wids)) {
+      if (!h.pids.includes(idA) || !h.pids.includes(idB)) return;
+      const inA = h.wids.includes(idA), inB = h.wids.includes(idB);
+      if (isTeam && inA === inB) return; // same team
+      if (!isTeam && inA && inB) return;
+      n += h.pids.length <= 2 ? 1 : 0.5;
+      return;
+    }
+    if (!nA || !nB || !t.includes(nA) || !t.includes(nB)) return;
+    const [win, lose] = t.split(' DEF. ');
+    if (win && lose && ((win.includes(nA) && win.includes(nB)) || (lose.includes(nA) && lose.includes(nB) && isTeam))) return;
+    n += (isTeam || (lose || '').includes(' & ')) ? 0.5 : 1;
+  });
+  return n;
+}
+window.ewfCareerMeetings = ewfCareerMeetings;
+function ewfCareerPairReady(idA, idB) {
+  try {
+    const pairs = JSON.parse(localStorage.getItem('ewf_career_pairs') || '{}') || {};
+    const k = [idA, idB].sort().join('|');
+    return pairs[k] === undefined || ewfCareerMeetings(idA, idB) - pairs[k] >= 20;
+  } catch (e) { return true; }
+}
+function ewfMarkCareerPair(idA, idB) {
+  try {
+    const pairs = JSON.parse(localStorage.getItem('ewf_career_pairs') || '{}') || {};
+    pairs[[idA, idB].sort().join('|')] = ewfCareerMeetings(idA, idB);
+    localStorage.setItem('ewf_career_pairs', JSON.stringify(pairs));
+  } catch (e) {}
+}
+
 function getTopContenderId() {
   const titles = getTitleHolders();
   const champs = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2];
@@ -939,7 +982,7 @@ const EWF_BACKUP_KEYS = [
   'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
   'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
-  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match',
+  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
   'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
@@ -1373,8 +1416,8 @@ function saveUniverseModal() {
 function canTriggerCareerContract() {
   const profile = typeof getGMProfile === 'function' ? getGMProfile() : { stats: { matches: 0 } };
   const curMatches = (profile && profile.stats && profile.stats.matches) || 0;
-  const lastMatch = parseInt(localStorage.getItem('ewf_last_career_contract_match') || '-5', 10);
-  return (curMatches - lastMatch) >= 5;
+  const lastMatch = parseInt(localStorage.getItem('ewf_last_career_contract_match') || '-15', 10);
+  return (curMatches - lastMatch) >= 15; // BATCH 21: was 5
 }
 
 function openCareerContractModal(wA, wB, feudObj, h2h) {
@@ -1643,7 +1686,9 @@ function bookBloodFeudBlowoff(rivId) {
 function openBloodFeudShowdown(wrestlerA, wrestlerB, feudObj = null) {
   const h2h = getHeadToHeadRecord(wrestlerA.id, wrestlerB.id);
 
-  if (h2h.count >= 10 && canTriggerCareerContract() && !(feudObj && feudObj.careerContractOffered)) {
+  // BATCH 21: 15 real meetings (was 10), and the same pair only again after 20 more meetings
+  if (ewfCareerMeetings(wrestlerA.id, wrestlerB.id) >= 15 && canTriggerCareerContract() && ewfCareerPairReady(wrestlerA.id, wrestlerB.id) && !(feudObj && feudObj.careerContractOffered)) {
+    ewfMarkCareerPair(wrestlerA.id, wrestlerB.id);
     openCareerContractModal(wrestlerA, wrestlerB, feudObj, h2h);
     return;
   }

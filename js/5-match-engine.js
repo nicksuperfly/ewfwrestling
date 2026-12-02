@@ -4713,26 +4713,34 @@ window.declareMatchWinner = function(resultData) {
     ? isMedicalWardUnlocked()
     : (typeof getGMLevel === 'function' ? getGMLevel() >= 3 : true);
 
+  // BATCH 21 (Nicko): in a Triple Threat, Fatal 4-Way, Elimination or tag version, ONE loser picked at
+  // random takes the injury roll (it used to always be the first loser on the card).
+  let injuryVictim = lastMatchLoser;
+  try {
+    const pool = (resultData.isTagTeam ? (resultData.losers || []) : (activeBookedMatch.participants || []).filter(w => w && w.id !== primaryWinnerObj.id)).filter(Boolean);
+    if (pool.length > 1) injuryVictim = pool[Math.floor(Math.random() * pool.length)];
+  } catch (e) {}
+
   let slambulanceCasualty = null;
-  if (allowInjuries && activeBookedMatch.matchType === "Ambulance Match" && lastMatchLoser) {
+  if (allowInjuries && activeBookedMatch.matchType === "Ambulance Match" && injuryVictim) {
     if (typeof processSlambulanceCasualty === 'function') {
-      slambulanceCasualty = processSlambulanceCasualty(lastMatchLoser.id);
+      slambulanceCasualty = processSlambulanceCasualty(injuryVictim.id);
     } else if (typeof inflictInjury === 'function') {
-      slambulanceCasualty = inflictInjury(lastMatchLoser.id, Math.random() < 0.50 ? 'major' : 'minor');
+      slambulanceCasualty = inflictInjury(injuryVictim.id, Math.random() < 0.50 ? 'major' : 'minor');
     }
   }
 
   let hardcoreInjury = null;
   const currentStip = (activeBookedMatch.matchType || '').toLowerCase();
-  if (allowInjuries && (currentStip === 'tlc match' || currentStip === 'hardcore match' || currentStip === 'no disqualification') && lastMatchLoser) {
+  if (allowInjuries && (currentStip === 'tlc match' || currentStip === 'hardcore match' || currentStip === 'no disqualification') && injuryVictim) {
     if (Math.random() < 0.50) {
       const isMajor = Math.random() < 0.50;
       let injResult = { severity: isMajor ? 'major' : 'minor', matchesRemaining: isMajor ? 5 : 1 };
       if (typeof inflictInjury === 'function') {
-        injResult = inflictInjury(lastMatchLoser.id, isMajor ? 'major' : 'minor');
+        injResult = inflictInjury(injuryVictim.id, isMajor ? 'major' : 'minor');
       }
       hardcoreInjury = {
-        victim: lastMatchLoser,
+        victim: injuryVictim,
         isMajor: isMajor,
         severity: injResult ? injResult.severity : (isMajor ? 'major' : 'minor'),
         matches: injResult ? injResult.matchesRemaining : (isMajor ? 5 : 1),
@@ -4840,15 +4848,15 @@ window.declareMatchWinner = function(resultData) {
   }
 
   let ambulanceInjury = null;
-  if (slambulanceCasualty && lastMatchLoser) {
-    ambulanceInjury = { victim: lastMatchLoser, isMajor: slambulanceCasualty.severity === 'major', severity: slambulanceCasualty.severity, matches: slambulanceCasualty.matchesRemaining, isAmbulance: true };
+  if (slambulanceCasualty && injuryVictim) {
+    ambulanceInjury = { victim: injuryVictim, isMajor: slambulanceCasualty.severity === 'major', severity: slambulanceCasualty.severity, matches: slambulanceCasualty.matchesRemaining, isAmbulance: true };
   }
 
   if (window.activeShowSession) {
-    if (slambulanceCasualty && lastMatchLoser) {
-      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🚑 SLAMBULANCE: ${lastMatchLoser.name.toUpperCase()} was rushed to the Medical Ward!` });
-    } else if (hardcoreInjury && lastMatchLoser) {
-      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🩹 MEDICAL WARD: ${lastMatchLoser.name.toUpperCase()} suffered trauma in the weapon clash!` });
+    if (slambulanceCasualty && injuryVictim) {
+      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🚑 SLAMBULANCE: ${injuryVictim.name.toUpperCase()} was rushed to the Medical Ward!` });
+    } else if (hardcoreInjury && injuryVictim) {
+      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🩹 MEDICAL WARD: ${injuryVictim.name.toUpperCase()} suffered trauma in the weapon clash!` });
     }
     if (rivalryEscalationResult) {
       window.activeShowSession.showFalloutLog.push({ type: 'feud', text: rivalryEscalationResult });
@@ -5304,7 +5312,8 @@ window.confirmAndLogMatchSummary = function() {
       // BATCH 10: turns, post-match angles and callouts between bouts
       if (window.EWFP && EWFP.afterBout({ inShow: true, ongoing: isShowOngoing, isMain: !isShowOngoing, winner: rollWinner, losers: savedLosers, summary: s, match: activeBookedMatch, done: proceedBackToShowHub })) return;
 
-      if (isShowOngoing && Math.random() < 0.30 && rollWinner && rollLoser && typeof openStorylineModal === 'function') {
+      // BATCH 21 PACING: storylines are rarer, and only when no other big moment happened lately
+      if (isShowOngoing && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.5 && rollWinner && rollLoser && typeof openStorylineModal === 'function') {
         setTimeout(() => { openStorylineModal(rollWinner, rollLoser, true); }, 350);
         return;
       }
@@ -5362,7 +5371,7 @@ window.confirmAndLogMatchSummary = function() {
       if (EWFP.afterBout({ inShow: false, ongoing: true, isMain: false, winner: s.winner, losers: savedLosers, summary: s, match: activeBookedMatch, done: () => {} })) return;
     }
 
-    if (Math.random() < 0.30) {
+    if ((!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.5) { // BATCH 21 PACING (was 0.30 any time; now 0.5 but only in a free slot)
       const rollWinner = s.winner;
       const rollLoser = (savedLosers.length > 0) ? savedLosers[0] : null;
       if (typeof closeVideoModal === 'function') closeVideoModal();
@@ -5817,7 +5826,8 @@ window.finishAndArchiveShowToHistory = function() {
         starB = shuffled[1];
       }
 
-      if (starA && starB) {
+      // BATCH 21 PACING: the sign-off story used to play after EVERY show; now half the time, and not straight after another big moment
+      if (starA && starB && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.6) {
         openStorylineModal(starA, starB, true);
       }
     }
