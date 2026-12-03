@@ -717,8 +717,11 @@
         nm.style.position = 'relative'; nm.style.zIndex = '2'; nm.style.whiteSpace = 'nowrap';
         nm.style.marginBottom = '14px';
       }
+      // BATCH 22: at least as wide as the superstar, but never narrower than their name (Stone Cold's
+      // pose is slim, so his name hung over the edge of the plate)
       const w = Math.round(img.getBoundingClientRect().width);
-      if (w > 60 && nm.style.width !== w + 'px') nm.style.width = w + 'px';
+      if (nm.style.width !== 'fit-content') { nm.style.width = 'fit-content'; nm.style.maxWidth = '94vw'; nm.style.marginLeft = 'auto'; nm.style.marginRight = 'auto'; nm.style.paddingLeft = '22px'; nm.style.paddingRight = '22px'; }
+      if (w > 60 && nm.style.minWidth !== w + 'px') nm.style.minWidth = w + 'px';
     } else if (nm.dataset.ewf19 === '1') {
       nm.dataset.ewf19 = '';
       nm.style.cssText = nm.dataset.oldCss || '';

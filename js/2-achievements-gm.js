@@ -136,17 +136,50 @@ function getGMLevel() {
   return parseInt(getGMProfile().level, 10) || 1;
 }
 
+// BATCH 22: matches needed before each level (Nicko, 2 Dec): Belts after 3, Medical Ward 5, Tables 7, The Undertaker 10.
+// After that, at least 3 matches between level-ups.
+const EWF_LEVEL_MATCH_GATES = { 2: 3, 3: 5, 4: 7, 5: 10 };
+function ewfMatchesPlayed(profile) {
+  const p = profile || getGMProfile();
+  return ((p && p.stats && p.stats.matches) || 0);
+}
+function ewfLevelMatchGate(level, profile) {
+  if (EWF_LEVEL_MATCH_GATES[level] !== undefined) return EWF_LEVEL_MATCH_GATES[level];
+  const at = ((profile || getGMProfile()).levelAt || {})[level - 1];
+  return (at === undefined ? 0 : at) + 3;
+}
+// how many more matches until the next level can arrive (0 = only XP is needed)
+function ewfMatchesUntilNextLevel() {
+  const p = getGMProfile();
+  const lvl = parseInt(p.level, 10) || 1;
+  if (!LEVEL_LADDER.find(l => l.level === lvl + 1)) return 0;
+  return Math.max(0, ewfLevelMatchGate(lvl + 1, p) - ewfMatchesPlayed(p));
+}
+window.ewfMatchesUntilNextLevel = ewfMatchesUntilNextLevel;
+
 function addXP(amount, reason = "") {
   const profile = getGMProfile();
   const oldLevel = parseInt(profile.level, 10) || 1;
   profile.xp = (profile.xp || 0) + amount;
   
-  let currentLevel = 1;
+  let xpLevel = 1;
   for (let i = LEVEL_LADDER.length - 1; i >= 0; i--) {
     if (profile.xp >= LEVEL_LADDER[i].xpReq) {
-      currentLevel = LEVEL_LADDER[i].level;
+      xpLevel = LEVEL_LADDER[i].level;
       break;
     }
+  }
+
+  // BATCH 22 (Nicko): levels need matches as well as XP, so the early unlocks don't all land at once.
+  // Spare XP is kept, and the level arrives as soon as enough matches have been played. Dad's LEVEL UP tool skips this.
+  let currentLevel = xpLevel;
+  if (xpLevel > oldLevel && reason !== 'Dad Tools level up') {
+    currentLevel = oldLevel;
+    while (currentLevel < xpLevel && ewfMatchesPlayed(profile) >= ewfLevelMatchGate(currentLevel + 1, profile)) currentLevel++;
+  }
+  if (currentLevel > oldLevel) {
+    profile.levelAt = profile.levelAt || {};
+    for (let l = oldLevel + 1; l <= currentLevel; l++) profile.levelAt[l] = ewfMatchesPlayed(profile);
   }
 
   profile.level = currentLevel;
@@ -337,6 +370,16 @@ function updateGMHeaderWidget() {
 }
 
 function checkNextQueuedLevelUp() {
+  // BATCH 22: never start a level while another level's reveal is on screen (that's how Level 3 got skipped),
+  // and rebuild the queue from what's been reached but never shown, so a missed level always plays.
+  const vis = id => { const e = document.getElementById(id); return !!(e && getComputedStyle(e).display !== 'none'); };
+  if (vis('levelUpOverlay') || vis('unlockShowcaseOverlay') || vis('welcomeInductionModal') || window.activeDebutFinishHandler) return;
+  try {
+    const lvl = getGMLevel();
+    const ack = JSON.parse(localStorage.getItem('ewf_acknowledged_levels') || '[]');
+    const missing = LEVEL_LADDER.filter(t => t.level >= 2 && t.level <= lvl && !ack.includes(t.level)).map(t => t.level);
+    window.queuedLevelUps = [...new Set([...(window.queuedLevelUps || []), ...missing])].filter(l => !ack.includes(l)).sort((x, y) => x - y);
+  } catch (e) {}
   if (!window.queuedLevelUps || window.queuedLevelUps.length === 0) return;
   const nextLvl = window.queuedLevelUps.shift();
   triggerLevelUpSequence(nextLvl);
@@ -931,7 +974,10 @@ function openGMOffice() {
     if (nextTier) {
       const pct = Math.min(100, Math.max(0, Math.round(((profile.xp || 0) / nextTier.xpReq) * 100)));
       if (xpFill) xpFill.style.width = `${pct}%`;
-      if (xpText) xpText.innerText = `${profile.xp || 0} / ${nextTier.xpReq} XP`;
+      if (xpText) {
+        const wait = (profile.xp || 0) >= nextTier.xpReq ? ewfMatchesUntilNextLevel() : 0;
+        xpText.innerText = wait ? `${profile.xp || 0} / ${nextTier.xpReq} XP • LEVEL UP IN ${wait} MORE MATCH${wait === 1 ? '' : 'ES'}!` : `${profile.xp || 0} / ${nextTier.xpReq} XP`;
+      }
       if (nextUnlock) nextUnlock.innerText = `Next Rank (Lvl ${nextTier.level}): ??? (Reward: 🔒 TOP SECRET)`;
     } else {
       if (xpFill) xpFill.style.width = '100%';

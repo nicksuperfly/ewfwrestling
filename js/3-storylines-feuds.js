@@ -585,7 +585,31 @@ function getUnlockedWrestlers() {
   }
 
   const activeCustom = custom.filter(c => !banishedIds.includes(c.id));
-  return [...activeDefaults, ...activeVaultStars, ...activeCustom];
+  return ewfInJoinOrder([...activeDefaults, ...activeVaultStars, ...activeCustom], unlockedVaultIds);
+}
+
+// BATCH 22 (Nicko): the roster shows superstars in the order Ellis got them, not the order Dad added them to the app.
+// Each superstar's place is remembered the first time they appear. For a Universe from before this change,
+// code-signed superstars go in the order their codes were entered, then the level unlocks.
+function ewfInJoinOrder(list, vaultIds) {
+  try {
+    let order = JSON.parse(localStorage.getItem('ewf_roster_order') || 'null');
+    let changed = false;
+    if (!Array.isArray(order)) {
+      const LEVEL_ONES = ['default-theundertaker', 'default-kane', 'default-sethrollins'];
+      const ids = list.map(w => w.id);
+      order = (vaultIds || []).filter(id => ids.includes(id));
+      ids.filter(id => !order.includes(id) && !LEVEL_ONES.includes(id)).forEach(id => order.push(id));
+      LEVEL_ONES.filter(id => ids.includes(id) && !order.includes(id)).forEach(id => order.push(id));
+      changed = true;
+    }
+    const vi = id => { const i = (vaultIds || []).indexOf(id); return i < 0 ? 9999 : i; };
+    list.filter(w => w && w.id && !order.includes(w.id)).sort((x, y) => vi(x.id) - vi(y.id))
+      .forEach(w => { order.push(w.id); changed = true; });
+    if (changed) localStorage.setItem('ewf_roster_order', JSON.stringify(order));
+    const pos = id => { const i = order.indexOf(id); return i < 0 ? 9999 : i; };
+    return list.slice().sort((x, y) => pos(x.id) - pos(y.id));
+  } catch (e) { return list; }
 }
 
 function getWrestlerById(id) {
@@ -730,7 +754,7 @@ function promptResetUniverse() {
       'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
       'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
-      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
+      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
       'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
@@ -982,7 +1006,7 @@ const EWF_BACKUP_KEYS = [
   'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
   'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
-  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
+  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
   'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
