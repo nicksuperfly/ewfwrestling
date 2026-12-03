@@ -408,7 +408,7 @@
     const st = E15 && E15.matchState();
     if (st) st.method = `Elimination (out: ${order.join(', then ')})`;
     if (m) m.__elimOrder = order.slice();
-    if (E15) { E15.banner(title, 'linear-gradient(180deg,#ffd700,#7a5a00)'); E15.playSfx('bell.mp3', 0.9); }
+    if (E15) { E15.banner(title, 'linear-gradient(180deg,#ffd700,#7a5a00)'); E15.playSfx('bell.mp3', 0.9); window.__ewfBellAt = Date.now(); }
     setTimeout(() => {
       if (!E15) return declare();
       E15.overlay('👑 CROWN YOUR WINNER!', title, [{ label, img }], () => declare(),

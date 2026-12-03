@@ -351,14 +351,349 @@
     }
   }
 
+  /* ==========================================================================
+     BATCH 23 (Nicko, 3 Dec): no double bookings. Mankind & Triple H already had a grudge match on the
+     Survivor Series card, then Mankind's "I WANT THE ONE WHO PUT ME OUT" callout added a second one.
+     ========================================================================== */
+  function pendingShowBouts() {
+    const s = window.activeShowSession;
+    if (!s || !Array.isArray(s.bouts)) return [];
+    return s.bouts.filter((b, i) => b && i >= (s.currentBoutIdx || 0) && (b.status || 'pending') === 'pending');
+  }
+  const idsOf = b => ((b && (b.ids || (b.participants || []).map(p => p && p.id))) || []).filter(Boolean);
+  // all = every one of these superstars is in the same upcoming match; otherwise any one of them has a match coming up
+  window.ewfAlreadyBooked = function (ids, all) {
+    ids = (ids || []).filter(Boolean);
+    if (!ids.length) return false;
+    let list = [];
+    try { list = list.concat(typeof window.ewfGetBookings === 'function' ? window.ewfGetBookings() : []); } catch (e) {}
+    list = list.concat(pendingShowBouts());
+    return list.some(b => { const x = idsOf(b); return all ? ids.every(id => x.includes(id)) : ids.some(id => x.includes(id)); });
+  };
+  function wrapNoDoubles() {
+    const q = window.queueCutsceneBoutIntoShow;
+    if (typeof q === 'function' && !q.__b23) {
+      const w = function (cfg) {
+        try {
+          const ids = ((cfg && cfg.participants) || []).map(p => p && p.id).filter(Boolean);
+          if (ids.length >= 2 && pendingShowBouts().some(b => { const x = idsOf(b); return x.length === ids.length && ids.every(id => x.includes(id)); })) return true; // already on tonight's card
+        } catch (e) {}
+        return q.apply(this, arguments);
+      };
+      w.__b23 = true;
+      window.queueCutsceneBoutIntoShow = w;
+    }
+    const k = window.ewfQueueBooking;
+    if (typeof k === 'function' && !k.__b23) {
+      const w = function (m) {
+        try {
+          const ids = ((m && m.participants) || [m && m.w1, m && m.w2]).map(p => (p && p.id) || p).filter(Boolean);
+          const list = typeof window.ewfGetBookings === 'function' ? window.ewfGetBookings() : [];
+          if (ids.length >= 2 && !(m && m.ewfMilestone) && list.some(b => { const x = idsOf(b); return x.length === ids.length && ids.every(id => x.includes(id)); })) return true; // already booked
+        } catch (e) {}
+        return k.apply(this, arguments);
+      };
+      w.__b23 = true;
+      window.ewfQueueBooking = w;
+    }
+  }
+
+  /* ==========================================================================
+     BATCH 23 (Nicko, 3 Dec): MATCH CARD BRANDING to match the rules cards. The show's colour sits over the
+     intro video (see-through in the middle so the video still plays through), torn edges, camera marks,
+     a big faded show name, nameplates / VS / banner in the show's colours, and an UP NEXT tag top-right.
+     ========================================================================== */
+  function brandStyles() {
+    if ($('ewf23-mc-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'ewf23-mc-styles';
+    st.textContent = `
+      #matchCardOverlay.ewf23 .mc-slash { opacity: .5 !important; mix-blend-mode: normal; }
+      #matchCardOverlay .ewf23-frame { position: absolute; inset: 2.2vh 1.6vw; z-index: 1; pointer-events: none; }
+      #matchCardOverlay .ewf23-frame .ovl { position: absolute; inset: 0; }
+      #matchCardOverlay .ewf23-frame .ghost { position: absolute; left: -2%; right: -2%; bottom: -4%; text-align: center; font-family: 'Russo One', sans-serif; font-size: 21vh;
+        line-height: 1; letter-spacing: -2px; opacity: .14; white-space: nowrap; transform: rotate(-3deg); text-transform: uppercase; }
+      #matchCardOverlay .ewf23-dim { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: rgba(0,0,0,.35); }
+      #matchCardOverlay .ewf23-mk { position: absolute; z-index: 2; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 1.6vh; letter-spacing: 1px; opacity: .85;
+        display: flex; align-items: center; gap: 4px; writing-mode: vertical-rl; pointer-events: none; }
+      #matchCardOverlay .ewf23-mk i { display: inline-block; width: 1.1vh; height: 1.1vh; }
+      #matchCardOverlay .ewf23-upnext { position: absolute; z-index: 30; top: 3.6vh; right: 7.5vw; font-family: 'Russo One', sans-serif; font-size: clamp(1.2rem, 3.4vh, 2rem);
+        letter-spacing: 3px; padding: .9vh 1.6vw; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: 0 6px 18px rgba(0,0,0,.6);
+        animation: ewf23Up .5s ease-out both .2s; }
+      @keyframes ewf23Up { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+      #matchCardOverlay.ewf23 .skip-match-card-btn { top: calc(3.6vh + clamp(1.2rem, 3.4vh, 2rem) + 3.4vh) !important; bottom: auto !important; right: 7.5vw !important; }
+      #matchCardOverlay.ewf23 .mc-nameplate, #matchCardOverlay.ewf23 .tot-anchor-nameplate {
+        background: linear-gradient(135deg, var(--ewf23-plate) 0%, var(--ewf23-plate2) 100%) !important; border-color: var(--ewf23-head) !important; }
+      #matchCardOverlay.ewf23 .mc-name { color: var(--ewf23-name) !important; }
+      #matchCardOverlay.ewf23 .mc-substat { color: var(--ewf23-sub) !important; }
+      #matchCardOverlay.ewf23 .mc-vs-badge { color: var(--ewf23-head) !important; text-shadow: 0 0 18px var(--ewf23-glow), 0 6px 12px #000 !important; }
+      #matchCardOverlay.ewf23 .tot-center-emblem { background: radial-gradient(circle, var(--ewf23-glow) 0%, var(--ewf23-bg) 100%) !important; color: var(--ewf23-name) !important;
+        box-shadow: 0 0 25px var(--ewf23-glow) !important; }
+      /* MITB ladder card (5 or 6 superstars): two centred rows, the briefcase hanging above the ring at the top */
+      #matchCardOverlay.ewf23 .tot-six-man-mitb { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-content: flex-end !important;
+        gap: 1.2vh 2.2vw !important; height: 82vh !important; max-width: 1200px !important; padding: 17vh 2vw 52px !important; box-sizing: border-box !important; }
+      #matchCardOverlay.ewf23 .tot-six-man-mitb .tot-cutout-stage-cell { flex: 0 0 29% !important; max-width: 29% !important; height: calc((100% - 1.2vh) / 2) !important; }
+      #matchCardOverlay.ewf23 .tot-six-man-mitb .tot-hero-cutout { max-height: 24vh !important; }
+      #matchCardOverlay.ewf23 .tot-mitb-briefcase-center { top: 1.5vh !important; left: 50% !important; transform: translateX(-50%) !important; width: auto !important; height: 11vh !important;
+        animation: ewf23Swing 3.2s ease-in-out infinite alternate; transform-origin: top center; }
+      #matchCardOverlay.ewf23 .tot-mitb-briefcase-center + .ewf23-cable, #matchCardOverlay .ewf23-cable { position: absolute; top: 0; left: 50%; width: 3px; height: 2vh; background: #ccc; z-index: 49; transform: translateX(-50%); }
+      @keyframes ewf23Swing { from { transform: translateX(-50%) rotate(-3deg); } to { transform: translateX(-50%) rotate(3deg); } }
+      #matchCardOverlay.ewf23 .mc-stipulation-banner { background: linear-gradient(90deg, transparent 0%, var(--ewf23-plate) 18%, var(--ewf23-plate) 82%, transparent 100%) !important;
+        border-color: var(--ewf23-head) !important; color: var(--ewf23-name) !important; text-shadow: none !important; }
+    `;
+    document.head.appendChild(st);
+  }
+  function brandMatchCard() {
+    const ov = $('matchCardOverlay');
+    if (!ov) return;
+    brandStyles();
+    const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : {};
+    const sk = (m && m.showKey) || 'none';
+    const p = paletteFor(sk);
+    const rgba = (hex, a) => { const h = String(hex).replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
+    const darkBg = lum(p.bg) < 0.45;
+    ov.classList.add('ewf23');
+    ov.style.setProperty('--ewf23-bg', p.bg);
+    ov.style.setProperty('--ewf23-glow', p.glow);
+    ov.style.setProperty('--ewf23-head', p.head);
+    ov.style.setProperty('--ewf23-plate', rgba(mix(p.bg, '#000000', darkBg ? 0.25 : 0.1), 0.95));
+    ov.style.setProperty('--ewf23-plate2', rgba(mix(p.bg, '#000000', darkBg ? 0.5 : 0.35), 0.95));
+    ov.style.setProperty('--ewf23-name', darkBg ? '#ffffff' : p.text);
+    ov.style.setProperty('--ewf23-sub', darkBg ? (lum(p.head) > 0.3 ? p.head : (lum(p.mark) > 0.3 ? p.mark : '#ffd700')) : (lum(p.text) < 0.3 ? '#ffffff' : p.text));
+    ov.querySelectorAll('.ewf23-frame, .ewf23-mk, .ewf23-upnext, .ewf23-dim').forEach(e => e.remove());
+    let word = '';
+    try { word = (typeof getShowName === 'function' ? getShowName(sk) : sk) || ''; } catch (e) {}
+    if (sk === 'none') word = 'EWF';
+    word = String(word).replace(/^WWE\s+/i, '').toUpperCase();
+    // Nicko, 3 Dec: the intro video plays underneath like before; the show's colour comes in as two slashes over it
+    const sb = ov.querySelector('.mc-slash-blue'), sr = ov.querySelector('.mc-slash-red');
+    if (sb) sb.style.background = `linear-gradient(115deg, ${p.bg} 0%, ${rgba(p.bg, 0.55)} 38%, transparent 72%)`;
+    if (sr) sr.style.background = `linear-gradient(295deg, ${mix(p.bg, '#000000', 0.35)} 0%, ${rgba(p.glow, 0.35)} 38%, transparent 72%)`;
+    [['left:3vw; top:10vh;', '3'], ['left:3vw; top:46vh;', '555'], ['left:3vw; bottom:12vh;', '7'], ['right:3vw; top:20vh;', '7'], ['right:3vw; top:46vh;', '555'], ['right:3vw; bottom:12vh;', '3']]
+      .forEach(([pos, n]) => { const d = document.createElement('div'); d.className = 'ewf23-mk'; d.style.cssText = pos + `color:${p.mark};`; d.innerHTML = `<i style="background:${p.mark}"></i>${n}<i style="background:${p.mark}"></i>`; ov.appendChild(d); });
+    const brief = ov.querySelector('.tot-mitb-briefcase-center');
+    if (brief && !ov.querySelector('.ewf23-cable')) { const c = document.createElement('div'); c.className = 'ewf23-cable'; brief.parentElement.insertBefore(c, brief); }
+    const up = document.createElement('div');
+    up.className = 'ewf23-upnext';
+    up.style.background = p.head; up.style.color = lum(p.head) > 0.5 ? '#000' : '#fff';
+    up.textContent = 'UP NEXT';
+    ov.appendChild(up);
+  }
+  function wrapCardBrand() {
+    const orig = window.launchMatchCardOverlay;
+    if (typeof orig !== 'function' || orig.__b23) return;
+    const w = function () { const r = orig.apply(this, arguments); try { brandMatchCard(); } catch (e) { console.warn('card brand', e); } return r; };
+    w.__b23 = true;
+    window.launchMatchCardOverlay = w;
+  }
+
+  // BATCH 23 (Nicko): picking a legendary pair in Teams fills in their name (THE BLOODLINE, ROCK 'N' SOCK...)
+  function legendAutoName() {
+    const a = $('alliance1Select'), b = $('alliance2Select'), nm = $('allianceNameInput');
+    if (!a || !b || !nm || a.__b23) return;
+    a.__b23 = true;
+    const fill = () => {
+      const leg = (window.EWF_LEGENDS || []).find(l => a.value && b.value && a.value !== b.value && l.ids.includes(a.value) && l.ids.includes(b.value));
+      const cur = nm.value.trim();
+      if (leg && (!cur || cur === nm.dataset.ewfAuto)) { nm.value = leg.name; nm.dataset.ewfAuto = leg.name; }
+      else if (!leg && cur && cur === nm.dataset.ewfAuto) { nm.value = ''; nm.dataset.ewfAuto = ''; }
+    };
+    a.addEventListener('change', fill); b.addEventListener('change', fill);
+  }
+
+  /* ==========================================================================
+     BATCH 23 (Nicko, 3 Dec): UNIVERSE INFO on the MATCH IN PROGRESS screen, for every match: feud / rivalry,
+     head to head, teams, momentum, relationships, champions and title shots. Up to 4 lines, most interesting first.
+     ========================================================================== */
+  function infoStyles() {
+    if ($('ewf23-info-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'ewf23-info-styles';
+    st.textContent = `
+      #ewf23Info { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+      #ewf23Info .row { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; background: linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+        border-left: 4px solid var(--c, #ffd700); font-family: 'Russo One', sans-serif; font-size: .72rem; letter-spacing: .8px; color: #fff; text-transform: uppercase; line-height: 1.25;
+        animation: ewf23Row .4s ease-out both; }
+      #ewf23Info .row .ic { flex: 0 0 26px; text-align: center; font-size: .95rem; }
+      #ewf23Info .row b { color: var(--c, #ffd700); font-weight: 400; }
+      #ewf23Info .row small { color: #aaa; font-size: .62rem; margin-left: 4px; }
+      @keyframes ewf23Row { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+      #matchTelemetryDeck.ewf23wide { max-width: 520px !important; }
+    `;
+    document.head.appendChild(st);
+  }
+  const pk = (a, b) => [a, b].sort().join('|');
+  const byId = id => { try { return (typeof getWrestlerById === 'function' && getWrestlerById(id)) || null; } catch (e) { return null; } };
+  const TNAME = { whc: 'WORLD', ic: 'INTERCONTINENTAL', hardcore: 'HARDCORE', us: 'UNITED STATES', tag1: 'TAG TEAM' };
+  function matchInfoLines() {
+    const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
+    const ps = ((m && m.participants) || []).filter(Boolean);
+    if (ps.length < 2) return [];
+    const ids = ps.map(p => p.id);
+    const nm = id => { const w = ps.find(p => p.id === id) || byId(id); return w ? esc(w.name.toUpperCase()) : '?'; };
+    const lines = [];
+    const add = (pri, ic, html, c) => lines.push({ pri, ic, html, c });
+    const pairs = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+    // feuds and rivalries between people in this match
+    let riv = []; try { riv = (getRivalries() || []).filter(Boolean); } catch (e) {}
+    const names = LS.get('ewf_rivalry_names', {}) || {}, counts = LS.get('ewf_rivalry_counts', {}) || {};
+    pairs.forEach(([a, b]) => {
+      const r = riv.find(x => pk(x.w1, x.w2) === pk(a, b));
+      const rn = names[pk(a, b)], n = counts[pk(a, b)] || 0;
+      if (r) add(r.heat === 3 ? 100 : 90, r.heat === 3 ? '💀' : '🔥', `${r.heat === 3 ? '<b>BLOOD FEUD</b>' : '<b>FEUD</b>'}: ${nm(a)} vs ${nm(b)} <small>${r.heat === 3 ? '' : r.heat === 2 ? 'boiling' : 'simmering'}</small>`, '#ff3d00');
+      if (rn) add(85, '🏆', `<b>"${esc(rn)}"</b> <small>${n} war${n === 1 ? '' : 's'} settled</small>`, '#ffd700');
+      else if (n >= 1 && !r) add(40, '⚔️', `${nm(a)} & ${nm(b)} <small>have settled ${n} feud${n === 1 ? '' : 's'}</small>`, '#ff9100');
+    });
+    // a superstar here is feuding with someone who ISN'T in the match
+    ids.forEach(id => {
+      const r = riv.find(x => (x.w1 === id || x.w2 === id) && !(ids.includes(x.w1) && ids.includes(x.w2)));
+      if (r) { const o = r.w1 === id ? r.w2 : r.w1; add(35, '👀', `${nm(id)} <small>is feuding with</small> <b>${nm(o)}</b> <small>watch out for a run-in!</small>`, '#ff6d00'); }
+    });
+    // champions here
+    let h = {}; try { h = getTitleHolders() || {}; } catch (e) {}
+    Object.keys(TNAME).forEach(code => {
+      const holder = h[code];
+      if (!holder || !ids.includes(holder)) return;
+      if (code === 'us' && !(typeof ewfUsOpen === 'function' && ewfUsOpen())) return;
+      if (m.isTitleMatch && (m.titleCode === code || (m.titleCode === 'tag' && code === 'tag1'))) return; // already on the title strip
+      add(60, '🏆', `${nm(holder)} <small>is the</small> <b>${TNAME[code]} CHAMPION</b>`, '#ffd700');
+    });
+    // title shots
+    let locks = []; try { locks = getContenderTitleShotLocks() || []; } catch (e) {}
+    const debut = LS.get('ewf_debut_shot_given', []) || [];
+    ids.filter(id => locks.includes(id)).forEach(id => add(70, '🎟️', `${nm(id)} <small>has a</small> <b>${debut.includes(id) ? 'DEBUT TITLE SHOT' : '#1 CONTENDER SHOT'}</b>`, '#00e676'));
+    // head to head (two superstars)
+    if (ids.length === 2) {
+      let hh = null; try { hh = getHeadToHeadRecord(ids[0], ids[1]); } catch (e) {}
+      if (hh && hh.count) {
+        const lead = hh.winsA === hh.winsB ? `<b>ALL SQUARE</b> ${hh.winsA}–${hh.winsB}` : `${hh.winsA > hh.winsB ? nm(ids[0]) : nm(ids[1])} <b>LEADS ${Math.max(hh.winsA, hh.winsB)}–${Math.min(hh.winsA, hh.winsB)}</b>`;
+        add(55, '⚔️', `<small>head to head:</small> ${lead}`, '#40c4ff');
+      } else add(15, '✨', `<b>FIRST EVER MEETING!</b>`, '#40c4ff');
+    }
+    // relationships
+    try {
+      const st = window.EWFP && window.EWFP.load ? window.EWFP.load() : null;
+      if (st) pairs.forEach(([a, b]) => {
+        const r = (st.rel || {})[pk(a, b)];
+        if (!r) return;
+        if (r.t === 'badblood') add(65, '💢', `<b>BAD BLOOD</b>: ${nm(a)} & ${nm(b)}`, '#ff1744');
+        else if (r.t === 'respect') add(30, '🙌', `${nm(a)} & ${nm(b)} <b>RESPECT EACH OTHER</b>`, '#69f0ae');
+        else if (r.t === 'mates') add(45, '🤝', `${nm(a)} & ${nm(b)} <small>are</small> <b>MATES</b>${(m.formatKey === 'tag' || m.formatKey === 'handicap') ? '' : ' <small>but tonight they fight!</small>'}`, '#69f0ae');
+        else if (r.t === 'jealous') add(50, '👀', `<b>JEALOUSY</b>: ${nm(a)} & ${nm(b)}`, '#ffab00');
+      });
+    } catch (e) {}
+    // momentum
+    ids.forEach(id => {
+      let mo = null; try { mo = getWrestlerMomentum(id); } catch (e) {}
+      if (mo && mo.status === 'fire') add(50, '🔥', `${nm(id)} <small>is</small> <b>ON FIRE</b>`, '#ff9100');
+      else if (mo && mo.status === 'ice') add(48, '❄️', `${nm(id)} <small>is</small> <b>ICE COLD</b>`, '#40c4ff');
+    });
+    // what's at stake
+    if (m.feudStake && !/BOOKED BY GM/i.test(m.feudStake)) add(80, '📋', `<b>${esc(String(m.feudStake).replace(/^[^\w"]+/, ''))}</b>`, '#e040fb');
+    lines.sort((x, y) => y.pri - x.pri);
+    const seen = new Set();
+    return lines.filter(l => { const k = l.ic + l.html; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+  }
+  function renderMatchInfo() {
+    const deck = $('matchTelemetryDeck');
+    if (!deck) return;
+    infoStyles();
+    let box = $('ewf23Info');
+    if (!box) { box = document.createElement('div'); box.id = 'ewf23Info'; deck.appendChild(box); }
+    const lines = matchInfoLines();
+    deck.classList.toggle('ewf23wide', lines.length > 0);
+    box.innerHTML = lines.map((l, i) => `<div class="row" style="--c:${l.c}; animation-delay:${0.15 + i * 0.15}s"><span class="ic">${l.ic}</span><span>${l.html}</span></div>`).join('');
+  }
+  // BATCH 23 (Nicko): the MATCH IN PROGRESS screen gets the rules-card look for the show it's on:
+  // the show's highlights picture (left aligned) under its colour, torn edges and camera marks
+  function backStyles() {
+    if ($('ewf23-back-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'ewf23-back-styles';
+    st.textContent = `
+      #quickMatchBox.ewf23-themed { backdrop-filter: none !important; background: #000 !important; }
+      #quickMatchBox.ewf23-themed > *:not(#ewf23Back) { position: relative; z-index: 1; }
+      #ewf23Back { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+      #ewf23Back .bgimg { position: absolute; inset: 0; background-repeat: no-repeat; background-size: cover; background-position: left center; }
+      #ewf23Back .frame { position: absolute; inset: 2.6vh 1.8vw; box-shadow: 0 0 60px rgba(0,0,0,.9); }
+      #ewf23Back .ovl, #ewf23Back .bgin, #ewf23Back .burn { position: absolute; inset: 0; }
+      #ewf23Back .bgin { background-repeat: no-repeat; background-size: cover; background-position: left center; opacity: .22; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.2); }
+      #ewf23Back .ghost { position: absolute; left: -2%; right: -2%; bottom: -5%; text-align: center; font-family: 'Russo One', sans-serif; font-size: 20vh; line-height: 1; opacity: .12;
+        white-space: nowrap; transform: rotate(-3deg); text-transform: uppercase; }
+      #ewf23Back .mk { position: absolute; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 1.6vh; letter-spacing: 1px; opacity: .85; display: flex; align-items: center; gap: 4px; writing-mode: vertical-rl; }
+      #ewf23Back .mk i { display: inline-block; width: 1.1vh; height: 1.1vh; }
+    `;
+    document.head.appendChild(st);
+  }
+  function themeMatchScreen() {
+    const box = $('quickMatchBox'), step = $('qmStepWinner');
+    if (!box || !step) return;
+    backStyles();
+    const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : {};
+    const sk = (m && m.showKey) || 'none';
+    const p = paletteFor(sk), bg = bgFor(sk);
+    let back = $('ewf23Back');
+    if (!back) { back = document.createElement('div'); back.id = 'ewf23Back'; box.insertBefore(back, box.firstChild); }
+    if (back.dataset.sk !== sk) {
+      back.dataset.sk = sk;
+      let word = ''; try { word = (typeof getShowName === 'function' ? getShowName(sk) : sk) || ''; } catch (e) {}
+      if (sk === 'none') word = 'EWF';
+      word = String(word).toUpperCase();
+      const marks = [['left:3.2vw; top:10vh;', '3'], ['left:3.2vw; top:46vh;', '555'], ['left:3.2vw; bottom:10vh;', '7'], ['right:3.2vw; top:10vh;', '7'], ['right:3.2vw; top:46vh;', '555'], ['right:3.2vw; bottom:10vh;', '3']]
+        .map(([pos, n]) => `<div class="mk" style="${pos} color:${p.mark};"><i style="background:${p.mark}"></i>${n}<i style="background:${p.mark}"></i></div>`).join('');
+      back.innerHTML = `<div class="bgimg" style="background-image:url('${bg}'), url('show_bg.png');"></div>
+        <div class="frame" style="clip-path:${torn('live' + sk)};">
+          <div class="ovl" style="background: radial-gradient(ellipse 62% 70% at 50% 45%, ${mix(p.bg, '#000000', 0.25)} 0%, ${mix(p.bg, '#000000', 0.45)} 60%, ${mix(p.bg, '#000000', 0.75)} 100%);"></div>
+          <div class="bgin" style="background-image:url('${bg}');"></div>
+          <div class="burn" style="background: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.45) 100%);"></div>
+          <div class="ghost" style="color:${p.head};${word.length > 10 ? ' font-size:' + Math.max(9, Math.round(200 / word.length)) + 'vh;' : ''}">${esc(word)}</div>
+        </div>${marks}`;
+    }
+    back.style.display = '';
+    box.classList.add('ewf23-themed');
+    // buttons in the show's colours (Cancel stays dark so it never gets mixed up)
+    const dk = mix(p.bg, '#000000', 0.45), txt = lum(p.bg) > 0.6 ? '#111' : '#fff';
+    step.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn').forEach(btn => {
+      btn.style.background = `linear-gradient(180deg, ${p.glow} 0%, ${p.bg} 55%, ${dk} 100%)`;
+      btn.style.color = txt; btn.style.borderColor = p.mark; btn.style.textShadow = txt === '#fff' ? '0 2px 4px rgba(0,0,0,.8)' : 'none';
+    });
+    step.querySelectorAll('button[onclick*="closeVideoModal"]').forEach(btn => {
+      btn.style.background = 'linear-gradient(180deg, #3a3a44 0%, #1c1c22 100%)'; btn.style.color = '#fff'; btn.style.borderColor = '#bbb';
+    });
+  }
+  // only while MATCH IN PROGRESS is showing
+  function backWatch() {
+    const box = $('quickMatchBox'), step = $('qmStepWinner'), back = $('ewf23Back');
+    if (!box || !back) return;
+    const on = step && getComputedStyle(step).display !== 'none' && getComputedStyle(box).display !== 'none';
+    if (!on && box.classList.contains('ewf23-themed')) {
+      box.classList.remove('ewf23-themed'); back.style.display = 'none';
+      if (step) step.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn, button[onclick*="closeVideoModal"]').forEach(btn => { btn.style.background = ''; btn.style.color = ''; btn.style.borderColor = ''; btn.style.textShadow = ''; });
+    }
+  }
+  function wrapTelemetry() {
+    const orig = window.populateMatchTelemetry;
+    if (typeof orig !== 'function' || orig.__b23) return;
+    const w = function () { const r = orig.apply(this, arguments); try { renderMatchInfo(); } catch (e) { console.warn('match info', e); } try { themeMatchScreen(); } catch (e) { console.warn('match theme', e); } return r; };
+    w.__b23 = true;
+    window.populateMatchTelemetry = w;
+  }
+
   function init() {
+    wrapNoDoubles();
+    wrapCardBrand();
+    wrapTelemetry();
+    setInterval(() => { try { backWatch(); } catch (e) {} }, 400);
+    setInterval(() => { try { legendAutoName(); } catch (e) {} }, 1500);
     gateEntrances('playNextQuickMatchEntrant');
     gateEntrances('launchRumbleEntrants');
-    wrapMatchCard();
+    // wrapMatchCard(); // Nicko, 3 Dec: no RULES button needed now the card plays before every match
     setInterval(() => { try { watchCard(); } catch (e) {} }, 250);
     setInterval(() => { try { tipTick(); } catch (e) {} }, 2000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 400));
   else setTimeout(init, 400);
+  window.EWF22dbg = () => matchInfoLines();
   window.EWF22 = { showRules, typeKey, paletteFor, RULES };
 })();

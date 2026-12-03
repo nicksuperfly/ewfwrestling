@@ -791,11 +791,17 @@
     const pool = fit().filter(w => !ex.includes(w.id));
     if (pool.length < 2) return out;
     // I want the guy who put me out
+    const booked = (ids, all) => typeof window.ewfAlreadyBooked === 'function' && window.ewfAlreadyBooked(ids, all);
+    // BATCH 23: if they're already booked against each other, that match IS the payback
+    const before = st.pendingReturn.length;
+    st.pendingReturn = st.pendingReturn.filter(p => !booked([p.id, p.vs], true));
+    if (st.pendingReturn.length !== before) save(st);
     st.pendingReturn.forEach(p => {
       const w = byId(p.id), vs = byId(p.vs);
-      if (w && vs && !injured(w.id) && !injured(vs.id) && !ex.includes(w.id)) out.push({ type: 'return', w, vs, weight: 5 });
+      if (w && vs && !injured(w.id) && !injured(vs.id) && !ex.includes(w.id) && !booked([w.id])) out.push({ type: 'return', w, vs, weight: 5 });
     });
     pool.forEach(w => {
+      if (booked([w.id])) return; // BATCH 23: already has a match coming up
       const m = moodOf(w.id, st);
       const mom = momentum(w.id);
       if (!m) return;

@@ -364,10 +364,19 @@
   window.ewfBigOk = pre => mno() - LS.get(BIG_KEY, -99) >= (pre ? 1 : 2);
   window.ewfBigMark = pre => { const v = mno() + (pre ? 1 : 0); if (LS.get(BIG_KEY, -99) < v) LS.set(BIG_KEY, v); };
   const BIG_IDS = ['storylineModal', 'bloodFeudAlertModal', 'bloodFeudOverlay', 'careerContractCutsceneModal', 'contractSigningModal', 'feudSettlementModal'];
+  // BATCH 23 (Nicko: 5 matches with no story): Bret's help screens (first champion) don't count as a big moment,
+  // and if there's been no storyline for 4 matches, the next free slot always gets one.
+  const HELP_SCENES = /GOLD IS HERE|FIRST EVER EWF CHAMPION/i;
+  const STORY_KEY = 'ewf_last_story_match';
   function bigWatch() {
     const vis = el => el && getComputedStyle(el).display !== 'none';
-    if (document.querySelector('.ewfp-scene') || BIG_IDS.some(id => vis($(id))) || [...document.querySelectorAll('[id$="CutsceneModal"]')].some(vis)) window.ewfBigMark(false);
+    const sc = document.querySelector('.ewfp-scene');
+    const scBig = sc && !HELP_SCENES.test(((sc.querySelector('.ewfp-title') || {}).textContent) || '');
+    if (vis($('storylineModal')) && LS.get(STORY_KEY, -99) !== mno()) LS.set(STORY_KEY, mno());
+    if (scBig || BIG_IDS.some(id => vis($(id))) || [...document.querySelectorAll('[id$="CutsceneModal"]')].some(vis)) window.ewfBigMark(false);
   }
+  // chance of a random storyline in a free slot
+  window.ewfStoryChance = base => (mno() - LS.get(STORY_KEY, 0) >= 4 ? 1 : base);
   function wrapPacing() {
     const P = window.EWFP;
     if (P && P.afterBout && !P.afterBout.__b21) {

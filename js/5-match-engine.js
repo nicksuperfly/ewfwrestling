@@ -957,6 +957,7 @@ window.shuffleBout = function(idx) {
   if (typeof window.ewfSafeMatchType === 'function') newStip = window.ewfSafeMatchType(newStip); // BATCH 16 ITEM 25
   
   const wasTitleMatch = !!bout.isTitleMatch;
+  const origTitleCode = bout.titleCode; // BATCH 23
   const origMatchType = bout.matchType;
 
   bout.matchType = newStip;
@@ -987,6 +988,13 @@ window.shuffleBout = function(idx) {
     let freeTitles = options.filter(t => !bookedCodes.includes(t.code));
     // BATCH 9 ITEM 6: on TV the World title is rare
     if (isTv && !wasTitleMatch && Math.random() > 0.12) freeTitles = freeTitles.filter(t => t.code !== 'whc');
+    // BATCH 23 (Nicko): rerolling a title match kept landing on the same belt. Try a DIFFERENT belt first;
+    // if this is the only belt that can go here, sometimes make it a non-title match instead, so a reroll always changes something.
+    if (wasTitleMatch && origTitleCode) {
+      const others = freeTitles.filter(t => t.code !== origTitleCode);
+      if (others.length) freeTitles = others;
+      else if (Math.random() < 0.4) freeTitles = [];
+    }
     if (freeTitles.length > 0) {
       const pick = freeTitles[Math.floor(Math.random() * freeTitles.length)];
       const notIce = (w) => (typeof getWrestlerMomentum === 'function') ? getWrestlerMomentum(w.id).status !== 'ice' : true;
@@ -2457,6 +2465,9 @@ function spinMysteryRouletteStaged() {
 
   const eligibleTypes = allMatchTypes.filter(type => {
     if (isMatchTypeLocked(type).locked) return false;
+    // BATCH 23 (Nicko): Ladder and TLC need a title hanging above the ring, and the roulette has no
+    // PUT TITLE ON LINE button, so the Mystery Match never lands on them
+    if (/^(TLC Match|Ladder Match)$/.test(type)) return false;
     return true;
   });
 
@@ -2524,7 +2535,9 @@ function spinMysteryRouletteStaged() {
   }, 10000);
 
   T(() => {
-    const randomType = eligibleTypes[Math.floor(Math.random() * eligibleTypes.length)];
+    // BATCH 23: a Special Guest Referee needs a spare superstar to be the referee
+    const typePool = eligibleTypes.filter(t => t !== 'Special Guest Referee' || allWrestlers.length > (activeBookedMatch.formatCount || 2));
+    const randomType = typePool[Math.floor(Math.random() * typePool.length)] || 'Normal Match';
     activeBookedMatch.matchType = randomType;
     if (reelType) reelType.className = `roulette-reel locked-blue`;
 
@@ -2630,6 +2643,9 @@ function ensureMatchCardStyles() {
       padding: 10px 20px 45px 20px !important;
       z-index: 5 !important;
     }
+    /* BATCH 23: the show's logo sits top-centre on the Fatal 4-Way card, like the other cards */
+    .tot-quad-logo { position: absolute !important; top: 2% !important; left: 50% !important; transform: translateX(-50%) !important; max-width: 24% !important; max-height: 17vh !important;
+      object-fit: contain !important; z-index: 40 !important; filter: drop-shadow(0 0 18px rgba(255,255,255,0.25)) drop-shadow(0 6px 14px rgba(0,0,0,0.9)) !important; }
     .tot-six-man-mitb {
       display: grid !important;
       grid-template-columns: repeat(3, 1fr) !important;
@@ -2814,7 +2830,7 @@ function launchMatchCardOverlay() {
 
     const stipBanner = document.getElementById('mcStipulationBanner');
     if (stipBanner) {
-      const matchTypeStr = (activeBookedMatch.matchType || 'NORMAL MATCH').toUpperCase();
+      const matchTypeStr = (activeBookedMatch.matchType || 'NORMAL MATCH').toUpperCase().replace(/^(FATAL 4-WAY |TRIPLE THREAT )/, ''); // BATCH 23: the format is already in the banner
       let formatHeader = isMitbMatrix ? `MITB LADDER // ` : (isFatalQuad ? 'FATAL 4-WAY // ' : (isTriple ? 'TRIPLE THREAT // ' : (isTagTeamDuo ? 'TAG TEAM // ' : (isHandicapCard ? '1 VS 2 HANDICAP // ' : ''))));
       const careerHeader = activeBookedMatch.isCareerMatch ? 'LOSER LEAVES EWF: ' : '';
       stipBanner.innerText = `// EWF MAIN EVENT // ${formatHeader}${careerHeader}${matchTypeStr} //`;
@@ -2863,10 +2879,11 @@ function launchMatchCardOverlay() {
       stage.className = 'mc-stage';
       stage.innerHTML = `
         <div class="tot-fatal-four">
+          <img src="${eventLogoSrc}" alt="" class="tot-quad-logo" onerror="this.style.display='none'">
           <div class="tot-center-emblem">4-WAY</div>
           ${p.slice(0, 4).map((w, idx) => `
             <div class="tot-cutout-stage-cell mc-reveal" id="mcReveal${idx+1}">
-              <img src="${resolvePose(w)}" class="tot-hero-cutout" style="max-height:29vh;" alt="${w.name}" onerror="handleImgError(this, '${w.id}')">
+              <img src="${resolvePose(w)}" class="tot-hero-cutout" style="max-height:31vh;" alt="${w.name}" onerror="handleImgError(this, '${w.id}')">
               ${buildNameplateHTML(w)}
             </div>
           `).join('')}
@@ -3596,10 +3613,11 @@ function populateMatchTelemetry() {
 
   if (Array.isArray(alliances) && alliances.length > 0 && activeBookedMatch.participants) {
     const participantIds = activeBookedMatch.participants.map(p => p.id);
-    foundAlliance = alliances.find(al => al && (participantIds.includes(al.p1) || participantIds.includes(al.p2)));
+    // BATCH 23 (Nicko): only show a team's name when BOTH of them are in the match (Roman teaming with Stone Cold isn't THE BLOODLINE)
+    foundAlliance = alliances.find(al => al && participantIds.includes(al.p1) && participantIds.includes(al.p2));
   } else if (alliances && typeof alliances === 'object' && !Array.isArray(alliances)) {
     const participantIds = (activeBookedMatch.participants || []).map(p => p.id);
-    if (alliances.p1 && (participantIds.includes(alliances.p1) || participantIds.includes(alliances.p2))) {
+    if (alliances.p1 && participantIds.includes(alliances.p1) && participantIds.includes(alliances.p2)) {
       foundAlliance = alliances;
     }
   }
@@ -4815,7 +4833,10 @@ window.declareMatchWinner = function(resultData) {
     });
   }
 
-  try {
+  // BATCH 23 (Nicko): if the bell already rang when the CROWN YOUR WINNER screen came up, don't ring it twice
+  const bellJustRang = window.__ewfBellAt && Date.now() - window.__ewfBellAt < 120000;
+  window.__ewfBellAt = 0;
+  if (!bellJustRang) try {
     const audioBell = typeof bellSound !== 'undefined' ? bellSound : new Audio('bell.mp3');
     audioBell.onended = null;
     audioBell.volume = 1.0;
@@ -4835,7 +4856,9 @@ window.declareMatchWinner = function(resultData) {
   const rivalryEscalationResult = evaluatePostMatchRivalry(activeBookedMatch.participants);
 
   let bloodFeudInjury = null;
-  if (allowInjuries && isBloodFeudBlowoff && lastMatchLoser) {
+  // BATCH 23 (Nicko): one injury per match. A Blood Feud Slambulance / Hardcore match used to roll twice, and the
+  // second roll overwrote the first, so the bulletin said MINOR while the Medical Ward said MAJOR.
+  if (allowInjuries && isBloodFeudBlowoff && lastMatchLoser && !slambulanceCasualty && !hardcoreInjury) {
     const rollInjury = Math.random() < 0.75;
     if (rollInjury) {
       const isMajor = Math.random() < 0.20;
@@ -5300,7 +5323,7 @@ window.confirmAndLogMatchSummary = function() {
         }
         return;
       } else if (savedInjury) {
-        const customReason = savedInjury.isHardcore ? `CRITICAL TRAUMA IN ${s.matchType.toUpperCase()}!` : `CRITICAL INJURY IN BOUT!`;
+        const customReason = savedInjury.isHardcore ? `${savedInjury.isMajor ? 'CRITICAL TRAUMA' : 'HURT'} IN ${s.matchType.toUpperCase()}!` : `${savedInjury.isMajor ? 'CRITICAL INJURY' : 'HURT'} IN BOUT!`;
         if (typeof triggerUniversalInjuryBulletin === 'function') {
           triggerUniversalInjuryBulletin(savedInjury.victim, savedInjury.isMajor, customReason);
         } else {
@@ -5313,7 +5336,7 @@ window.confirmAndLogMatchSummary = function() {
       if (window.EWFP && EWFP.afterBout({ inShow: true, ongoing: isShowOngoing, isMain: !isShowOngoing, winner: rollWinner, losers: savedLosers, summary: s, match: activeBookedMatch, done: proceedBackToShowHub })) return;
 
       // BATCH 21 PACING: storylines are rarer, and only when no other big moment happened lately
-      if (isShowOngoing && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.5 && rollWinner && rollLoser && typeof openStorylineModal === 'function') {
+      if (isShowOngoing && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < (window.ewfStoryChance ? window.ewfStoryChance(0.5) : 0.5) && rollWinner && rollLoser && typeof openStorylineModal === 'function') {
         setTimeout(() => { openStorylineModal(rollWinner, rollLoser, true); }, 350);
         return;
       }
@@ -5346,7 +5369,7 @@ window.confirmAndLogMatchSummary = function() {
       return;
     } else if (s.injuryInflicted) {
       if (typeof closeVideoModal === 'function') closeVideoModal();
-      const customReason = s.injuryInflicted.isHardcore ? `CRITICAL TRAUMA IN ${s.matchType.toUpperCase()}!` : `CRITICAL INJURY IN BLOOD FEUD BLOWOFF!`;
+      const customReason = s.injuryInflicted.isHardcore ? `${s.injuryInflicted.isMajor ? 'CRITICAL TRAUMA' : 'HURT'} IN ${s.matchType.toUpperCase()}!` : `${s.injuryInflicted.isMajor ? 'CRITICAL INJURY' : 'HURT'} IN BLOOD FEUD BLOWOFF!`;
       if (typeof triggerUniversalInjuryBulletin === 'function') triggerUniversalInjuryBulletin(s.injuryInflicted.victim, s.injuryInflicted.isMajor, customReason);
       return;
     }
@@ -5371,7 +5394,7 @@ window.confirmAndLogMatchSummary = function() {
       if (EWFP.afterBout({ inShow: false, ongoing: true, isMain: false, winner: s.winner, losers: savedLosers, summary: s, match: activeBookedMatch, done: () => {} })) return;
     }
 
-    if ((!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.5) { // BATCH 21 PACING (was 0.30 any time; now 0.5 but only in a free slot)
+    if ((!window.ewfBigOk || window.ewfBigOk()) && Math.random() < (window.ewfStoryChance ? window.ewfStoryChance(0.5) : 0.5)) { // BATCH 21 PACING (was 0.30 any time; now 0.5 but only in a free slot)
       const rollWinner = s.winner;
       const rollLoser = (savedLosers.length > 0) ? savedLosers[0] : null;
       if (typeof closeVideoModal === 'function') closeVideoModal();
@@ -5827,7 +5850,7 @@ window.finishAndArchiveShowToHistory = function() {
       }
 
       // BATCH 21 PACING: the sign-off story used to play after EVERY show; now half the time, and not straight after another big moment
-      if (starA && starB && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < 0.6) {
+      if (starA && starB && (!window.ewfBigOk || window.ewfBigOk()) && Math.random() < (window.ewfStoryChance ? window.ewfStoryChance(0.6) : 0.6)) {
         openStorylineModal(starA, starB, true);
       }
     }
@@ -6409,7 +6432,7 @@ if (formEl) {
         formEl.reset();
 
         if (typeof executeSuperstarBlackoutDebut === 'function') {
-          executeSuperstarBlackoutDebut({ level: 1, unlockName: newWrestler.name, unlockType: 'wrestler', fromCode: true }, newWrestler);
+          executeSuperstarBlackoutDebut({ level: 1, unlockName: newWrestler.name, unlockType: 'wrestler', fromCode: true, giftFrom: newWrestler.giftFrom || undefined }, newWrestler);
         } else {
           if (typeof renderGrid === 'function') renderGrid();
           if (typeof renderRoster === 'function') renderRoster();

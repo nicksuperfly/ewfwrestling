@@ -235,6 +235,7 @@ const SECRET_TALENT_VAULT = [
   {
     code: "CANTSEEME",
     id: "vault-johncena",
+    giftFrom: "Granny & Grandad", // BATCH 23 (Nicko): who the figure is from, shown on his unlock screen
     heelTendency: 'unlikely', // BATCH 13: likely / neutral / unlikely to turn bad guy
     name: "John Cena",
     image: "cena.png",
@@ -250,6 +251,7 @@ const SECRET_TALENT_VAULT = [
     id: "vault-romanreigns",
     heelTendency: 'likely', // BATCH 13: likely / neutral / unlikely to turn bad guy
     name: "Roman Reigns",
+    giftFrom: "Nanny & Grandad", // BATCH 23 (Nicko): who the figure is from, shown on his unlock screen
     image: "roman.png",
     poseImage: "romanreigns_pose.png",
     youtubeUrl: "https://www.youtube.com/watch?v=tDZX7pxAMCA",
@@ -262,6 +264,7 @@ const SECRET_TALENT_VAULT = [
   {
     code: "STRAIGHTEDGE",
     id: "vault-cmpunk",
+    giftFrom: "Nanny & Grandad", // BATCH 23 (Nicko): who the figure is from, shown on his unlock screen
     heelTendency: 'neutral', // BATCH 13: likely / neutral / unlikely to turn bad guy
     name: "CM Punk",
     image: "cmpunk.png",
@@ -362,7 +365,7 @@ window.redeemVaultCode = function() {
     if (typeof window.closeModal === 'function') window.closeModal();
     
     if (typeof window.executeSuperstarBlackoutDebut === 'function') {
-      window.executeSuperstarBlackoutDebut({ level: 1, unlockName: found.name, unlockType: 'wrestler', fromCode: true }, found);
+      window.executeSuperstarBlackoutDebut({ level: 1, unlockName: found.name, unlockType: 'wrestler', fromCode: true, giftFrom: found.giftFrom || undefined }, found);
     } else if (typeof window.openWelcomeInductionModal === 'function') {
       window.openWelcomeInductionModal(found, true);
     }

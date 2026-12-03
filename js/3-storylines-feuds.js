@@ -754,7 +754,7 @@ function promptResetUniverse() {
       'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
       'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
-      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
+      'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
       'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
@@ -1006,7 +1006,7 @@ const EWF_BACKUP_KEYS = [
   'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
   'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
-  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
+  'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
   'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
@@ -2365,10 +2365,10 @@ window.openLimoSummitModal = function(wA, wB) {
 
     <div style="display:flex; gap:16px; width:100%; max-width:850px; justify-content:center; z-index:10; margin-bottom:10px;">
       <button class="action-btn btn-gold" style="flex:1; padding:12px; font-size:0.95rem; font-family:'Russo One';" onclick="confirmLimoSummitAlliance('${wA.id}', '${wB.id}')">
-        🤝 RATIFY SYNDICATE IN UNIVERSE HUB ➔
+        🤝 YES! MAKE THEM A TEAM ➔
       </button>
       <button class="action-btn btn-red" style="flex:1; padding:12px; font-size:0.9rem; font-family:'Russo One';" onclick="closeLimoSummitModal()">
-        DISMISS (NO DEAL)
+        ❌ NO DEAL
       </button>
     </div>
   `;
@@ -2384,6 +2384,13 @@ window.confirmLimoSummitAlliance = function(p1Id, p2Id) {
   const sel2 = document.getElementById('alliance2Select');
   if (sel1) sel1.value = p1Id;
   if (sel2) sel2.value = p2Id;
+  // BATCH 23 (Nicko): fill in the team's legendary name (THE BLOODLINE etc.) and refresh the preview
+  try {
+    const nm = document.getElementById('allianceNameInput');
+    const leg = (window.EWF_LEGENDS || []).find(l => l.ids.includes(p1Id) && l.ids.includes(p2Id) && p1Id !== p2Id);
+    if (nm && leg && !nm.value.trim()) { nm.value = leg.name; nm.dataset.ewfAuto = leg.name; }
+    [sel1, sel2].forEach(e => { if (e) e.dispatchEvent(new Event('change')); });
+  } catch (e) {}
 };
 
 window.closeLimoSummitModal = function() {

@@ -10,11 +10,35 @@ How we work:
 
 ---
 
-## Batch 22 - built 3 Dec 2026, in the folder, ready to push
+## Batch 23 - built 3 Dec 2026, in the folder, ready to push
 
 | # | Item | Status |
 |---|------|--------|
-| 1 | Sound still to make (carried from Batch 20): sounds/"rumble - saved 1.mp3" (then bump RUMBLE_SAVED in js/10) | Waiting on Nicko |
+| 1 | Sound (carried from Batch 20): sounds/"rumble - saved 1.mp3" added by Nicko (3 Dec). Switched on: pad 9 (OVER THE TOP?) now really can be SAVED (60%) or ELIMINATED (40%). Before this it was always eliminated, because there was no saved sound. js/10 | ✅ Done (3 Dec), in the folder |
+| 2 | Rules card: the 📜 RULES button on the match card is removed (Nicko, 3 Dec: not needed now the rules play before every match). js/17 | ✅ Done (3 Dec), in the folder |
+| 3 | CROWN YOUR WINNER double bell (Nicko, 3 Dec): the bell rang when the crown screen came up AND again when the winner was picked. Now it only rings once (the TAP TO DECLARE route without the pad still rings it when the winner is picked). js/5, js/11, js/12 | ✅ Done (3 Dec), in the folder |
+| 4 | STORIES TOO RARE EARLY ON (Nicko, 3 Dec: 5 matches, no story; one came on the 6th). Bret's help screens (THE GOLD IS HERE, YOUR FIRST EVER CHAMPION) no longer count as the match's big moment, and if there's been no storyline for 4 matches the next free slot always gets one. js/5, js/16 | ✅ Done (3 Dec), in the folder |
+| 5 | DOUBLE BOOKING (Nicko, 3 Dec): Mankind & Triple H had a grudge match booked at Survivor Series, then Mankind's "I WANT THE ONE WHO PUT ME OUT!" callout added a second one. Callouts now skip anyone who already has a match coming up, a payback callout is dropped when the pair are already booked against each other, and the same superstars can't be added to tonight's card or the bookings twice. js/7, js/17 | ✅ Done (3 Dec), in the folder |
+| 6 | MYSTERY MATCH (Nicko, 3 Dec: landed on a Ladder Match then wouldn't let him start it). The roulette no longer lands on Ladder or TLC (title only, and there's no PUT TITLE ON LINE on the roulette), and never picks Special Guest Referee without a spare superstar to referee. 34 test spins at Level 1 and 12: no blocks, no errors. js/5 | ✅ Done (3 Dec), in the folder |
+| 7 | REROLL BOUT kept the same belt (Nicko, 3 Dec). A title match reroll now tries a different belt first; if that belt is the only one that can go there, it sometimes becomes a non-title match, so a reroll always changes something. (Belts whose champion is already in another match on the card can't move.) js/5 | ✅ Done (3 Dec), in the folder |
+| 8 | GIFT LABELS on the YOU HAVE UNLOCKED screen (Nicko, 3 Dec): Roman Reigns and CM Punk say "🎁 A PRESENT FROM NANNY & GRANDAD 🎁", John Cena says "GRANNY & GRANDAD" (MITB is already Nanny & Grandad, the Slambulance Granny & Grandad). js/1, js/5 | ✅ Done (3 Dec), in the folder |
+| 9 | FATAL 4-WAY match card off-centre (Nicko, 3 Dec). Cause: the 📜 RULES button (now removed, item 2) was squeezed in next to the 4-way grid and pushed it left. Also: the show logo now sits top-centre, superstars a touch bigger, and the banner no longer says FATAL 4-WAY twice (same for Triple Threat). js/5 | ✅ Done (3 Dec), in the folder |
+| 10 | MATCH CARD BRANDING (Nicko, 3 Dec: make the match cards match the rules cards). UPDATE (Nicko, 3 Dec: background too prominent): the intro video plays underneath like before, with the show's colour as two slashes over it (no frame, no faded name). Camera marks, nameplates / VS / 4-WAY badge / banner in the show's colours, and an UP NEXT tag top-right (SKIP ENTRANCES sits under it). MITB ladder card (5-6 superstars) rebuilt: two centred rows, the briefcase swinging above the ring at the top. js/17 | ✅ Done (3 Dec), in the folder |
+| 11 | LEGENDARY TEAM NAME in the Teams tab (Nicko, 3 Dec: Rock & Roman weren't named THE BLOODLINE). Picking a legendary pair (Bloodline, Rock 'n' Sock, Shield, Power Trip, Brothers of Destruction) now fills in the name, and the limo summit's preview updates straight away. js/3, js/17 | ✅ Done (3 Dec), in the folder |
+| 12 | LIMO SUMMIT buttons said "RATIFY SYNDICATE IN UNIVERSE HUB". Now "🤝 YES! MAKE THEM A TEAM" and "❌ NO DEAL". js/3 | ✅ Done (3 Dec), in the folder |
+| 13 | ALLIANCE label on the live match screen (Nicko, 3 Dec): showed "ALLIANCE: BLOODLINE" when Roman teamed with Stone Cold (The Rock was busy in the main event). The team's name now only shows when BOTH members are in the match. js/5 | ✅ Done (3 Dec), in the folder |
+| 14 | UNIVERSE INFO on MATCH IN PROGRESS (Nicko, 3 Dec: the alliance line is a nice touch, add more). Every match now shows up to 4 lines, most interesting first: feud / Blood Feud between them, rivalry name and wars settled, what's at stake (PAYBACK MATCH etc.), champions in a non-title match, debut / #1 contender title shots, bad blood / jealousy / mates / respect, ON FIRE / ICE COLD, head to head (or FIRST EVER MEETING), and anyone feuding with someone outside the match (watch for a run-in!). Nothing to say = nothing shown. js/17 | ✅ Done (3 Dec), in the folder |
+| 15 | MATCH IN PROGRESS background (Nicko, 3 Dec: like the rules cards). Now the show's highlights picture (left aligned) under the show's colour, torn edges, camera marks and the faded show name, instead of the blurred video. Goes back to normal on the other screens. js/17 | ✅ Done (3 Dec), in the folder |
+| 16 | MATCH IN PROGRESS buttons in the show's colours (Nicko, 3 Dec): RUN-IN (and SETTLE RIVALRY) match the show; CANCEL MATCH stays dark grey so it's never mixed up. js/17 | ✅ Done (3 Dec), in the folder |
+| 17 | BUG (Nicko, 3 Dec): medical bulletin said MINOR after a Slambulance match but the injury was MAJOR. Cause: a Blood Feud Slambulance / Hardcore match rolled TWO injuries; the bulletin showed the first, the second overwrote it in the Medical Ward. Now one injury per match. The injury bulletin's heading also says HURT for a minor injury instead of always CRITICAL. js/5 | ✅ Done (3 Dec), in the folder |
+
+---
+
+## Batch 22 - pushed 3 Dec 2026 (commit 7717f9b); rumble sound follow-up in Batch 23
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Rumble save sound | Moved to Batch 23 |
 | 2 | Feedback from testing Batch 21 | Folded into items 4-7 |
 | 3 | BRET TIPS for the Batch 20/21 features (Nicko, 2 Dec: did Bret explain them?). Only the US title and Seth's first attack have one. Add first-time tips for: first CLASSIC RIVALRY ceremony (milestones, names on match cards), a milestone feud held for the PPV, Seth's WHO DO YOU THINK IT IS? guess, first SUPERSTAR OF THE WEEK, RIVALRY HISTORY button (first visit to Feuds), first DEBUT TITLE SHOT, first Legendary trophy / Hall of Fame rivalry plaque (where to find them) BUILT: 8 one-time tips (Rivalry History button, Classic Rivalry, milestone feud held for the PPV, trophy/plaque location, Seth guess, Superstar of the Week, debut title shot, waiting on matches for a level). Each waits until nothing else is on screen. js/17 | ✅ Built + tested (3 Dec), in the folder |
 | 4 | BUG (Nicko, 2 Dec): YOU HAVE UNLOCKED name plate: STONE COLD's name stuck out past the yellow box (the plate was sized to his slim pose). Plate now grows to fit the name, never narrower than the superstar. js/13 | ✅ Done (2 Dec), in the folder |

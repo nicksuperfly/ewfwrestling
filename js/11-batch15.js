@@ -217,6 +217,7 @@
     if (typeof isMatchInProgressLooping !== 'undefined' && !isMatchInProgressLooping) return;
     const st = matchState();
     playSfx('bell.mp3', 0.9);
+    window.__ewfBellAt = Date.now(); // BATCH 23: the bell has rung, so picking the winner doesn't ring it again
     overlay('👑 CROWN YOUR WINNER!', `Who won by ${method.toUpperCase()}?`, crownOptions(), o => {
       st.method = method;
       o.fire();
