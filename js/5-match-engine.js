@@ -1550,7 +1550,7 @@ window.navGoToStep = navGoToStep;
    BATCH 14: Levels: 4 Tables Match, 5 Undertaker, 6 TLC, 7 King of the Ring, 8 Royal Rumble, 9 Kane, 10 Bad Blood,
    11 Steel Cage Match, 12 Judgment Day, 13 Stephanie McMahon, 14 No Mercy, 15 Seth Rollins, 16 Create Your Own Show.
    Money in the Bank and the Slambulance unlock with code cards. */
-window.EWF_UNLOCK_LEVELS = { tables: 4, undertaker: 5, tlc: 6, kotr: 7, rumble: 8, kane: 9, badblood: 10, cage: 11, judgmentday: 12, stephanie: 13, nomercy: 14, sethrollins: 15, custom: 16 };
+window.EWF_UNLOCK_LEVELS = { tables: 4, undertaker: 5, tlc: 6, kotr: 7, rumble: 8, kane: 9, badblood: 10, cage: 11, judgmentday: 12, stephanie: 13, nomercy: 14, sethrollins: 15, custom: 16, shawnmichaels: 20 };
 window.ewfHasGift = function(id) { try { return (typeof getUnlockedVaultIds === 'function' ? getUnlockedVaultIds() : []).includes(id); } catch (e) { return false; } };
 const EWF_GIFT_LOCKS = { mitb: { gift: 'gift-mitb', name: 'Money in the Bank' }, 'Ambulance Match': { gift: 'gift-slambulance', name: 'Slambulance Match' }, 'Hardcore Match': { gift: 'gift-hardcore', name: 'Hardcore Match' } };
 function ewfLevelLock(key, name) {
@@ -3188,7 +3188,7 @@ function playNextQuickMatchEntrant() {
     }
     btn.style.display = 'block';
   }
-  loadAndPlayYouTube(nextWrestler.youtubeUrl, true, false, false, false);
+  loadAndPlayYouTube((window.ewfEntranceUrl ? window.ewfEntranceUrl(nextWrestler) : nextWrestler.youtubeUrl), true, false, false, false);
 }
 
 /* --------------------------------------------------------------------------
@@ -3220,7 +3220,7 @@ window.launchRumbleEntrants = function() {
   }
   
   currentPlayingWrestler = rumbleEntrant1;
-  loadAndPlayYouTube(rumbleEntrant1.youtubeUrl, true, true);
+  loadAndPlayYouTube((window.ewfEntranceUrl ? window.ewfEntranceUrl(rumbleEntrant1) : rumbleEntrant1.youtubeUrl), true, true);
 };
 
 function playEntrant2() {
@@ -3236,7 +3236,7 @@ function playEntrant2() {
   setElDisplay('beltEntranceOverlay', 'none');
   setElDisplay('titleMatchBanner', 'none');
 
-  loadAndPlayYouTube(rumbleEntrant2.youtubeUrl, true, true);
+  loadAndPlayYouTube((window.ewfEntranceUrl ? window.ewfEntranceUrl(rumbleEntrant2) : rumbleEntrant2.youtubeUrl), true, true);
 }
 
 function startRumbleMatch() {
@@ -3308,7 +3308,7 @@ window.triggerNextRumbleEntrantNow = function() {
     }
 
     if (typeof loadAndPlayYouTube === 'function' && nextEntrant.youtubeUrl) {
-      loadAndPlayYouTube(nextEntrant.youtubeUrl, true, true, false, false);
+      loadAndPlayYouTube((window.ewfEntranceUrl ? window.ewfEntranceUrl(nextEntrant) : nextEntrant.youtubeUrl), true, true, false, false);
       if (typeof triggerNameplate === 'function') {
         triggerNameplate(nextEntrant.name);
       }
@@ -3853,7 +3853,7 @@ function executePendingReturnAmbushIfArmed() {
         }
 
         if (typeof loadAndPlayYouTube === 'function' && wrestler.youtubeUrl) {
-          loadAndPlayYouTube(wrestler.youtubeUrl, true, false);
+          loadAndPlayYouTube(window.ewfRunInUrl ? window.ewfRunInUrl(wrestler) : wrestler.youtubeUrl, true, false);
           if (typeof triggerNameplate === 'function') {
             triggerNameplate(`${wrestler.name.toUpperCase()} // BACK FROM INJURY`);
           }
@@ -4004,7 +4004,7 @@ function executeLightsOutAmbush(attacker, isReturn = false, customMsg = null) {
         let btn = document.getElementById('nextEntrantBtn');
         if (btn) { btn.innerText = "Return to Fight ➔"; btn.style.display = 'block'; btn.onclick = showMatchInProgressWinnerScreen; }
 
-        if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(attacker.youtubeUrl, true, false);
+        if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(window.ewfRunInUrl ? window.ewfRunInUrl(attacker) : attacker.youtubeUrl, true, false);
 
         clearTimeout(runInAutoTimeout);
         runInAutoTimeout = setTimeout(() => {
@@ -4273,7 +4273,7 @@ window.executeMitbCashInTarget = function(holder, titleObj, champObj) {
     }
 
     if (typeof loadAndPlayYouTube === 'function') {
-      loadAndPlayYouTube(holder.youtubeUrl, true, true);
+      loadAndPlayYouTube(window.ewfRunInUrl ? window.ewfRunInUrl(holder) : holder.youtubeUrl, true, true);   // BATCH 24: a cash-in is an interruption too
     }
   }, 2500);
 };

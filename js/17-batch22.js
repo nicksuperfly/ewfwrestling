@@ -311,6 +311,13 @@
       }
     }
     cardWasUp = up;
+    // BATCH 24 (Nicko): the blue SKIP INTRO button doubled up with the card's own SKIP button and sat behind
+    // LET'S GO on the rules card. It's hidden while either of those is on screen.
+    const cover = up || !!$('ewf22Rules');
+    if (document.body && document.body.classList.contains('ewf24-cover') !== cover) {
+      if (!$('ewf24CoverCss')) { const st = document.createElement('style'); st.id = 'ewf24CoverCss'; st.textContent = 'body.ewf24-cover #skipIntroOverlayBtn{visibility:hidden !important;pointer-events:none !important}'; document.head.appendChild(st); }
+      document.body.classList.toggle('ewf24-cover', cover);
+    }
   }
 
   /* ==========================================================================
@@ -614,6 +621,7 @@
     st.textContent = `
       #quickMatchBox.ewf23-themed { backdrop-filter: none !important; background: #000 !important; }
       #quickMatchBox.ewf23-themed > *:not(#ewf23Back) { position: relative; z-index: 1; }
+      #storyWrestlerAName, #storyWrestlerBName { word-break: keep-all !important; overflow-wrap: normal !important; hyphens: none !important; }
       #ewf23Back { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
       #ewf23Back .bgimg { position: absolute; inset: 0; background-repeat: no-repeat; background-size: cover; background-position: left center; }
       #ewf23Back .frame { position: absolute; inset: 2.6vh 1.8vw; box-shadow: 0 0 60px rgba(0,0,0,.9); }
@@ -626,12 +634,17 @@
     `;
     document.head.appendChild(st);
   }
+  // BATCH 24 (Nicko): the ROYAL RUMBLE IN PROGRESS screen gets the same treatment
+  const shownStep = () => ['qmStepWinner', 'qmStepRumbleHud'].map($).find(e => e && getComputedStyle(e).display !== 'none') || null;
+  function liveShowKey(step) {
+    const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : {};
+    return (m && m.showKey) || (step && step.id === 'qmStepRumbleHud' ? 'rumble' : 'none');
+  }
   function themeMatchScreen() {
-    const box = $('quickMatchBox'), step = $('qmStepWinner');
+    const box = $('quickMatchBox'), step = shownStep() || $('qmStepWinner');
     if (!box || !step) return;
     backStyles();
-    const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : {};
-    const sk = (m && m.showKey) || 'none';
+    const sk = liveShowKey(step);
     const p = paletteFor(sk), bg = bgFor(sk);
     let back = $('ewf23Back');
     if (!back) { back = document.createElement('div'); back.id = 'ewf23Back'; box.insertBefore(back, box.firstChild); }
@@ -642,12 +655,17 @@
       word = String(word).toUpperCase();
       const marks = [['left:3.2vw; top:10vh;', '3'], ['left:3.2vw; top:46vh;', '555'], ['left:3.2vw; bottom:10vh;', '7'], ['right:3.2vw; top:10vh;', '7'], ['right:3.2vw; top:46vh;', '555'], ['right:3.2vw; bottom:10vh;', '3']]
         .map(([pos, n]) => `<div class="mk" style="${pos} color:${p.mark};"><i style="background:${p.mark}"></i>${n}<i style="background:${p.mark}"></i></div>`).join('');
+      // BATCH 24 (Nicko): on the near-black shows (Royal Rumble, No Mercy...) the dark panel hid the show's picture.
+      // There the picture sits in the panel and the dark tint over it is see-through.
+      const dark24 = lum(p.bg) < 0.14 || sk === 'mitb';   // MITB too (Nicko, 3 Dec)
+      const rgba24 = (hex, a) => { if (a >= 1) return hex; const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${a})`; };
       back.innerHTML = `<div class="bgimg" style="background-image:url('${bg}'), url('show_bg.png');"></div>
         <div class="frame" style="clip-path:${torn('live' + sk)};">
-          <div class="ovl" style="background: radial-gradient(ellipse 62% 70% at 50% 45%, ${mix(p.bg, '#000000', 0.25)} 0%, ${mix(p.bg, '#000000', 0.45)} 60%, ${mix(p.bg, '#000000', 0.75)} 100%);"></div>
-          <div class="bgin" style="background-image:url('${bg}');"></div>
+          ${dark24 ? `<div class="bgin" style="background-image:url('${bg}'); opacity:1; mix-blend-mode:normal; filter:none;"></div>` : ''}
+          <div class="ovl" style="background: radial-gradient(ellipse 62% 70% at 50% 45%, ${rgba24(mix(p.bg, '#000000', 0.25), dark24 ? 0.6 : 1)} 0%, ${rgba24(mix(p.bg, '#000000', 0.45), dark24 ? 0.7 : 1)} 60%, ${rgba24(mix(p.bg, '#000000', 0.75), dark24 ? 0.85 : 1)} 100%);"></div>
+          ${dark24 ? '' : `<div class="bgin" style="background-image:url('${bg}');"></div>`}
           <div class="burn" style="background: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.45) 100%);"></div>
-          <div class="ghost" style="color:${p.head};${word.length > 10 ? ' font-size:' + Math.max(9, Math.round(200 / word.length)) + 'vh;' : ''}">${esc(word)}</div>
+          <div class="ghost" style="color:${p.head};${sk === 'raw' ? ' opacity:.32;' : ''}${word.length > 10 ? ' font-size:' + Math.max(9, Math.round(200 / word.length)) + 'vh;' : ''}">${esc(word)}</div>
         </div>${marks}`;
     }
     back.style.display = '';
@@ -658,19 +676,53 @@
       btn.style.background = `linear-gradient(180deg, ${p.glow} 0%, ${p.bg} 55%, ${dk} 100%)`;
       btn.style.color = txt; btn.style.borderColor = p.mark; btn.style.textShadow = txt === '#fff' ? '0 2px 4px rgba(0,0,0,.8)' : 'none';
     });
+    themeTiles(p);
+    if (step.id === 'qmStepRumbleHud') {
+      const tc = $('rumbleTimerContainer'); if (tc) tc.style.borderColor = p.mark;
+      const tt = [...step.children].find(d => /IN PROGRESS/.test(d.textContent || '') && !d.children.length); if (tt) tt.style.color = lum(p.head) > 0.12 ? p.head : p.mark;
+    }
     step.querySelectorAll('button[onclick*="closeVideoModal"]').forEach(btn => {
       btn.style.background = 'linear-gradient(180deg, #3a3a44 0%, #1c1c22 100%)'; btn.style.color = '#fff'; btn.style.borderColor = '#bbb';
     });
   }
+  // the superstar tiles: show colours instead of the gold border (tag team corners keep their blue / red)
+  function themeTiles(p) {
+    const rl = $('rumbleInRingList');
+    if (rl) rl.querySelectorAll('.vs-wrestler img').forEach(im => { im.style.borderColor = p.mark; im.style.boxShadow = `0 0 14px ${p.glow}88`; });
+    const list = $('qmWinnerSelectionList');
+    if (list) [...list.children].forEach(t => {
+      const bd = (t.style && t.style.border) || '';
+      if (!/255, 215, 0|#ffd700/i.test(bd) && !t.dataset.ewf23) return;
+      t.dataset.ewf23 = '1';
+      t.style.borderColor = p.mark;
+      t.style.background = `linear-gradient(180deg, ${mix(p.bg, '#000000', 0.35)} 0%, ${mix(p.bg, '#000000', 0.7)} 100%)`;
+      t.style.boxShadow = `0 0 16px ${p.glow}66, 0 6px 14px rgba(0,0,0,.6)`;
+      const lab = [...t.querySelectorAll('div')].find(d => /CROWN/i.test(d.textContent));
+      if (lab) lab.style.color = lum(p.mark) > 0.5 ? p.mark : '#ffffff';
+    });
+  }
   // only while MATCH IN PROGRESS is showing
   function backWatch() {
-    const box = $('quickMatchBox'), step = $('qmStepWinner'), back = $('ewf23Back');
-    if (!box || !back) return;
-    const on = step && getComputedStyle(step).display !== 'none' && getComputedStyle(box).display !== 'none';
+    const box = $('quickMatchBox');
+    if (!box) return;
+    const step = shownStep();
+    const on = !!step && getComputedStyle(box).display !== 'none';
+    // the Rumble HUD has no telemetry hook, so it is themed from here
+    if (on && step.id === 'qmStepRumbleHud' && (!box.classList.contains('ewf23-themed') || box.dataset.ewf24step !== step.id)) { try { themeMatchScreen(); } catch (e) { console.warn('rumble theme', e); } }
+    if (on) box.dataset.ewf24step = step.id;
+    const back = $('ewf23Back');
+    if (!back) return;
+    if (on && box.classList.contains('ewf23-themed')) { try { themeTiles(paletteFor(liveShowKey(step))); } catch (e) {} }
     if (!on && box.classList.contains('ewf23-themed')) {
-      box.classList.remove('ewf23-themed'); back.style.display = 'none';
-      if (step) step.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn, button[onclick*="closeVideoModal"]').forEach(btn => { btn.style.background = ''; btn.style.color = ''; btn.style.borderColor = ''; btn.style.textShadow = ''; });
+      box.classList.remove('ewf23-themed'); back.style.display = 'none'; delete box.dataset.ewf24step;
+      ['qmStepWinner', 'qmStepRumbleHud'].map($).filter(Boolean).forEach(st => st.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn, button[onclick*="closeVideoModal"]').forEach(btn => { btn.style.background = ''; btn.style.color = ''; btn.style.borderColor = ''; btn.style.textShadow = ''; }));
     }
+  }
+  function wrapRumbleHud() {
+    const orig = window.renderRumbleHudDOM;
+    if (typeof orig !== 'function' || orig.__b24) return;
+    const w = function () { const r = orig.apply(this, arguments); try { const st = shownStep(); if (st && st.id === 'qmStepRumbleHud' && $('quickMatchBox').classList.contains('ewf23-themed')) themeTiles(paletteFor(liveShowKey(st))); } catch (e) {} return r; };
+    w.__b24 = true; window.renderRumbleHudDOM = w;
   }
   function wrapTelemetry() {
     const orig = window.populateMatchTelemetry;
@@ -680,10 +732,90 @@
     window.populateMatchTelemetry = w;
   }
 
+  // BATCH 24 (Nicko): a legendary team walking out together plays ONE team theme, not two entrances.
+  // Only when both are on the same side (tag partners, or the pair in a handicap match).
+  const TEAM_THEMES = [
+    { ids: ['default-tripleh', 'default-shawnmichaels'], name: 'D-Generation X', url: 'https://www.youtube.com/watch?v=jgQhHEjtBMU' },
+    { ids: ['default-theundertaker', 'default-kane'], name: 'Brothers of Destruction', url: 'https://www.youtube.com/watch?v=_9p_bBL27IY' },
+    { ids: ['vault-romanreigns', 'default-sethrollins'], name: 'The Shield', url: 'https://www.youtube.com/watch?v=A23_bYY1DfU' }
+  ];
+  function teamSides(m) {
+    const p = (m && m.participants || []).filter(Boolean);
+    if (m && m.formatKey === 'tag' && p.length >= 4) return [[p[0], p[1]], [p[2], p[3]]];
+    if (m && m.formatKey === 'handicap' && p.length >= 3) return [[p[1], p[2]]];
+    return [];
+  }
+  function wrapTeamThemes() {
+    const orig = window.playNextQuickMatchEntrant;
+    if (typeof orig !== 'function' || orig.__b24) return;
+    const w = function () {
+      try {
+        const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
+        const q = typeof quickMatchQueue !== 'undefined' ? quickMatchQueue : null;
+        const first = q && q[0];
+        if (m && first && !first.isSpecialReferee && !first.__team24) {
+          const side = teamSides(m).find(sd => sd.some(x => x.id === first.id));
+          const team = side && TEAM_THEMES.find(t => t.ids.includes(first.id) && side.every(x => t.ids.includes(x.id)));
+          if (team) {
+            const mateId = team.ids.find(id => id !== first.id);
+            const mi = q.findIndex((x, i) => i > 0 && x && x.id === mateId);
+            if (mi > 0) {
+              q.splice(mi, 1);
+              q[0] = Object.assign({}, first, { name: team.name, youtubeUrl: team.url, __team24: true });
+            }
+          }
+        }
+      } catch (e) { console.warn('team theme', e); }
+      return orig.apply(this, arguments);
+    };
+    w.__b24 = true;
+    window.playNextQuickMatchEntrant = w;
+  }
+
+  // BATCH 24 (Nicko): once Shawn Michaels has arrived, Triple H and Shawn meet up and Ellis is asked to reform DX.
+  // Shown once, when the screen is free and neither of them is already in a team.
+  const DX_KEY = 'ewf_dx_reunion';
+  function dxReunionTick() {
+    if (LS.get(DX_KEY, null)) return;
+    if (typeof getUnlockedWrestlers !== 'function' || !window.EWFP || !EWFP._scene) return;
+    if (window.ewfScreenBusy && window.ewfScreenBusy()) return;
+    const vis24 = id => { const e = $(id); return !!(e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'); };
+    if (['welcomeInductionModal', 'unlockShowcaseOverlay', 'levelUpOverlay', 'videoModal', 'wrestlerModal'].some(vis24)) return;
+    if ((window.queuedLevelUps || []).length) return;
+    const ros = getUnlockedWrestlers();
+    const hhh = ros.find(w => w.id === 'default-tripleh'), hbk = ros.find(w => w.id === 'default-shawnmichaels');
+    if (!hhh || !hbk) return;
+    const teamed = id => (typeof getAlliances === 'function' ? getAlliances() : []).some(a => a && (a.p1 === id || a.p2 === id));
+    if (teamed(hhh.id) || teamed(hbk.id)) return;   // wait until they're both free agents
+    if (typeof getInjuryRecord === 'function' && (getInjuryRecord(hhh.id) || getInjuryRecord(hbk.id))) return;
+    LS.set(DX_KEY, 'shown');
+    try { const c = new Audio('crowd.mp3'); c.volume = 0.5; c.play().catch(() => {}); setTimeout(() => { try { c.pause(); } catch (e) {} }, 9000); } catch (e) {}
+    EWFP._scene({
+      bg: 'show_bg.png', title: '💚 ARE YOU READY? 💚', titleBg: 'linear-gradient(180deg,#1b8a0a,#021a00)',
+      left: hhh, right: hbk,
+      text: `Triple H and <b>Shawn Michaels</b> are standing in the ring together for the first time in years... and the crowd is going wild!<br><br>The Heartbreak Kid wants to get the old gang back together. GM, should they reform <b style="color:#39ff14; white-space:nowrap;">D-GENERATION X</b>?`,
+      buttons: [
+        { label: '💚 REFORM D-GENERATION X!', cls: 'blue', fn: () => {
+          try { EWFP._closeScene(); } catch (e) {}
+          try { saveAlliance(hhh.id, hbk.id, 'D-GENERATION X', '#39ff14'); } catch (e) {}
+          try { if (typeof renderGrid === 'function') renderGrid(); } catch (e) {}
+          LS.set(DX_KEY, 'reformed');
+          try { if (typeof playPyroBlast === 'function') playPyroBlast(); } catch (e) {}
+          try { window.ewfToast && window.ewfToast('💚 D-GENERATION X IS BACK! Triple H and Shawn Michaels are a tag team again.', 5000); } catch (e) {}
+        } },
+        { label: '✋ NOT RIGHT NOW', cls: '', fn: () => { try { EWFP._closeScene(); } catch (e) {} } }
+      ]
+    });
+  }
+
   function init() {
+    setInterval(() => { try { dxReunionTick(); } catch (e) { console.warn('dx reunion', e); } }, 2500);
+    wrapRumbleHud();
+    wrapTeamThemes();   // must be inside the rules-card gate below, so it runs when the entrance actually plays
     wrapNoDoubles();
     wrapCardBrand();
     wrapTelemetry();
+    try { backStyles(); } catch (e) {}
     setInterval(() => { try { backWatch(); } catch (e) {} }, 400);
     setInterval(() => { try { legendAutoName(); } catch (e) {} }, 1500);
     gateEntrances('playNextQuickMatchEntrant');

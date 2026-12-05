@@ -517,7 +517,9 @@
     { key: 'bod', name: 'BROTHERS OF DESTRUCTION', ids: ['default-kane', 'default-theundertaker'],
       bret: `The lights are flickering, GM... the <b>BROTHERS OF DESTRUCTION</b> are side by side again. Heaven help their opponents!` },
     { key: 'bloodline', name: 'THE BLOODLINE', ids: ['vault-romanreigns', 'default-therock'],
-      bret: `Roman and The Rock... family! <b>THE BLOODLINE</b> has reunited, and they want everyone to acknowledge them!` }
+      bret: `Roman and The Rock... family! <b>THE BLOODLINE</b> has reunited, and they want everyone to acknowledge them!` },
+    { key: 'dx', name: 'D-GENERATION X', ids: ['default-tripleh', 'default-shawnmichaels'],
+      bret: `Triple H and Shawn Michaels side by side? <b>D-GENERATION X</b> is back, and they've got two words for everyone!` }
   ];
   const LEG_KEY = 'ewf_legends_reunited';
   const legendFor = (a, b) => {
@@ -873,7 +875,7 @@
         const back = () => { if (banner) banner.style.display = 'none'; if (isRunInActive) showMatchInProgressWinnerScreen(); };
         const btn = document.getElementById('nextEntrantBtn');
         if (btn) { btn.innerText = 'Return to Fight ➔'; btn.style.display = 'block'; btn.onclick = back; }
-        if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(v.youtubeUrl, true, false);
+        if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(window.ewfRunInUrl(v), true, false);
         try { clearTimeout(runInAutoTimeout); runInAutoTimeout = setTimeout(back, 20000); } catch (e) { setTimeout(back, 20000); }
       } catch (e) { console.warn('revenge run-in', e); try { showMatchInProgressWinnerScreen(); } catch (e2) {} }
     });
@@ -970,7 +972,7 @@
       isRunInActive = true;
       const btn = document.getElementById('nextEntrantBtn');
       if (btn) { btn.innerText = 'Return to Fight ➔'; btn.style.display = 'block'; btn.onclick = () => { if (banner) banner.style.display = 'none'; showMatchInProgressWinnerScreen(); }; }
-      if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(v.youtubeUrl, true, false);
+      if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(window.ewfRunInUrl(v), true, false);
     } catch (e) { console.warn('rogue entrance', e); try { showMatchInProgressWinnerScreen(); } catch (e2) {} }
   }
 

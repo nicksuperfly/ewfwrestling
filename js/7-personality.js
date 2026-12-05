@@ -2068,7 +2068,8 @@
     'default-theundertaker': 'THE DEADMAN', 'default-kane': 'THE BIG RED MACHINE', 'default-tripleh': 'THE GAME',
     'default-therock': 'THE PEOPLE\'S CHAMP', 'default-stonecold': 'THE RATTLESNAKE', 'vault-cmpunk': 'THE BEST IN THE WORLD',
     'vault-romanreigns': 'THE TRIBAL CHIEF', 'default-romanreigns': 'THE TRIBAL CHIEF',
-    'default-sethrollins': 'THE ARCHITECT', 'vault-johncena': 'THE CHAMP', 'default-mankind': 'MANKIND'
+    'default-sethrollins': 'THE ARCHITECT', 'vault-johncena': 'THE CHAMP', 'default-mankind': 'MANKIND',
+    'default-shawnmichaels': 'THE HEARTBREAK KID'
   };
   const onRoster = (id) => {
     const r = roster();

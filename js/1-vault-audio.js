@@ -132,7 +132,9 @@ const defaultWrestlers = [
     name: "Triple H", 
     image: "triplehicon.png", 
     poseImage: "tripleh_pose.png", 
-    youtubeUrl: "https://www.youtube.com/watch?v=dFzSXbjV054, https://youtu.be/onNEHdWX3qY?si=CYf6hE8yIJd4idA-", 
+    youtubeUrl: "https://www.youtube.com/watch?v=dFzSXbjV054, https://youtu.be/onNEHdWX3qY?si=CYf6hE8yIJd4idA-",
+    champUrl: "https://www.youtube.com/watch?v=c0XGCucfExo", // BATCH 24: his entrance while he holds a singles belt
+    runInUrl: "https://www.youtube.com/watch?v=sH8sdNmocxw", // BATCH 24: when he interferes in a match 
     promoUrl: "https://www.youtube.com/watch?v=QtpcMHdOwUE,https://www.youtube.com/watch?v=NzMxsqu78YI,https://www.youtube.com/watch?v=Y0aFlijwmB0&t=189,https://www.youtube.com/watch?v=X2grkF7b9l8,https://www.youtube.com/watch?v=b6PcALI682c,https://www.youtube.com/watch?v=Jo4Ku-6TVec,https://www.youtube.com/watch?v=By5R4qdcQZA,https://www.youtube.com/watch?v=PR4CMmENSPw,https://www.youtube.com/watch?v=1_D7Y6SJKek,https://www.youtube.com/watch?v=DABm-CsF6Fc,https://www.youtube.com/watch?v=uRGQugQpjz8,https://www.youtube.com/watch?v=3bwh529rFgk", 
     isDefault: true,
     unlockLevel: 1,
@@ -207,7 +209,9 @@ const defaultWrestlers = [
     name: "Kane", 
     image: "kane_2.png",          // BATCH 18: new Kane figure (old art kane.png / kane_pose.png kept in the folder)
     poseImage: "kanepose_2.png", 
-    youtubeUrl: "https://youtu.be/pN0rmWh6nkE", 
+    youtubeUrl: "https://youtu.be/cEFA7kRnOaI, https://www.youtube.com/watch?v=pN0rmWh6nkE, https://youtu.be/F5oqkXd_-ks", // BATCH 24: one of the three at random
+    runInUrl: "https://www.youtube.com/watch?v=DT3Gctc7Guk", // BATCH 24: when he interrupts a match (skips the slow start)
+
     promoUrl: "https://www.youtube.com/watch?v=iaqhAixiENg,https://www.youtube.com/watch?v=Pc4Ybq5dc-E,https://www.youtube.com/watch?v=ACFvfIzvmbU,https://www.youtube.com/watch?v=nlIqOxxQPqM,https://www.youtube.com/watch?v=jPGL1s0ajCw,https://www.youtube.com/watch?v=HQAcJqsJcfM,https://www.youtube.com/watch?v=sV49FdblNZw,https://www.youtube.com/watch?v=3bwh529rFgk,https://www.youtube.com/watch?v=7oSWGHrK3Z0", 
     isDefault: true,
     unlockLevel: 9 // BATCH 14: Level 9 (was 8)
@@ -226,10 +230,39 @@ const defaultWrestlers = [
     debutBanner: "🔥 BURN IT DOWN! THE ARCHITECT SETH ROLLINS HAS ARRIVED! 🔥",
     bannerBg: "linear-gradient(180deg, #c62828 0%, #1a0000 100%)",
     bannerShadow: "0 0 45px #ff1744, 0 0 25px #ffffff"
+  },
+  {
+    // BATCH 24 (Nicko): Shawn Michaels, the Level 20 reward (for now: change unlockLevel here and in the ladder in js/2)
+    id: 'default-shawnmichaels',
+    heelTendency: 'neutral', // BATCH 13: likely / neutral / unlikely to turn bad guy
+    name: "Shawn Michaels",
+    image: "shaun.png",
+    poseImage: "shaun_pose.png",
+    youtubeUrl: "https://www.youtube.com/watch?v=XEA1nwJNT9E",
+    promoUrl: "",
+    isDefault: true,
+    unlockLevel: 20,
+    debutBanner: "⭐ THE SHOWSTOPPER! THE HEARTBREAK KID SHAWN MICHAELS HAS ARRIVED! ⭐",
+    bannerBg: "linear-gradient(180deg, #e91e63 0%, #1a0010 100%)",
+    bannerShadow: "0 0 45px #ff4081, 0 0 25px #ffd700"
   }
 ];
 
 window.defaultWrestlers = defaultWrestlers;
+// BATCH 24: the video for a superstar interrupting a match (run-ins, revenge, comebacks). Falls back to their entrance.
+// BATCH 24: a superstar's entrance video. While they hold a singles belt (World, IC, US, Hardcore) a champion's
+// entrance (champUrl) plays if they have one. Team-theme entrances (D-Generation X etc.) are left alone.
+window.ewfEntranceUrl = function (w) {
+  if (!w) return '';
+  if (w.__team24) return w.youtubeUrl;
+  const def = (window.defaultWrestlers || []).find(d => d.id === w.id) || {};
+  const champUrl = w.champUrl || def.champUrl;
+  if (champUrl) {
+    try { const h = getTitleHolders() || {}; if (['whc', 'ic', 'us', 'hardcore'].some(k => h[k] === w.id)) return champUrl; } catch (e) {}
+  }
+  return w.youtubeUrl;
+};
+window.ewfRunInUrl = function (w) { return (w && (w.runInUrl || (window.defaultWrestlers.find(d => d.id === w.id) || {}).runInUrl)) || (w && w.youtubeUrl); };
 
 const SECRET_TALENT_VAULT = [
   {

@@ -28,7 +28,7 @@ const LEVEL_LADDER = [
   { level: 17, xpReq: 23600, title: "Board of Directors",        unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 17 GM",         unlockImg: "logo_notext.png" },
   { level: 18, xpReq: 26600, title: "Hall of Fame Booker",       unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 18 GM",         unlockImg: "logo_notext.png" },
   { level: 19, xpReq: 29800, title: "Chairman of the Board",     unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 19 GM",         unlockImg: "logo_notext.png" },
-  { level: 20, xpReq: 33200, title: "Ultimate Federation Mogul", unlockType: "none",     unlockKey: "none",                  unlockName: "Permanent Hall of Fame Executive",     unlockImg: "logo_notext.png" }
+  { level: 20, xpReq: 33200, title: "Ultimate Federation Mogul", unlockType: "wrestler", unlockKey: "default-shawnmichaels", unlockName: "Shawn Michaels",                       unlockImg: "shaun_pose.png" } // BATCH 24: was Bragging Rights
 ];
 
 window.LEVEL_LADDER = LEVEL_LADDER;
@@ -736,14 +736,84 @@ function executeSuperstarBlackoutDebut(arg1, arg2) {
           });
         };
 
-        window.activeDebutFinishHandler = finishDebut;
-        skipBtn.onclick = finishDebut;
+        // BATCH 24 (Nicko): Shawn's debut is a DX reunion.
+        //   1. the DX-returning video plays
+        //   2. "ARE YOU READY?" fills the screen and Ellis presses "YES, I'M READY!"
+        //   3. the DX theme plays while he walks Triple H and Shawn down together
+        //   4. then the normal unlock messages.
+        // SKIP moves on one step at a time.
+        const DX24 = wrestler.id === 'default-shawnmichaels';
+        const DX_RETURN_URL = 'https://youtu.be/Xql2M677lzU', DX_THEME_URL = 'https://www.youtube.com/watch?v=jgQhHEjtBMU';
+        let dxStep24 = DX24 ? 'return' : null, dxTimer24 = null;
+        const showBanner24 = (txt, bg, sh) => {
+          if (!banner) return;
+          banner.innerText = txt; banner.style.background = bg; banner.style.boxShadow = sh; banner.style.color = '#ffffff';
+          banner.style.display = 'flex'; banner.style.alignItems = 'center'; banner.style.justifyContent = 'center'; banner.style.gap = '15px'; banner.style.zIndex = '2147483645';
+          if (typeof playSubBassBoom === 'function') playSubBassBoom();
+          if (typeof triggerCameraFlash === 'function') triggerCameraFlash();
+          setTimeout(() => { if (banner && banner.innerText === txt) banner.style.display = 'none'; }, 6000);
+        };
+        const GREEN24 = ['linear-gradient(180deg, #1b8a0a 0%, #021a00 100%)', '0 0 50px #39ff14, 0 0 25px #000000'];
+        const toReady24 = () => {
+          if (dxStep24 !== 'return') return;
+          dxStep24 = 'ready'; clearTimeout(bannerTimeout);
+          if (typeof stopCurrentVideo === 'function') stopCurrentVideo();
+          if (skipBtn) skipBtn.style.setProperty('display', 'none', 'important');
+          let rd = document.getElementById('ewfDxReady');
+          if (!rd) { rd = document.createElement('div'); rd.id = 'ewfDxReady'; }
+          (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(rd);
+          const ART = window.ewfDxArt;
+          if (ART) ART.styles();
+          rd.style.cssText = 'position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3.5vh; background:radial-gradient(ellipse 55% 45% at 50% 42%, rgba(57,255,20,.16) 0%, rgba(57,255,20,.05) 45%, transparent 70%), #000; text-align:center; padding:4vh 4vw; box-sizing:border-box; overflow:hidden;';
+          rd.innerHTML = (ART ? ART.flecks(50) : '') + `
+            <div class="ewfDxBox" style="margin-bottom:3vh; animation:ewfDxSlamIn .45s cubic-bezier(.2,1.4,.4,1) both;">
+              <div class="ewfDxSpray" style="font-size:clamp(3rem,11vw,8.5rem); line-height:.92;"><span class="ewfDxPulse">ARE YOU<br>READY?</span></div>${ART ? ART.drips(5) : ''}
+            </div>
+            <div style="font-family:'Russo One',sans-serif; font-size:clamp(1rem,2.4vw,1.6rem); color:#fff; max-width:950px; text-shadow:0 2px 6px #000; position:relative;">Grab <b style="color:#39ff14; font-weight:400;">Triple H</b> and <b style="color:#39ff14; font-weight:400;">Shawn Michaels</b>... and walk them down to the ring TOGETHER!</div>
+            <button type="button" style="position:relative; font-family:'EWF Spray','Russo One',sans-serif; font-size:clamp(1.5rem,3.6vw,2.8rem); padding:14px 46px; background:#39ff14; color:#000; border:4px solid #000; outline:3px solid #39ff14; transform:rotate(-2deg); cursor:pointer; box-shadow:0 0 34px rgba(57,255,20,.7);"><span class="ewfDxPulse">YES, I'M READY! ➔</span></button>`;
+          // the DX build-up plays (and loops) under the screen, and the words pulse with it
+          try {
+            const song = new Audio('areyouready.mp3'); song.volume = .9;
+            rd.__song = song;
+            song.addEventListener('timeupdate', () => { if (song.currentTime >= 20.9) song.currentTime = 0; });
+            song.play().then(() => { if (ART) rd.__stopPulse = ART.pulse(song, () => document.getElementById('ewfDxReady')); }).catch(() => {});
+          } catch (e) {}
+          if (!document.getElementById('ewfDxCss24')) {
+            const st = document.createElement('style'); st.id = 'ewfDxCss24';
+            st.textContent = '@keyframes ewfDxSlamIn { 0% { transform: rotate(-4deg) scale(3); opacity: 0; } 60% { transform: rotate(-4deg) scale(.92); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }';
+            document.head.appendChild(st);
+          }
+          if (typeof playSubBassBoom === 'function') playSubBassBoom();
+          rd.querySelector('button').onclick = toTheme24;
+        };
+        const toTheme24 = () => {
+          if (dxStep24 !== 'ready') return;
+          dxStep24 = 'theme';
+          const rd = document.getElementById('ewfDxReady');
+          if (rd) { try { rd.__stopPulse && rd.__stopPulse(); rd.__song && rd.__song.pause(); } catch (e) {} rd.remove(); }
+          if (skipBtn) skipBtn.style.setProperty('display', 'block', 'important');
+          if (typeof triggerCameraFlash === 'function') triggerCameraFlash();
+          if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(DX_THEME_URL, false, false, false, false);
+          setTimeout(() => { if (dxStep24 === 'theme') showBanner24('💚 D-GENERATION X IS BACK! TRIPLE H & SHAWN MICHAELS! 💚', GREEN24[0], GREEN24[1]); }, 4000);
+          setTimeout(() => { if (dxStep24 === 'theme') { showBanner24(bannerText, bannerBg, bannerShadow); if (typeof playOhMyGodSting === 'function') playOhMyGodSting(); } }, 14000);
+          dxTimer24 = setTimeout(() => { if (dxStep24 === 'theme' && window.activeDebutFinishHandler) { dxStep24 = null; finishDebut(); } }, 300000);   // safety net if the video never reports its end
+        };
+        const next24 = () => {
+          if (dxStep24 === 'return') return toReady24();
+          if (dxStep24 === 'ready') return;          // waiting for YES, I'M READY
+          clearTimeout(dxTimer24); dxStep24 = null;
+          finishDebut();
+        };
+
+        window.activeDebutFinishHandler = () => (DX24 ? next24() : finishDebut());
+        skipBtn.onclick = () => (DX24 ? next24() : finishDebut());
 
         if (typeof loadAndPlayYouTube === 'function') {
-          loadAndPlayYouTube(wrestler.youtubeUrl, false, false, false, false);
+          loadAndPlayYouTube(DX24 ? DX_RETURN_URL : wrestler.youtubeUrl, false, false, false, false);
         }
 
         const bannerTimeout = setTimeout(() => {
+          if (DX24) return;   // Shawn's banners come during the DX theme
           if (banner) {
             banner.innerText = bannerText;
             banner.style.background = bannerBg;
@@ -776,6 +846,8 @@ function executeSuperstarBlackoutDebut(arg1, arg2) {
           try {
             const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
             if (data && data.event === 'onStateChange' && data.info === 0) {
+              if (DX24 && dxStep24 === 'return') { toReady24(); return; }   // BATCH 24: the DX video ended, now ARE YOU READY?
+              if (DX24 && dxStep24 === 'ready') return;
               window.removeEventListener('message', debutMessageListener);
               finishDebut();
             }
@@ -868,7 +940,8 @@ function showUnlockShowcase(tier, wrestler = null, onClaimCallback = null) {
     tier.unlockKey === 'default-theundertaker' ||
     tier.unlockKey === 'default-kane' ||
     tier.unlockKey === 'default-sethrollins' ||
-    (wrestler && (wrestler.id === 'default-theundertaker' || wrestler.id === 'default-kane' || wrestler.id === 'default-sethrollins'))
+    tier.unlockKey === 'default-shawnmichaels' ||
+    (wrestler && (wrestler.id === 'default-theundertaker' || wrestler.id === 'default-kane' || wrestler.id === 'default-sethrollins' || wrestler.id === 'default-shawnmichaels'))
   );
 
   if (dadGiftEl) {

@@ -712,6 +712,9 @@
     const done19 = k => { try { return localStorage.getItem('ewf_unlock_tease_' + k) === '1'; } catch (e) { return false; } };
     if (lvl === (UL.undertaker || 5) - 1 && !have.includes(TAKER) && !done19('gong')) return { kind: 'gong', unlock: true };
     if (lvl === (UL.kane || 9) - 1 && !have.includes(KANE) && !done19('kane')) return { kind: 'kane', unlock: true };
+    // BATCH 24 (Nicko): Shawn Michaels is coming. On the level before he unlocks, the first match always gets an
+    // "ARE YOU READY?" DX tease, then about 1 match in 3 after that, until he arrives.
+    if (lvl === (UL.shawnmichaels || 20) - 1 && !have.includes('default-shawnmichaels') && (!done19('dx') || Math.random() < 1 / 3)) return { kind: done19('dx') ? 'dx2' : 'dx', unlock: true };   // first time short, then the long build-up
     // item 23 / 24b: torment the superstar who hurt them (only when the revenge run-in isn't coming this match)
     try {
       if (typeof window.ewfInjuryPlan === 'function' && window.ewfInjuryPlan()) return null;
@@ -805,6 +808,135 @@
       const cap = setTimeout(back, 22000); // the video is under 20 seconds
     }, 4300);
   }
+  // BATCH 24: the D-Generation X tease. Lights out, then green strobes and "ARE YOU READY?" slams onto the screen.
+  /* BATCH 24 (Nicko): the DX look. Green spray paint on black (Rubik Spray Paint, rubik_spray_paint.woff2 in the folder),
+     paint flecks and drips, and the words PULSE in time with the music. Shared with Shawn's unlock screen (js/2). */
+  const DXART = {
+    styles() {
+      if (document.getElementById('ewfDxCss')) return;
+      const st = document.createElement('style'); st.id = 'ewfDxCss';
+      st.textContent = `@font-face { font-family: 'EWF Spray'; src: url('rubik_spray_paint.woff2') format('woff2'); font-display: block; }
+        @keyframes ewfDxSlam { 0% { transform: translate(-50%,-50%) rotate(-4deg) scale(3); opacity: 0; } 60% { transform: translate(-50%,-50%) rotate(-4deg) scale(.92); opacity: 1; } 100% { transform: translate(-50%,-50%) rotate(-4deg) scale(1); opacity: 1; } }
+        @keyframes ewfDxSlamIn { 0% { transform: rotate(-4deg) scale(3); opacity: 0; } 60% { transform: rotate(-4deg) scale(.92); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+        @keyframes ewfDxShake { 0%,100% { margin-left: 0; } 25% { margin-left: -8px; } 75% { margin-left: 8px; } }
+        @keyframes ewfDxBeat { 0%,100% { transform: scale(1); } 12% { transform: scale(1.1); } }
+        .ewfDxSpray { font-family: 'EWF Spray', 'Russo One', sans-serif; color: #39ff14; text-align: center; letter-spacing: 2px;
+          text-shadow: 0 0 18px rgba(57,255,20,.55), 0 0 60px rgba(57,255,20,.25); }
+        .ewfDxPulse { display: inline-block; transform-origin: 50% 55%; will-change: transform; }
+        .ewfDxBeatOn .ewfDxPulse { animation: ewfDxBeat .7s ease-out infinite; }
+        #ewfDxWord { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-4deg); font-family: 'EWF Spray', 'Russo One', sans-serif;
+          font-size: clamp(3rem, 11.5vw, 9.5rem); line-height: .92; color: #39ff14; text-align: center; letter-spacing: 2px;
+          text-shadow: 0 0 18px rgba(57,255,20,.55), 0 0 60px rgba(57,255,20,.25); white-space: nowrap;
+          animation: ewfDxSlam .45s cubic-bezier(.2,1.4,.4,1) both, ewfDxShake .25s .45s 2; }
+        #ewfDxWord.small { font-size: clamp(1.4rem, 4.6vw, 3.6rem); line-height: 1.05; white-space: normal; width: 88vw; color: #fff; text-shadow: 0 0 14px rgba(57,255,20,.8); }
+        .ewfDxDrip { position: absolute; top: 84%; width: .06em; max-width: 8px; min-width: 4px; background: linear-gradient(#39ff14, #39ff14 80%, transparent); border-radius: 0 0 4px 4px; opacity: .85; }
+        .ewfDxFleck { position: absolute; border-radius: 50%; background: #39ff14; opacity: .9; }
+        .ewfDxBox { position: relative; display: inline-block; }`;
+      document.head.appendChild(st);
+    },
+    drips(n) {
+      let h = '';
+      for (let i = 0; i < n; i++) h += `<i class="ewfDxDrip" style="left:${8 + (i + Math.random() * .6) * (84 / n)}%; height:${18 + Math.random() * 55}px;"></i>`;
+      return h;
+    },
+    flecks(n) {
+      let h = '';
+      for (let i = 0; i < n; i++) { const sz = 2 + Math.random() * 7; h += `<i class="ewfDxFleck" style="left:${18 + Math.random() * 64}vw; top:${20 + Math.random() * 58}vh; width:${sz}px; height:${sz}px;"></i>`; }
+      return h;
+    },
+    // Pulses every .ewfDxPulse inside root() with the song's bass. If the browser won't let us listen to the song,
+    // it falls back to a steady beat. Returns a stop function.
+    pulse(audio, root) {
+      let raf = 0, stopped = false, fallback = false;
+      const els = () => { const r = root(); return r ? [...r.querySelectorAll('.ewfDxPulse')] : []; };
+      const beat = on => { const r = root(); if (r) r.classList.toggle('ewfDxBeatOn', on); };
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw 0;
+        DXART.ctx = DXART.ctx || new AC();
+        const ctx = DXART.ctx;
+        const go = () => {
+          if (ctx.state !== 'running') { fallback = true; beat(true); return; }
+          const src = audio.__dxSrc || (audio.__dxSrc = ctx.createMediaElementSource(audio));
+          const an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .55;
+          src.connect(an); an.connect(ctx.destination);
+          const data = new Uint8Array(an.frequencyBinCount);
+          let level = 0, avg = 0;
+          const tick = () => {
+            if (stopped) return;
+            an.getByteFrequencyData(data);
+            let sum = 0; for (let k = 1; k < 12; k++) sum += data[k];
+            const v = sum / 11;
+            avg = avg ? avg * .94 + v * .06 : v;
+            const hit = Math.min(1, Math.max(0, v / Math.max(avg, 20) - 1) * 2.2);   // how far above the recent average
+            level = Math.max(hit, level * .88);   // jump on a hit, ease back down
+            const sc = 1 + level * .16;
+            els().forEach(e => { e.style.transform = `scale(${sc.toFixed(3)})`; e.style.filter = `brightness(${(1 + level * .6).toFixed(2)})`; });
+            raf = requestAnimationFrame(tick);
+          };
+          tick();
+        };
+        if (ctx.state === 'suspended') ctx.resume().then(go, () => { fallback = true; beat(true); }); else go();
+      } catch (e) { fallback = true; beat(true); }
+      return () => { stopped = true; cancelAnimationFrame(raf); if (fallback) beat(false); };
+    }
+  };
+  window.ewfDxArt = DXART;
+
+  function dxTease(done, long) {
+    const ov = blackOverlay();
+    try { if (typeof stopMatchCrowd === 'function') stopMatchCrowd(); } catch (e) {}
+    DXART.styles();
+    // BATCH 24 (Nicko): synced to areyouready.mp3 (the DX theme). SHORT = just "Are you ready?" and the first hit.
+    // LONG = the whole build-up, stopping just before "BREAK IT DOWN". Times are seconds into the song:
+    // tweak them here if a flash or the cut lands in the wrong place.
+    const DX_HITS = [1.8, 4.6, 7.4, 10.2, 13.2, 15.6, 18.4];
+    const DX_WORD_AT = 0.2, DX_SHORT_END = 3.4, DX_LONG_END = 20.9;   // DX_WORD_AT: when the voice says "Are you ready?"
+    const end = long ? DX_LONG_END : DX_SHORT_END;
+    const word = (txt, small) => { ov.innerHTML = DXART.flecks(small ? 25 : 60) + `<div id="ewfDxWord" class="${small ? 'small' : ''}"><span class="ewfDxPulse">${txt}</span>${small ? '' : DXART.drips(6)}</div>`; };
+    const flash = () => {
+      ov.style.background = '#39ff14';
+      setTimeout(() => { ov.style.background = '#062b00'; }, 110);
+      setTimeout(() => { ov.style.background = '#000'; }, 380);
+    };
+    let crowd = null, finished = false, poll = null, stopPulse = null;
+    const fired = new Set();
+    const finish = () => {
+      if (finished) return; finished = true;
+      clearInterval(poll); try { stopPulse && stopPulse(); } catch (e) {}
+      word('SOMEONE IS COMING BACK TO THE EWF...', true); ov.style.background = '#000';
+      crowd = teaseCrowd();
+      setTimeout(() => {
+        ov.remove();
+        stopCrowd(crowd);
+        try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.25); } catch (e) {}
+        done();
+      }, 3600);
+    };
+    // hits fire from the song's own clock, so the strobes stay in time even if the song starts a bit late
+    let worded = false;
+    const onTime = t => {
+      if (!worded && t >= DX_WORD_AT) { worded = true; word('ARE YOU<br>READY?'); }
+      DX_HITS.forEach((h, n) => {
+        if (h < end && t >= h && !fired.has(n)) {
+          fired.add(n); flash();
+          if (long || n === 0) { const w = document.getElementById('ewfDxWord'); if (w) { w.style.animation = 'none'; void w.offsetWidth; w.style.animation = ''; } }
+        }
+      });
+    };
+    let song = null;
+    try { song = new Audio('areyouready.mp3'); song.volume = 1; } catch (e) {}
+    setTimeout(() => {   // a moment of black silence first
+      let t0 = Date.now(), usingSong = false;
+      if (song) song.play().then(() => { usingSong = true; stopPulse = DXART.pulse(song, () => ov); }).catch(() => {});
+      poll = setInterval(() => {
+        const t = usingSong ? song.currentTime : (Date.now() - t0) / 1000;
+        onTime(t);
+        if (t >= end - 0.5 && song && usingSong) song.volume = Math.max(0, song.volume - 0.25);   // quick fade out
+        if (t >= end) { try { song && song.pause(); } catch (e) {} finish(); }
+      }, 50);
+    }, 1200);
+  }
   function fireTease(t) {
     t.fired = true; t.active = true;
     if (t.unlock) { try { localStorage.setItem('ewf_unlock_tease_' + t.kind, '1'); } catch (e) {} }
@@ -814,6 +946,7 @@
         ? `🔔 A GONG HAUNTED ${att.name.toUpperCase()}... the Deadman is coming!`
         : `🔥 KANE'S PYRO WENT OFF ON ${att.name.toUpperCase()}... the Big Red Machine is coming!`, 'interference');
     }
+    if (t.kind === 'dx' || t.kind === 'dx2') { histLog(`💚 ARE YOU READY? The lights went green mid-match... someone is coming back to the EWF!`, 'interference'); return dxTease(() => { t.active = false; }, t.kind === 'dx2'); }
     (t.kind === 'gong' ? gongTease : kaneTease)(() => { t.active = false; });
   }
   window.ewfTeaseTest = kind => fireTease({ kind, torment: false });
@@ -1127,15 +1260,17 @@
           try { window.ewfToast && window.ewfToast(`${label} is ready! Start any match: it happens about 8 seconds after the bell.`, 5000); } catch (e) {} };
         P._scene({
           bg: 'gm_office_bg.png', title: '🔔 TEST TEASES', titleBg: 'linear-gradient(180deg,#4a148c,#120024)', comm: false,
-          text: `Pick one and it plays in the <b>next match</b>, about 8 seconds after the bell. (Ellis gets these on his own just before Undertaker and Kane unlock, and when they're injured.)`,
+          text: `Pick one and it plays in the <b>next match</b>, about 8 seconds after the bell. (Ellis gets these on his own just before Undertaker, Kane and Shawn Michaels unlock, and the first two when they're injured.)`,
           buttons: [
             { label: '🔔 UNDERTAKER GONG', cls: 'blue', fn: () => arm('gong', '🔔 The Undertaker gong') },
             { label: '🔥 KANE VIDEO', cls: 'red', fn: () => arm('kane', '🔥 The Kane tease') },
+            { label: '💚 DX: ARE YOU READY?', cls: 'blue', fn: () => arm('dx', '💚 The short DX tease') },
+            { label: '💚 DX: FULL BUILD-UP', cls: 'blue', fn: () => arm('dx2', '💚 The long DX tease') },
             { label: '✋ CANCEL', cls: '', fn: () => { try { localStorage.removeItem('ewf_test_tease'); P._closeScene(); } catch (e) {} } }
           ]
         });
       };
-      if (window.EWFP && typeof EWFP.pinPad === 'function') EWFP.pinPad({ title: '🔔 TEST TEASES', text: 'Set up the Undertaker gong or Kane tease for the next match.', cancelLabel: '✋ CANCEL' }, go);
+      if (window.EWFP && typeof EWFP.pinPad === 'function') EWFP.pinPad({ title: '🔔 TEST TEASES', text: 'Set up the Undertaker gong, Kane or DX tease for the next match.', cancelLabel: '✋ CANCEL' }, go);
       else go();
     };
     row.appendChild(btn);
@@ -1182,7 +1317,18 @@
           plate.style.whiteSpace = 'nowrap';
         }
         const w = Math.round(img.getBoundingClientRect().width);
-        if (w > 40 && plate.style.width !== w + 'px') plate.style.width = w + 'px';
+        if (w > 40 && plate.style.width !== w + 'px') { plate.style.width = w + 'px'; delete plate.dataset.ewfFit; }
+        // BATCH 24 (Nicko): a long plate ("STONE COLD (CLEARED FOR WAR)") spilled out of a narrow pose's plate.
+        // Shrink the text to fit, and if it still doesn't, let it go onto two lines.
+        if (w > 40 && (plate.dataset.ewfFit !== String(w) || plate.scrollWidth > plate.clientWidth + 1)) {   // re-checks if the font arrives late
+          plate.dataset.ewfFit = String(w);
+          if (!plate.dataset.ewfFs) plate.dataset.ewfFs = String(parseFloat(getComputedStyle(plate).fontSize) || 16);
+          let fs = parseFloat(plate.dataset.ewfFs);
+          const minFs = Math.max(11, fs * 0.72);
+          plate.style.whiteSpace = 'nowrap'; plate.style.fontSize = fs + 'px';
+          while (plate.scrollWidth > plate.clientWidth + 1 && fs > minFs) { fs -= 1; plate.style.fontSize = fs + 'px'; }
+          if (plate.scrollWidth > plate.clientWidth + 1) { plate.style.whiteSpace = 'normal'; plate.style.lineHeight = '1.2'; }
+        }
       });
     });
   }

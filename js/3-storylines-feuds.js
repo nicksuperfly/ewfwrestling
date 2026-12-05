@@ -570,6 +570,7 @@ function getUnlockedWrestlers() {
     if (w.id === 'default-theundertaker' && currentLvl < ((window.EWF_UNLOCK_LEVELS || {}).undertaker || 5)) return false;
     if (w.id === 'default-kane' && currentLvl < ((window.EWF_UNLOCK_LEVELS || {}).kane || 9)) return false;
     if (w.id === 'default-sethrollins' && currentLvl < ((window.EWF_UNLOCK_LEVELS || {}).sethrollins || 15)) return false;
+    if (w.id === 'default-shawnmichaels' && currentLvl < ((window.EWF_UNLOCK_LEVELS || {}).shawnmichaels || 20)) return false;
     return !w.unlockLevel || w.unlockLevel <= currentLvl;
   });
 
@@ -596,7 +597,7 @@ function ewfInJoinOrder(list, vaultIds) {
     let order = JSON.parse(localStorage.getItem('ewf_roster_order') || 'null');
     let changed = false;
     if (!Array.isArray(order)) {
-      const LEVEL_ONES = ['default-theundertaker', 'default-kane', 'default-sethrollins'];
+      const LEVEL_ONES = ['default-theundertaker', 'default-kane', 'default-sethrollins', 'default-shawnmichaels'];
       const ids = list.map(w => w.id);
       order = (vaultIds || []).filter(id => ids.includes(id));
       ids.filter(id => !order.includes(id) && !LEVEL_ONES.includes(id)).forEach(id => order.push(id));
@@ -756,7 +757,7 @@ function promptResetUniverse() {
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
-      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
+      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
@@ -1008,7 +1009,7 @@ const EWF_BACKUP_KEYS = [
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
-  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
+  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
 ];
 
@@ -3145,6 +3146,8 @@ function ewfBeltOf(id) {
   return null;
 }
 function ewfStoryTitleFor(wA, wB) {
+  // BATCH 23: a vacated title goes back on the line
+  if (typeof activeStoryline !== 'undefined' && activeStoryline && activeStoryline.type === 'title_vacate' && window.__ewfVacatedBelt) return window.__ewfVacatedBelt;
   return ewfBeltOf(wB && wB.id) || ewfBeltOf(wA && wA.id) || { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png' };
 }
 window.ewfBeltOf = ewfBeltOf;
@@ -3162,8 +3165,16 @@ function ewfStoryMatchType(story) {
 }
 window.ewfStoryMatchType = ewfStoryMatchType;
 // BATCH 16 ITEM 5: stories where the two superstars clash (allies shouldn't get these)
+// BATCH 24 (story audit): two superstars who are feuding or have bad blood don't team up
+function ewfPairAtWar(a, b) {
+  if (!a || !b) return false;
+  try { if (ewfRivalsOf(a).includes(b)) return true; } catch (e) {}
+  try { if (window.EWFP && EWFP.load) { const r = ((EWFP.load() || {}).rel || {})[[a, b].sort().join('|')]; if (r && r.t === 'badblood') return true; } } catch (e) {}
+  return false;
+}
+
 function ewfIsConfrontational(story) {
-  return !!story && ['feud', 'injury_feud', 'flavor', 'heist_demand', 'title_vacate'].includes(story.type);
+  return !!story && ['feud', 'injury_feud', 'flavor', 'heist_demand', 'title_vacate', 'contendership'].includes(story.type);
 }
 
 function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = false) {
@@ -3182,7 +3193,7 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
 
   // BATCH 16 ITEM 5: allies don't get fight stories. Alliance-ending stories (the betrayals and story 8)
   // need an alliance and are rare: about 1 roll in 7.
-  const allowBreakup16 = Math.random() < 1 / 7;
+  const allowBreakup16 = window.__ewfForceStoryId != null || Math.random() < 1 / 7;
   const forcedAllies16 = !!(forcedA && forcedB && areInSameAlliance(forcedA.id, forcedB.id));
   const eligibleStorylines = storylines.filter(story => {
     const breakup16 = story.type === 'betrayal' || !!story.dissolveAlliance;
@@ -3204,6 +3215,7 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
       const hasTeamA = activeAlliances.some(a => a.p1 === (forcedA ? forcedA.id : null) || a.p2 === (forcedA ? forcedA.id : null));
       const hasTeamB = activeAlliances.some(a => a.p1 === (forcedB ? forcedB.id : null) || a.p2 === (forcedB ? forcedB.id : null));
       if (hasTeamA || hasTeamB) return false;
+      if (forcedA && forcedB && ewfPairAtWar(forcedA.id, forcedB.id)) return false;
       // BATCH 19: a new team needs two superstars who aren't already in a team (it used to fall back to
       // anyone, e.g. Rock & Austin straight after Rock 'n' Sock and Triple H & Austin had just formed)
       if (!(forcedA && forcedB) && allWrestlers.filter(w => !activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id)).length < 2) return false;
@@ -3250,6 +3262,13 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
   }
 
   activeStoryline = eligibleStorylines[Math.floor(Math.random() * eligibleStorylines.length)];
+  // test hook (used by the automated story check; does nothing in normal play)
+  if (window.__ewfForceStoryId != null) {
+    const f = eligibleStorylines.find(x => x.id === window.__ewfForceStoryId);
+    window.__ewfForceStoryOk = !!f;
+    if (!f) return;
+    activeStoryline = f;
+  }
   // BATCH 16 ITEMS 17 & 25: TLC/Ladder are title-only now and Hardcore needs its present, so the
   // booked match type can differ from the story's (the story text and picture never change)
   if (activeStoryline && activeStoryline.matchMatch) {
@@ -3311,9 +3330,13 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
   // BATCH 19: the villain casting can swap people around; a new-team story must still be two free agents
   if ((activeStoryline.type === 'alliance' || activeStoryline.type === 'alliance_only') && activeStoryWrestlerA && activeStoryWrestlerB) {
     const teamed19 = w => activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id);
-    if (teamed19(activeStoryWrestlerA) || teamed19(activeStoryWrestlerB)) {
+    if (teamed19(activeStoryWrestlerA) || teamed19(activeStoryWrestlerB) || ewfPairAtWar(activeStoryWrestlerA.id, activeStoryWrestlerB.id)) {
       const free19 = allWrestlers.filter(w => !teamed19(w)).sort(() => Math.random() - 0.5);
-      if (free19.length >= 2) { activeStoryWrestlerA = free19[0]; activeStoryWrestlerB = free19[1]; }
+      let pair24 = null;
+      for (let i = 0; i < free19.length && !pair24; i++) for (let j = i + 1; j < free19.length && !pair24; j++)
+        if (!ewfPairAtWar(free19[i].id, free19[j].id)) pair24 = [free19[i], free19[j]];
+      if (pair24) { activeStoryWrestlerA = pair24[0]; activeStoryWrestlerB = pair24[1]; }
+      else if (!(forcedA && forcedB)) return;   // nobody left who could team up: no story this time
     }
   }
   if (EWF_CHAMP_B_STORIES.includes(activeStoryline.id) && !ewfBeltOf(activeStoryWrestlerB && activeStoryWrestlerB.id)) {
@@ -3540,6 +3563,13 @@ function proceedToStoryScreen2() {
     bookBtn.style.display = 'block';
     bookBtn.innerText = '⚔️ FIGHT RIGHT NOW ➔';
     showSanctionOption();
+    // BATCH 24 (story audit): the injured superstar can't fight tonight. The revenge match waits until they're fit.
+    const hurtB24 = isInj && typeof getInjuryRecord === 'function' && activeStoryWrestlerB && getInjuryRecord(activeStoryWrestlerB.id);
+    if (sanctionBtn) sanctionBtn.innerText = hurtB24 ? `📋 BOOK IT FOR WHEN ${activeStoryWrestlerB.name.toUpperCase()} IS BACK` : '📋 SAVE IT FOR THE NEXT SHOW';
+    if (hurtB24) {
+      bookBtn.style.display = 'none';
+      banner.innerText = `🚑 INJURY INFLICTED: REVENGE ${activeStoryline.matchMatch.toUpperCase()} WHEN ${activeStoryWrestlerB.name.toUpperCase()} RETURNS!`;
+    }
 
     if (activeStoryline.dissolveAlliance) {
       disbandAlliance(activeStoryWrestlerA.id, activeStoryWrestlerB.id);
@@ -3561,11 +3591,30 @@ function proceedToStoryScreen2() {
     showSanctionOption();
   } else if (activeStoryline.type === 'title_vacate') {
     const holders = getTitleHolders();
+    let vacated = 'whc';
     if (holders.whc === activeStoryWrestlerB.id) holders.whc = null;
-    else if (holders.ic === activeStoryWrestlerB.id) holders.ic = null;
+    else if (holders.ic === activeStoryWrestlerB.id) { holders.ic = null; vacated = 'ic'; }
     else holders.whc = null;
     setTitleHolders(holders);
     if (typeof renderGrid === 'function') renderGrid();
+    // BATCH 23 (Nicko): the champion who gave up the belt doesn't fight for it. Superstar A faces a GRUDGE ENEMY
+    // (their feud rival or someone with bad blood, otherwise anyone fit) for the belt that was just vacated.
+    try {
+      window.__ewfVacatedBelt = vacated === 'ic' ? { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png' } : { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png' };
+      const exChamp = activeStoryWrestlerB, A = activeStoryWrestlerA;
+      const fitW = getUnlockedWrestlers().filter(w => w && w.id !== A.id && w.id !== exChamp.id && !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id)));
+      let foe = null;
+      const rivIds = (typeof ewfRivalsOf === 'function' ? ewfRivalsOf(A.id) : []);
+      foe = fitW.find(w => rivIds.includes(w.id)) || null;
+      if (!foe && window.EWFP && EWFP.load) { const st = EWFP.load(); foe = fitW.find(w => { const r = (st.rel || {})[[A.id, w.id].sort().join('|')]; return r && r.t === 'badblood'; }) || null; }
+      if (!foe) foe = fitW.filter(w => !(typeof areInSameAlliance === 'function' && areInSameAlliance(A.id, w.id))).sort(() => Math.random() - 0.5)[0] || fitW[0] || null;
+      if (foe) {
+        activeStoryWrestlerB = foe;
+        const bi = document.getElementById('storyWrestlerBImg'), bn = document.getElementById('storyWrestlerBName');
+        if (bi) bi.src = foe.image;
+        if (bn) bn.innerText = foe.name;
+      }
+    } catch (e) { console.warn('vacate', e); }
 
     banner.innerText = `🏆 TITLE VACATED: CLASH TO CROWN A NEW CHAMPION!`;
     banner.style.display = 'block';
@@ -3644,7 +3693,9 @@ function sanctionStorylineForNextBroadcast() {
     saveHistoryLog(`📋 BOOKED FOR THE NEXT SHOW: ${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} [${matchType.toUpperCase()}]`, 'booking');
   }
 
-  alert(`📋 MATCH BOOKED FOR THE NEXT SHOW!\n\n${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} (${matchType.toUpperCase()}) has been locked into the card for the next EWF Broadcast.\n\nOpen "BOOK A SHOW" to generate the event!`);
+  const hurt24 = typeof getInjuryRecord === 'function' && (getInjuryRecord(wA.id) || getInjuryRecord(wB.id));
+  if (hurt24) alert(`📋 REVENGE MATCH BOOKED!\n\n${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} (${matchType.toUpperCase()}) will happen on the first show after everyone is fit again.`);
+  else alert(`📋 MATCH BOOKED FOR THE NEXT SHOW!\n\n${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} (${matchType.toUpperCase()}) has been locked into the card for the next EWF Broadcast.\n\nOpen "BOOK A SHOW" to generate the event!`);
 
   if (typeof renderGrid === 'function') renderGrid();
 }
@@ -3764,7 +3815,7 @@ function handleCardClick(wrestler) {
     activeMatchMode = 'normal';
     setElDisplay('nextEntrantBtn', 'none');
     if (typeof stopBGMForAction === 'function') stopBGMForAction();
-    if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(wrestler.youtubeUrl, false, false);
+    if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube((window.ewfEntranceUrl ? window.ewfEntranceUrl(wrestler) : wrestler.youtubeUrl), false, false);
   }
 }
 
