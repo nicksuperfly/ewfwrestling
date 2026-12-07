@@ -470,7 +470,7 @@
     const vis = el => el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
     if (typeof window.ewfUnlockBusy === 'function' && window.ewfUnlockBusy()) return true;
     if (vis(document.getElementById('storylineModal'))) return true;
-    if (document.querySelector('.ewfp-scene, #ewfCrownOverlay, #ewfPopup, #ewfWalkDown')) return true;
+    if (document.querySelector('.ewfp-scene, #ewfCrownOverlay, #ewfPopup, #ewfWalkDown, #ewf24Champ')) return true;
     if ([...document.querySelectorAll('[id$="CutsceneModal"]')].some(vis)) return true;
     const lo = document.getElementById('lightsOutOverlay');
     if (vis(lo)) return true;

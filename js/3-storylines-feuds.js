@@ -446,6 +446,31 @@ function getAlliances() {
   }
 }
 
+// BATCH 25 (Nicko): when two superstars become a tag team, all the bad blood between them goes: their feud/rivalry,
+// bad blood or jealousy, being furious at each other, and any grudge or blood feud match booked between them.
+// (The rivalry trophy count stays, so a future feud still remembers their history.)
+function ewfClearBadBlood(a1, a2) {
+  if (!a1 || !a2 || a1 === a2) return;
+  const pair = x => x && ((x.w1 === a1 && x.w2 === a2) || (x.w1 === a2 && x.w2 === a1));
+  try { const r = getRivalries(); const k = r.filter(x => !pair(x)); if (k.length !== r.length) saveRivalries(k); } catch (e) {}
+  try {
+    if (window.EWFP && EWFP.load) {
+      const st = EWFP.load(); const key = [a1, a2].sort().join('|'); const rel = st.rel && st.rel[key];
+      if (rel && ['badblood', 'jealous'].includes(rel.t)) st.rel[key] = { t: 'mates', why: 'Formed a tag team', mate: rel.mate || 0, at: st.matchNo };
+      [[a1, a2], [a2, a1]].forEach(([x, y]) => { if (st.furious && st.furious[x] && st.furious[x].vs === y) delete st.furious[x]; });
+      EWFP.save(st);
+    }
+  } catch (e) {}
+  try {
+    const bk = JSON.parse(localStorage.getItem('ewf_booked_matches') || '[]');
+    const ids = m => (m.ids || m.participants || [m.w1, m.w2]).filter(Boolean).map(w => w.id || w);
+    const grudge = m => { const i = ids(m); return i.length === 2 && i.includes(a1) && i.includes(a2) && (m.isBloodFeudBlowoff || m.isCareerMatch || /GRUDGE|BLOOD|PAYBACK|FEUD|SHOWDOWN|LOSER LEAVES/i.test(m.feudStake || '')); };
+    const keep = bk.filter(m => !grudge(m));
+    if (keep.length !== bk.length) localStorage.setItem('ewf_booked_matches', JSON.stringify(keep));
+  } catch (e) {}
+}
+window.ewfClearBadBlood = ewfClearBadBlood;
+
 function saveAlliance(a1, a2, name, color) {
   try {
     let alliances = getAlliances();
@@ -456,6 +481,7 @@ function saveAlliance(a1, a2, name, color) {
       alliances.push({ p1: a1, p2: a2, name: name, color: color });
     }
     localStorage.setItem('custom_alliances', JSON.stringify(alliances));
+    ewfClearBadBlood(a1, a2);   // BATCH 25
 
     const w1 = getWrestlerById(a1);
     const w2 = getWrestlerById(a2);
@@ -623,7 +649,10 @@ function getWrestlerById(id) {
 function getWrestlerPosePath(w) {
   if (!w) return 'logo_notext.png';
   if (w.poseImage) return w.poseImage;
-  const cleanId = (w.id || '').replace('default-', '');
+  // BATCH 25: a saved copy of a superstar without picture details (e.g. John Cena after Money in the Bank)
+  // used to guess "vault-johncena_pose.png". Look them up in the roster first.
+  try { const full = w.id ? getWrestlerById(w.id) : null; if (full && full !== w && full.poseImage) return full.poseImage; } catch (e) {}
+  const cleanId = (w.id || '').replace('default-', '').replace('vault-', '');
   return `${cleanId}_pose.png`;
 }
 
@@ -757,7 +786,7 @@ function promptResetUniverse() {
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
-      'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
+      'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
@@ -1009,7 +1038,7 @@ const EWF_BACKUP_KEYS = [
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
-  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
+  'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
 ];
 
@@ -1640,6 +1669,21 @@ window.executeCareerContractRefuse = function() {
   if (typeof renderGrid === 'function') renderGrid();
 };
 
+// BATCH 24: a blood feud can't be fought while either superstar is injured. Marks it to come back when they're fit.
+function ewfFeudOnHold(wA, wB, feud) {
+  const hurt = [wA, wB].filter(w => w && typeof getInjuryRecord === 'function' && getInjuryRecord(w.id));
+  if (!hurt.length) return false;
+  try {
+    const list = getRivalries();
+    const f = feud && list.find(r => r && (r.id === feud.id || ((r.w1 === wA.id && r.w2 === wB.id) || (r.w1 === wB.id && r.w2 === wA.id))));
+    if (f && !f.blowoffOnHold) { f.blowoffOnHold = true; saveRivalries(list); }
+  } catch (e) {}
+  const who = hurt.map(w => w.name).join(' and ');
+  try { window.ewfToast && window.ewfToast(`🚑 The ${wA.name} vs ${wB.name} BLOOD FEUD is on hold until ${who} is back from injury!`, 5000); } catch (e) {}
+  return true;
+}
+window.ewfFeudOnHold = ewfFeudOnHold;
+
 function checkBloodFeudActivation(feud) {
   window.activeStagedFeud = { feudObj: feud };
   const allWrestlers = getUnlockedWrestlers();
@@ -1653,6 +1697,11 @@ function checkBloodFeudActivation(feud) {
   logShowFalloutEvent('feud', `💀 BLOOD FEUD ERUPTED: ${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} can't stand each other any more!`);
 
   const showModal = () => {
+    // BATCH 24 (Nicko): if one of them got hurt, the blowoff waits until they're both fit again (js/17 brings it back)
+    if (ewfFeudOnHold(wA, wB, feud)) {
+      if (typeof window.processNextPostMatchEvent === 'function' && window.postMatchEventQueue) window.processNextPostMatchEvent();   // carry on with anything else after the match
+      return;
+    }
     const modal = document.getElementById('bloodFeudAlertModal');
     const namesEl = document.getElementById('bloodFeudAlertNames');
     if (modal && namesEl) {
@@ -1709,6 +1758,7 @@ function bookBloodFeudBlowoff(rivId) {
 
 // BATCH 6 ITEM 1: REQUIRE 10+ H2H ENCOUNTERS BEFORE INTERCEPTING WITH CAREER CONTRACT
 function openBloodFeudShowdown(wrestlerA, wrestlerB, feudObj = null) {
+  if (wrestlerA && wrestlerB && ewfFeudOnHold(wrestlerA, wrestlerB, feudObj)) return;   // BATCH 24
   const h2h = getHeadToHeadRecord(wrestlerA.id, wrestlerB.id);
 
   // BATCH 21: 15 real meetings (was 10), and the same pair only again after 20 more meetings
@@ -1780,7 +1830,7 @@ function openBloodFeudShowdown(wrestlerA, wrestlerB, feudObj = null) {
   }
 
   if (desc) {
-    desc.innerHTML = `<strong>${wrestlerA.name}</strong> and <strong>${wrestlerB.name}</strong> have fought ${h2h.count} times and it's still not settled! Finish it once and for all to earn <strong>Grudge Settler (+250 XP)</strong>.`;
+    desc.innerHTML = `<strong>${wrestlerA.name}</strong> and <strong>${wrestlerB.name}</strong> ${h2h.count > 1 ? `have fought ${h2h.count} times and it's still not settled!` : (h2h.count === 1 ? `have fought once and it's still not settled!` : `have never even had a proper match, but they can't stand each other!`)} Finish it once and for all to earn <strong>Grudge Settler (+250 XP)</strong>.`;
   }
 
   overlay.style.setProperty('z-index', '2147483646', 'important');
@@ -2088,7 +2138,7 @@ window.resolveMediaScrumSolidarity = function(p1Id, p2Id) {
   }
 
   const profile = typeof getGMProfile === 'function' ? getGMProfile() : { stats: { matches: 0 } };
-  localStorage.setItem('ewf_last_career_contract_match', (profile.stats && profile.stats.matches) || 0);
+  localStorage.setItem('ewf_last_media_scrum_match', (profile.stats && profile.stats.matches) || 0);   // BATCH 25: was the Career Contract's key, so the scrum could come straight back
 
   const modal = document.getElementById('mediaScrumCutsceneModal');
   if (modal) modal.style.display = 'none';
@@ -2239,7 +2289,7 @@ window.openBoardroomDecreeModal = function(champId, titleCode, reason = 'Title I
   modal.style.display = 'flex';
 };
 
-window.executeBoardroomStripTitle = function(champId, titleCode, titleName) {
+window.executeBoardroomStripTitle = function(champId, titleCode, titleName, quiet) {   // BATCH 25: quiet = the new scene shows the VACATED stamp itself
   const stamp = document.getElementById('boardroomVacatedStamp');
   const btnRow = document.getElementById('boardroomActionsRow');
   if (stamp) stamp.style.display = 'block';
@@ -2273,7 +2323,7 @@ window.executeBoardroomStripTitle = function(champId, titleCode, titleName) {
     const modal = document.getElementById('boardroomDecreeCutsceneModal');
     if (modal) modal.style.display = 'none';
     if (typeof renderGrid === 'function') renderGrid();
-    alert(`⚖️ TITLE OFFICIALLY VACATED!\n\nThe ${titleName.toUpperCase()} has been stripped by order of the Board of Directors.`);
+    if (!quiet) alert(`⚖️ TITLE OFFICIALLY VACATED!\n\nThe ${titleName.toUpperCase()} has been stripped by order of the Board of Directors.`);
   }, 2500);
 };
 
@@ -2300,9 +2350,20 @@ window.checkMidnightSyndicateTrigger = function() {
     return mom.status === 'fire';
   });
 
-  if (unalignedHotStars.length >= 2) {
-    const wA = unalignedHotStars[0];
-    const wB = unalignedHotStars[1];
+  // BATCH 25: never offer two superstars who are feuding, on different sides (good/bad), or a pair GM Ellis already said NO DEAL to
+  let declined = []; try { declined = JSON.parse(localStorage.getItem('ewf_summit_declined') || '[]'); } catch (e) {}
+  const sideOf = id => { try { return window.EWFP && EWFP.load ? ((EWFP.load().align || {})[id] === 'bad' ? 'bad' : 'good') : 'good'; } catch (e) { return 'good'; } };
+  let pair = null;
+  for (let i = 0; i < unalignedHotStars.length && !pair; i++) for (let j = i + 1; j < unalignedHotStars.length && !pair; j++) {
+    const a = unalignedHotStars[i], b = unalignedHotStars[j];
+    if (declined.includes([a.id, b.id].sort().join('|'))) continue;
+    if (typeof ewfPairAtWar === 'function' && ewfPairAtWar(a.id, b.id)) continue;
+    if (sideOf(a.id) !== sideOf(b.id)) continue;
+    pair = [a, b];
+  }
+  if (pair) {
+    const wA = pair[0];
+    const wB = pair[1];
     localStorage.setItem('ewf_last_summit_match', curMatches);
 
     showUniverseBulletin({
@@ -2368,7 +2429,7 @@ window.openLimoSummitModal = function(wA, wB) {
       <button class="action-btn btn-gold" style="flex:1; padding:12px; font-size:0.95rem; font-family:'Russo One';" onclick="confirmLimoSummitAlliance('${wA.id}', '${wB.id}')">
         🤝 YES! MAKE THEM A TEAM ➔
       </button>
-      <button class="action-btn btn-red" style="flex:1; padding:12px; font-size:0.9rem; font-family:'Russo One';" onclick="closeLimoSummitModal()">
+      <button class="action-btn btn-red" style="flex:1; padding:12px; font-size:0.9rem; font-family:'Russo One';" onclick="ewfSummitNoDeal('${wA.id}', '${wB.id}'); closeLimoSummitModal()">
         ❌ NO DEAL
       </button>
     </div>
@@ -2392,6 +2453,10 @@ window.confirmLimoSummitAlliance = function(p1Id, p2Id) {
     if (nm && leg && !nm.value.trim()) { nm.value = leg.name; nm.dataset.ewfAuto = leg.name; }
     [sel1, sel2].forEach(e => { if (e) e.dispatchEvent(new Event('change')); });
   } catch (e) {}
+};
+
+window.ewfSummitNoDeal = function(a, b) {   // BATCH 25: remember the NO DEAL so the same pair isn't offered again
+  try { const l = JSON.parse(localStorage.getItem('ewf_summit_declined') || '[]'); const k = [a, b].sort().join('|'); if (!l.includes(k)) l.push(k); localStorage.setItem('ewf_summit_declined', JSON.stringify(l.slice(-20))); } catch (e) {}
 };
 
 window.closeLimoSummitModal = function() {
@@ -3327,6 +3392,12 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
     const cast = EWFP.castStory(activeStoryline, activeStoryWrestlerA, activeStoryWrestlerB, !!(forcedA && forcedB), allWrestlers);
     if (cast && cast[0] && cast[1] && cast[0].id !== cast[1].id) { activeStoryWrestlerA = cast[0]; activeStoryWrestlerB = cast[1]; }
   }
+  // BATCH 24 (Nicko): after a match the story is passed (winner, opponent). In an attack story Superstar A is the
+  // attacker, and a winner jumping the person they just beat makes no sense, so the beaten one does the attacking.
+  if (forcedA && forcedB && ['feud', 'injury_feud', 'flavor', 'betrayal'].includes(activeStoryline.type)
+      && activeStoryWrestlerA && activeStoryWrestlerB && activeStoryWrestlerA.id === forcedA.id && activeStoryWrestlerB.id === forcedB.id) {
+    activeStoryWrestlerA = forcedB; activeStoryWrestlerB = forcedA;
+  }
   // BATCH 19: the villain casting can swap people around; a new-team story must still be two free agents
   if ((activeStoryline.type === 'alliance' || activeStoryline.type === 'alliance_only') && activeStoryWrestlerA && activeStoryWrestlerB) {
     const teamed19 = w => activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id);
@@ -4033,3 +4104,277 @@ window.sanctionStorylineForNextBroadcast = sanctionStorylineForNextBroadcast;
 window.launchStorylineMatch = launchStorylineMatch;
 window.handleCardClick = handleCardClick;
 window.renderGrid = renderGrid;
+
+/* ==========================================================================
+   BATCH 25 (Nicko): THE OLDER CUTSCENES IN THE NEW COMIC STYLE
+   Boardroom, Limo Summit, Rogue Discharge, Loser Leaves contract, Commentary Desk, Press
+   Conference, Road to WrestleMania and Briefcase stalking now use the same scene as the newer
+   cutscenes (big title, full poses, clear text, big buttons). Every choice still runs the same
+   action as before, so what happens in the EWF is unchanged. Bret's first-time tips still work
+   because js/6 wraps these after this file loads.
+   ========================================================================== */
+(function () {
+  const P = () => window.EWFP && window.EWFP._scene ? window.EWFP : null;
+  const close = () => { try { window.EWFP._closeScene(); } catch (e) {} };
+  // show a scene; if another cutscene is already up, wait for it to finish first
+  function show(opts) {
+    const p = P(); if (!p) return false;
+    const go = () => { try { p._scene(opts); } catch (e) { console.warn(e); } };
+    if (document.querySelector('.ewfp-scene')) {
+      const t0 = Date.now();
+      const wait = () => (document.querySelector('.ewfp-scene') && Date.now() - t0 < 120000) ? setTimeout(wait, 500) : go();
+      setTimeout(wait, 500);
+    } else go();
+    return true;
+  }
+  // stamp slams onto the scene (VACATED, CAREER TERMINATED, SHATTERED) and the title changes
+  function stamp(el, src, style, title, titleBg) {
+    if (!el) return;
+    const st = el.querySelector('.ewfp-stage');
+    if (st) {
+      const img = document.createElement('img');
+      img.className = 'ewfp-obj pop'; img.src = src; img.style.cssText = style;
+      img.onerror = function () { this.remove(); };
+      st.appendChild(img);
+    }
+    const t = el.querySelector('.ewfp-title');
+    if (t && title) { const s = t.querySelector('span'); if (s) s.innerHTML = title; if (titleBg) t.style.background = titleBg; }
+    try { if (typeof triggerCameraFlash === 'function') triggerCameraFlash(); } catch (e) {}
+    try { window.EWFP._shake && window.EWFP._shake(); } catch (e) {}
+  }
+  const sfx = (f, v) => { try { const a = new Audio(f); a.volume = v == null ? 0.9 : v; a.play().catch(() => {}); return a; } catch (e) { return null; } };
+  const PEDESTAL = { src: 'title_pedestal.png', style: 'left:9%; bottom:-2%; height:66vh; width:auto; filter:drop-shadow(0 15px 30px rgba(0,0,0,.95));', cls: 'still' };
+  const beltOnStand = img => ({ src: img, style: 'left:15.5%; top:6vh; width:24vw; filter:drop-shadow(0 0 18px #ffd700);', cls: 'pop', delay: 400 });
+
+  // 1. EMERGENCY BOARDROOM MEETING
+  // BATCH 25 (Nicko): GIVE THEM 2 MORE SHOWS is a real countdown now. After 2 shows (or 6 matches, for quick-match days)
+  // the meeting comes back as a FINAL CHANCE if the champion is still hurt. Let them keep it again and, if they're
+  // still hurt 2 shows later, the Board takes the title away itself (TIME'S UP).
+  const GRACE_KEY = 'ewf_board_grace';
+  const BTITLES = [
+    { code: 'whc', name: 'World Heavyweight Championship', img: 'whc.png' },
+    { code: 'ic', name: 'Intercontinental Championship', img: 'ic_title.png' },
+    { code: 'hardcore', name: 'Hardcore Championship', img: 'hardcore.png' },
+    { code: 'us', name: 'United States Championship', img: 'us_title.png' },
+    { code: 'tag', name: 'World Tag Team Championship', img: 'tag_title.png' }
+  ];
+  const showsDone = () => { try { return (getShowHistory() || []).length; } catch (e) { return 0; } };
+  const matchesDone = () => { try { return ((getGMProfile() || {}).stats || {}).matches || 0; } catch (e) { return 0; } };
+  const setGrace = (champId, code, final) => localStorage.setItem(GRACE_KEY, JSON.stringify({ id: champId, code, shows: showsDone(), matches: matchesDone(), final: !!final }));
+  const clearGrace = () => localStorage.removeItem(GRACE_KEY);
+  const vacatedStamp = el => stamp(el, 'stamp_vacated.png', 'left:13%; top:4vh; width:28vw; transform:rotate(-12deg);', '⚖️ THE TITLE IS VACANT!', 'linear-gradient(180deg,#b71c1c,#3d0000)');
+  function boardroom(champId, titleCode, stage, reason) {   // stage: '' first meeting, 'final' FINAL CHANCE, 'timesup' the Board decides
+    const champ = getWrestlerById(champId);
+    const t = BTITLES.find(x => x.code === titleCode) || BTITLES[0];
+    const hurt = stage ? true : /medical|injur|trauma/i.test(reason || '');
+    const strip = (text, title) => {
+      clearGrace();
+      window.executeBoardroomStripTitle(champId, titleCode, t.name, true);
+      window.EWFP._update(text, [{ label: 'CONTINUE ➔', cls: 'gold', fn: close }], el => { vacatedStamp(el); if (title) { const s2 = el.querySelector('.ewfp-title span'); if (s2) s2.innerHTML = title; } });
+    };
+    const base = { bg: 'boardroom_decree_bg.png', right: champ, rightHurt: hurt, objects: [PEDESTAL, beltOnStand(t.img)] };
+    if (stage === 'timesup') {
+      show(Object.assign(base, {
+        title: '⏰ TIME\'S UP!', titleBg: 'linear-gradient(180deg,#b71c1c,#3d0000)',
+        text: `That was <b>${champ.name}</b>'s final chance... and they're <b>still hurt</b>. The Board of Directors have made the decision for you, GM!`,
+        buttons: [{ label: '⚖️ BANG THE GAVEL', cls: 'red', fn: () => strip(`<b>BANG!</b> <b>${champ.name}</b> has been stripped of the <b>${t.name}</b>. The title is up for grabs!`, '⚖️ THE TITLE IS VACANT!') }]
+      }));
+      return;
+    }
+    if (stage === 'final') {
+      show(Object.assign(base, {
+        title: '⚖️ FINAL CHANCE!', titleBg: 'linear-gradient(180deg,#e65100,#3d1400)',
+        text: `2 shows have gone by and <b>${champ.name}</b> still can't defend the <b>${t.name}</b>. The Board's patience has run out. This is the <b>FINAL CHANCE</b>, GM!`,
+        buttons: [
+          { label: '⚖️ TAKE THE TITLE AWAY', cls: 'red', fn: () => strip(`<b>BANG!</b> The gavel comes down. <b>${champ.name}</b> has been stripped of the <b>${t.name}</b>. The title is up for grabs!`) },
+          { label: '🙏 LET THEM KEEP IT (LAST TIME!)', cls: 'blue', fn: () => {
+            setGrace(champId, titleCode, true);
+            window.EWFP._update(`The Board agrees... but this is the <b>LAST TIME</b>. If <b>${champ.name}</b> is still hurt in 2 shows, the title will be taken away!`, [{ label: 'CONTINUE ➔', cls: 'gold', fn: close }]);
+          } }
+        ]
+      }));
+      return;
+    }
+    show(Object.assign(base, {
+      title: '⚖️ EMERGENCY BOARDROOM MEETING!', titleBg: 'linear-gradient(180deg,#5d4037,#1b0f0a)',
+      text: `<b>${champ.name}</b> ${hurt ? 'is hurt and can\'t defend' : 'hasn\'t defended'} the <b>${t.name}</b>${hurt ? '' : ' for ages'}. The Board of Directors want an answer, GM. What happens to the title?`,
+      buttons: [
+        { label: '⚖️ TAKE THE TITLE AWAY', cls: 'red', fn: () => strip(`<b>BANG!</b> The gavel comes down. <b>${champ.name}</b> has been stripped of the <b>${t.name}</b>. The title is up for grabs!`) },
+        { label: '⏳ GIVE THEM 2 MORE SHOWS', cls: 'blue', fn: () => {
+          setGrace(champId, titleCode, false);
+          window.EWFP._update(`The Board agrees. <b>${champ.name}</b> keeps the <b>${t.name}</b> for 2 more shows... but if they're still hurt by then, the Board will be back!`, [{ label: 'CONTINUE ➔', cls: 'gold', fn: close }]);
+        } }
+      ]
+    }));
+  }
+  const oldBoardroom = window.openBoardroomDecreeModal;
+  window.openBoardroomDecreeModal = function (champId, titleCode, reason = 'Title Inactivity') {
+    if (!P() || !getWrestlerById(champId)) return oldBoardroom.apply(this, arguments);
+    try { closeUniverseModal(); } catch (e) {}
+    boardroom(champId, titleCode, '', reason);
+  };
+  window.ewfBoardroomTest = (stage) => { const h = getTitleHolders(); boardroom(h.whc, 'whc', stage || 'final'); };
+  // the countdown: checked every few seconds, only when nothing else is going on
+  function graceTick() {
+    let g = null; try { g = JSON.parse(localStorage.getItem(GRACE_KEY) || 'null'); } catch (e) {}
+    if (!g || !P()) return;
+    const h = getTitleHolders() || {};
+    const holds = g.code === 'tag' ? [h.tag1, h.tag2].includes(g.id) : h[g.code] === g.id;
+    if (!holds) { clearGrace(); return; }                                   // lost or gave up the belt some other way
+    const injured = typeof getInjuryRecord === 'function' && !!getInjuryRecord(g.id);
+    if (!injured) {                                                         // back to full fitness: they keep it
+      clearGrace();
+      const w = getWrestlerById(g.id), t = BTITLES.find(x => x.code === g.code);
+      try { window.ewfToast && w && t && window.ewfToast(`✅ ${w.name} is fit again and keeps the ${t.name}!`, 5000); } catch (e) {}
+      return;
+    }
+    if (showsDone() - g.shows < 2 && matchesDone() - g.matches < 6) return;  // not time yet
+    if (window.activeShowSession) return;                                   // after the show, not in the middle of it
+    try { if (typeof isMatchInProgressLooping !== 'undefined' && isMatchInProgressLooping) return; } catch (e) {}
+    if (window.ewfScreenBusy && window.ewfScreenBusy()) return;
+    const vm = document.getElementById('videoModal'); if (vm && getComputedStyle(vm).display !== 'none') return;
+    if (document.querySelector('.ewf-tut-bubble')) return;
+    boardroom(g.id, g.code, g.final ? 'timesup' : 'final');
+  }
+  setInterval(() => { try { graceTick(); } catch (e) {} }, 3000);
+
+  // 2. MIDNIGHT SYNDICATE: SECRET MEETING IN THE LIMO
+  const oldLimo = window.openLimoSummitModal;
+  window.openLimoSummitModal = function (wA, wB) {
+    if (!P() || !wA || !wB) return oldLimo.apply(this, arguments);
+    show({
+      bg: 'limo_summit_bg.png', title: '🕶️ A SECRET MEETING IN THE LIMO...', titleBg: 'linear-gradient(180deg,#263238,#000)',
+      left: wA, right: wB,
+      text: `2:40 in the morning at Loading Dock 4. <b>${wA.name}</b> and <b>${wB.name}</b> are both on a winning streak... and they want to join forces! Should they become a tag team?`,
+      buttons: [
+        { label: '🤝 YES! MAKE THEM A TEAM', cls: 'green', fn: () => { close(); window.confirmLimoSummitAlliance(wA.id, wB.id); } },
+        { label: '❌ NO DEAL', cls: '', fn: () => { close(); window.ewfSummitNoDeal(wA.id, wB.id); } }
+      ]
+    });
+  };
+
+  // 3. ROGUE DISCHARGE: ESCAPED FROM HOSPITAL
+  const oldHosp = window.openHospitalEscapeModal;
+  window.openHospitalEscapeModal = function (v, rival) {
+    if (!P() || !v || !rival) return oldHosp.apply(this, arguments);
+    sfx('ambush_crash.mp3', 0.9);
+    show({
+      bg: 'hospital_escape_bg.png', title: '🚨 ESCAPED FROM HOSPITAL!', titleBg: 'linear-gradient(180deg,#d50000,#3d0000)',
+      left: v, right: rival,
+      text: `<b>${v.name}</b> was meant to be resting... but they've pulled out the drip and walked straight out of the ambulance bay! They're hunting <b>${rival.name}</b>!`,
+      buttons: [{ label: '🔥 LET THEM BACK ON THE ROSTER', cls: 'red', fn: () => { close(); window.confirmHospitalEscapeClearance(v.id, rival.id); } }]
+    });
+  };
+
+  // 4. LOSER LEAVES THE EWF (career contract)
+  const oldCareer = openCareerContractModal;
+  const career = function (wA, wB, feudObj, h2h) {
+    if (!P() || !wA || !wB) return oldCareer.apply(this, arguments);
+    try { closeBloodFeudOverlay(); } catch (e) {}
+    try { logShowFalloutEvent('cutscene', `💀 CAREER ULTIMATUM: ${wA.name.toUpperCase()} & ${wB.name.toUpperCase()} entered a Loser Leaves EWF contract showdown!`); } catch (e) {}
+    try { const a = new Audio('funeral_toll.mp3'); a.play().catch(() => { if (typeof playSubBassBoom === 'function') playSubBassBoom(); }); } catch (e) {}
+    h2h = h2h || { count: 0, winsA: 0, winsB: 0 };
+    window.activeStagedFeud = { wrestlerA: wA, wrestlerB: wB, feudObj, h2h };
+    const record = h2h.count > 0 ? `have fought <b>${h2h.count} time${h2h.count === 1 ? '' : 's'}</b> (${wA.name} ${h2h.winsA || 0} win${h2h.winsA === 1 ? '' : 's'}, ${wB.name} ${h2h.winsB || 0})` : 'can\'t stand each other';
+    const signed = (fn, text) => {
+      const go = () => { try { window[fn](); } catch (e) { console.warn(e); } };
+      window.EWFP._update(text, [], el => stamp(el, 'stamp_terminated.png', 'left:30%; top:10vh; width:40vw; transform:rotate(-12deg);', '✍️ THE CONTRACT IS SIGNED!', 'linear-gradient(180deg,#b71c1c,#000)'));
+      go();
+      setTimeout(close, 2300);
+    };
+    show({
+      bg: 'career_contract_bg.png', title: '💀 LOSER LEAVES THE EWF!', titleBg: 'linear-gradient(180deg,#000,#4a0000)',
+      left: wA, right: wB, objects: [{ src: 'contract_table.png', style: 'left:33%; bottom:0; width:34%;', cls: 'pop', delay: 300 }],
+      text: `<b>${wA.name}</b> and <b>${wB.name}</b> ${record}. Enough is enough! If they sign, the loser has to <b>LEAVE THE EWF</b>.`,
+      buttons: [
+        { label: '⚔️ FIGHT RIGHT NOW', cls: 'red', fn: () => signed('executeCareerContractSign', `They've signed it! <b>${wA.name}</b> vs <b>${wB.name}</b>... and it starts <b>RIGHT NOW</b>!`) },
+        { label: '📋 NEXT SHOW', cls: 'gold', fn: () => signed('executeCareerContractSanction', `They've signed it! <b>${wA.name}</b> vs <b>${wB.name}</b> is booked for the <b>next show</b>. Loser leaves!`) },
+        { label: '❌ ONE OF THEM BACKS DOWN', cls: '', fn: () => { close(); window.executeCareerContractRefuse(); } }
+      ]
+    });
+  };
+  openCareerContractModal = career;          // the blood feud showdown calls it by name
+  window.openCareerContractModal = career;
+
+  // 5. AT THE COMMENTARY DESK (8 losses in a row)
+  const oldComm = window.openCommentaryRedemptionModal;
+  window.openCommentaryRedemptionModal = function (star) {
+    if (!P() || !star) return oldComm.apply(this, arguments);
+    activeCommentaryRedemptionContender = star;
+    try { if (typeof stopBGMForAction === 'function') stopBGMForAction(); } catch (e) {}
+    try {
+      if (window.activeRedemptionVictoryAudio) window.activeRedemptionVictoryAudio.pause();
+      const vic = new Audio('victory.mp3'); vic.volume = 0.2; vic.loop = true; window.activeRedemptionVictoryAudio = vic; vic.play().catch(() => {});
+    } catch (e) {}
+    const tp = resolveActiveSinglesChampionshipForContender(star.id);
+    const tName = tp ? tp.name : 'championship';
+    const pick = c => () => { close(); window.resolveCommentaryRedemptionChoice(c); };
+    show({
+      bg: 'commentary_desk_bg.png', title: '🎙️ AT THE COMMENTARY DESK', titleBg: 'linear-gradient(180deg,#1565c0,#0d2a5c)', comm: false,
+      objects: [{ src: star.image, style: 'right:5%; top:13%; width:15%; border:4px solid #ffd700; border-radius:6px; box-shadow:0 0 24px rgba(0,0,0,.9);', cls: 'pop', delay: 300 }],
+      text: `Happy Corbin can't stop laughing: <b>${star.name}</b> has lost <b>8 in a row</b>! But Bret has news... GM Ellis is giving ${star.name} a shot at the <b>${tName}</b>!`,
+      buttons: [
+        { label: '⚔️ TITLE MATCH NOW', cls: 'red', fn: pick('now') },
+        { label: '📋 NEXT SHOW', cls: 'gold', fn: pick('next_card') },
+        { label: '⏳ NOT YET', cls: '', fn: pick('wait') }
+      ]
+    });
+  };
+
+  // 6. PRESS CONFERENCE (a tag team has lost two in a row)
+  const oldScrum = window.openMediaScrumModal;
+  window.openMediaScrumModal = function (pA, pB) {
+    if (!P() || !pA || !pB) return oldScrum.apply(this, arguments);
+    try { const a = new Audio('press_room.mp3'); a.loop = true; a.play().catch(() => {}); window.activeMediaScrumAudio = a; } catch (e) {}
+    show({
+      bg: 'media_scrum_bg.png', title: '🎙️ PRESS CONFERENCE!', titleBg: 'linear-gradient(180deg,#455a64,#101a1f)',
+      left: pA, right: pB, rightHurt: true,
+      objects: [{ src: 'microphone.png', style: '', cls: 'still', anchor: { to: 'left', kind: 'mic' } }],
+      text: `<b>${pA.name}</b> and <b>${pB.name}</b> have lost <b>two in a row</b> and the reporters want answers! Does ${pA.name} stick up for their partner... or blame them?`,
+      buttons: [
+        { label: '🤝 STICK UP FOR THEM', cls: 'blue', fn: () => { close(); window.resolveMediaScrumSolidarity(pA.id, pB.id); } },
+        { label: '💥 BLAME THEM (SPLIT UP)', cls: 'red', fn: () => {
+          window.resolveMediaScrumPipebomb(pA.id, pB.id);
+          window.EWFP._update(`<b>${pA.name}</b> blames <b>${pB.name}</b> in front of everyone! The team is <b>FINISHED</b>... and now they hate each other!`, [],
+            el => stamp(el, 'stamp_shattered.png', 'left:30%; top:10vh; width:40vw;', '💥 THE TEAM IS OVER!', 'linear-gradient(180deg,#d50000,#3d0000)'));
+          setTimeout(close, 2400);
+        } }
+      ]
+    });
+  };
+
+  // 7. THE ROAD TO WRESTLEMANIA (Royal Rumble winner vs the World Champion)
+  const oldMania = window.openManiaStaredownModal;
+  window.openManiaStaredownModal = function (winner, champ) {
+    if (!P() || !winner || !champ) return oldMania.apply(this, arguments);
+    activeManiaCutsceneContext = { rumbleWinner: winner, champ };
+    try { if (typeof playHeavyPyroBlast === 'function') playHeavyPyroBlast(); } catch (e) {}
+    show({
+      bg: 'mania_staredown_bg.png', title: '⚡ THE ROAD TO WRESTLEMANIA!', titleBg: 'linear-gradient(180deg,#6a1b9a,#1a0033)',
+      left: winner, right: champ, objects: [{ src: 'whc.png', style: 'left:37%; top:8%; width:26%;', cls: 'pop', delay: 400 }],
+      text: `30 superstars entered the Royal Rumble. Only <b>${winner.name}</b> survived! Now they're coming for <b>${champ.name}</b> and the <b>World Heavyweight Championship</b>.`,
+      buttons: [
+        { label: '🎯 FOCUS ON WRESTLEMANIA', cls: 'blue', fn: () => { close(); window.resolveManiaCutsceneChoice('tunnel'); } },
+        { label: '🏟️ FIGHT TONIGHT!', cls: 'red', fn: () => { close(); window.resolveManiaCutsceneChoice('fasttrack'); } }
+      ]
+    });
+  };
+
+  // 8. THE BRIEFCASE IS WATCHING (Money in the Bank holder stalks the World Champion)
+  const oldMitb = window.openMitbStalkingModal;
+  window.openMitbStalkingModal = function (holder, champ) {
+    if (!P() || !holder || !champ) return oldMitb.apply(this, arguments);
+    activeMitbStalkingContext = { holder, champ };
+    try { if (typeof playHeartbeatLoop === 'function') playHeartbeatLoop(); } catch (e) {}
+    show({
+      bg: 'locker_stalk_bg.png', title: '💼 THE BRIEFCASE IS WATCHING...', titleBg: 'linear-gradient(180deg,#00695c,#002420)',
+      left: champ, leftHurt: true, right: holder,
+      objects: [{ src: 'mitb_briefcase.png', style: 'right:30%; top:30%; width:13%;', cls: 'pop', delay: 400 }],
+      text: `<b>${champ.name}</b> is battered and tired... and <b>${holder.name}</b> keeps following them around with the <b>Money in the Bank</b> briefcase. Anytime. Anywhere.`,
+      buttons: [
+        { label: '😈 MESS WITH THEIR HEAD', cls: 'blue', fn: () => { close(); window.resolveMitbStalkingChoice('rattle'); } },
+        { label: '📢 TITLE MATCH TONIGHT!', cls: 'red', fn: () => { close(); window.resolveMitbStalkingChoice('callshot'); } }
+      ]
+    });
+  };
+})();

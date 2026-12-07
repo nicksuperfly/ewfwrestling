@@ -76,7 +76,18 @@
     return (fs && getComputedStyle(fs).display !== 'none') ? fs : document.body;
   };
 
-  function showBubble({ text, target = null, nextLabel = 'NEXT ➔', onNext, onSkip, stepText = '', dim = true, tipMode = false }) {
+  function showBubble(opts) {
+    // BATCH 24 (Nicko): Bret waits while a level-up / unlock screen is showing, instead of popping up on top of it
+    const v = id => { const e = document.getElementById(id); return !!(e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'); };
+    const unlockUp = () => ['levelUpOverlay', 'unlockShowcaseOverlay', 'welcomeInductionModal', 'lightsOutOverlay', 'ewfDxReady'].some(v) || !!window.activeDebutFinishHandler;
+    if (unlockUp()) {
+      const started = Date.now();
+      const iv = setInterval(() => { if (!unlockUp() || Date.now() - started > 600000) { clearInterval(iv); setTimeout(() => showBubble24(opts), 600); } }, 700);
+      return;
+    }
+    return showBubble24(opts);
+  }
+  function showBubble24({ text, target = null, nextLabel = 'NEXT ➔', onNext, onSkip, stepText = '', dim = true, tipMode = false }) {
     ensureStyles();
     clearUI();
 
@@ -533,13 +544,13 @@
     feudAlert: `Uh oh, this rivalry has boiled over into a <b>BLOOD FEUD</b>! You can settle it now in a brutal blowoff match, or keep it simmering. Your call, GM!`,
     feudShowdown: `It's a <b>BLOOD FEUD SHOWDOWN</b>! Fight it out in the blowoff match, book it for the next show, or settle the rivalry and archive the score.`,
     career: `This is serious, GM: <b>LOSER LEAVES THE EWF</b>! These two have fought too many times. If they sign, whoever loses is GONE. Fight now, save it for the next show, or let one back down.`,
-    mediaScrum: `<b>PRESS CONFERENCE!</b> This tag team keeps losing and the media want answers. Do they stick together, or does someone drop a pipebomb and throw their partner under the bus?`,
+    mediaScrum: `<b>PRESS CONFERENCE!</b> This tag team keeps losing and the media want answers. Does one of them stick up for their partner... or blame them and split the team up?`,
     boardroom: `<b>BOARDROOM DECREE!</b> A champion can't defend their title. As GM, you decide: give them time to recover, or strip the title and make it vacant!`,
-    limo: `A <b>SECRET MEETING</b>! Two red-hot superstars could join forces as an alliance. Enter the limo to make the deal, or dismiss it.`,
-    staredown: `<b>ROAD TO WRESTLEMANIA!</b> The Royal Rumble winner is coming for the World champion. Fast-track the match for tonight, or build the tension?`,
-    commentary: `I've got news, GM! This superstar has had a rough run, so Corbin and I have got them a <b>#1 CONTENDER</b> title shot. Book it now, add it to the next card, or save it for later!`,
+    limo: `A <b>SECRET MEETING</b>! Two red-hot superstars want to join forces as a tag team. Say yes to make them a team, or no deal!`,
+    staredown: `<b>ROAD TO WRESTLEMANIA!</b> The Royal Rumble winner is coming for the World champion. Have the title match tonight, or make them focus on WrestleMania?`,
+    commentary: `I've got news, GM! This superstar has had a rough run, so Corbin and I have got them a <b>#1 CONTENDER</b> title shot. Title match now, at the next show, or not yet!`,
     hospital: `Look who's broken out of the <b>HOSPITAL</b>! They're hunting their rival and want back in. Let them back and they're cleared to wrestle!`,
-    mitbStalk: `The <b>MONEY IN THE BANK</b> holder is lurking around the champion! Rattle the champ to knock their confidence, or call your shot for a title match?`
+    mitbStalk: `The <b>MONEY IN THE BANK</b> holder is lurking around the champion! Mess with the champ's head to knock their confidence, or make it a title match tonight?`
   };
   function cutOnce(key) {
     // BATCH 16 ITEM 6: same queue as the other tips, so one never covers another or gets lost

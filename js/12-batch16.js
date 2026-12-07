@@ -286,13 +286,90 @@
   }
   window.ewfFixTitleOnly = fixTitleOnly;
 
+  /* BATCH 24 (Nicko): SURVIVOR SERIES 3-ON-3 TRADITIONAL ELIMINATION. Good guys vs bad guys, a captain
+     each (TEAM ROCK vs TEAM HHH), tag partners kept together. Always the Survivor Series main event once
+     6 fit superstars are free. formatKey 'survivor', participants [team1 x3, team2 x3]. */
+  const SURV_SHORT = { 'default-tripleh': 'HHH', 'default-therock': 'ROCK', 'default-stonecold': 'AUSTIN', 'vault-johncena': 'CENA',
+    'vault-romanreigns': 'REIGNS', 'default-romanreigns': 'REIGNS', 'vault-cmpunk': 'PUNK', 'default-sethrollins': 'ROLLINS',
+    'default-shawnmichaels': 'HBK', 'default-theundertaker': 'TAKER', 'default-kane': 'KANE', 'default-mankind': 'MANKIND' };
+  const survShort = w => SURV_SHORT[w.id] || String(w.name || '').toUpperCase().replace(/^THE /, '').split(' ').pop();
+  function survivorTeams(six) {
+    const per = Math.max(1, Math.floor(six.length / 2));
+    const st = (window.EWFP && EWFP.load) ? EWFP.load() : { align: {} };
+    const bad = w => (st.align || {})[w.id] === 'bad';
+    const al = (typeof getAlliances === 'function' ? getAlliances() : []) || [];
+    // units: tag partners stay together
+    const used = new Set(), units = [];
+    six.forEach(w => {
+      if (used.has(w.id)) return;
+      const a = al.find(x => x && (x.p1 === w.id || x.p2 === w.id));
+      const mate = a && six.find(o => o.id === (a.p1 === w.id ? a.p2 : a.p1) && !used.has(o.id));
+      const u = mate ? [w, mate] : [w];
+      u.forEach(x => used.add(x.id));
+      units.push(u);
+    });
+    units.sort((x, y) => y.length - x.length || Math.random() - 0.5);
+    const good = [], evil = [];
+    units.forEach(u => {
+      const wantsBad = u.filter(bad).length * 2 >= u.length && u.some(bad);
+      let first = wantsBad ? evil : good, second = wantsBad ? good : evil;
+      if (first.length + u.length > per) [first, second] = [second, first];
+      if (first.length + u.length <= per) first.push(...u);
+      else u.forEach(x => (good.length < per ? good : evil).push(x));   // a pair that can't fit anywhere gets split
+    });
+    const wins = id => { try { return (getHistory() || []).filter(h => h && h.type === 'match' && h.winnerId === id).length; } catch (e) { return 0; } };
+    const h = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
+    const rank = w => (h.whc === w.id ? 1000 : 0) + (['ic', 'us', 'hardcore'].some(k => h[k] === w.id) ? 500 : 0) + wins(w.id);
+    const captainFirst = t => t.slice().sort((a, b) => rank(b) - rank(a));
+    const t1 = captainFirst(good), t2 = captainFirst(evil);
+    return { participants: [...t1, ...t2], teamNames: [`TEAM ${survShort(t1[0])}`, `TEAM ${survShort(t2[0])}`] };
+  }
+  // Ellis picked the teams himself (first half vs second half): captains to the front, team names
+  function survivorNames(list) {
+    const per = Math.floor(list.length / 2);
+    const wins = id => { try { return (getHistory() || []).filter(h => h && h.type === 'match' && h.winnerId === id).length; } catch (e) { return 0; } };
+    const h = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
+    const rank = w => (h.whc === w.id ? 1000 : 0) + (['ic', 'us', 'hardcore'].some(k => h[k] === w.id) ? 500 : 0) + wins(w.id);
+    const t1 = list.slice(0, per).sort((a, b) => rank(b) - rank(a)), t2 = list.slice(per, per * 2).sort((a, b) => rank(b) - rank(a));
+    return { participants: [...t1, ...t2], teamNames: [`TEAM ${survShort(t1[0])}`, `TEAM ${survShort(t2[0])}`] };
+  }
+  window.ewfSurvivorNames = survivorNames;
+  function makeSurvivorBout(main, six) {
+    const t = survivorTeams(six);
+    Object.assign(main, {
+      formatKey: 'survivor', participants: t.participants, teamNames: t.teamNames, formatCount: t.participants.length,
+      matchType: ELIM, isTitleMatch: false, titleCode: null, titleName: null, titleImg: null, referee: null,
+      feudStake: `🍂 SURVIVOR SERIES: ${t.participants.length / 2}-ON-${t.participants.length / 2} TRADITIONAL ELIMINATION`
+    });
+    return main;
+  }
+  window.ewfSurvivorTeams = survivorTeams;
+  window.ewfMakeSurvivorBout = makeSurvivorBout;
+
   // item 14: SURVIVOR SERIES loves elimination matches; other shows now and then
   function survivorSeries(showKey, bouts, activeW) {
     const special = ['rumble', 'kotr', 'mitb'];
     const ok = b => b && !b.isSanctionedContract && !special.includes(b.formatKey) && !b.isCareerMatch;
     if (showKey === 'survivor') {
       const main = bouts[bouts.length - 1];
-      if (ok(main)) {
+      // BATCH 24: the 3-on-3 main event, freeing up superstars from the undercard if needed
+      if (ok(main) && activeW.length >= 6) {
+        const onCard = () => { const s24 = new Set(); bouts.forEach(b => b !== main && (b.participants || []).forEach(p => p && s24.add(p.id))); return s24; };
+        let six = (main.participants || []).filter(Boolean);
+        let free = activeW.filter(w => !onCard().has(w.id) && !six.some(x => x.id === w.id));
+        while (six.length + free.length < 6 && bouts.length > 1) {
+          const dropIdx = bouts.findIndex((b, i) => i < bouts.length - 1 && ok(b));
+          if (dropIdx < 0) break;
+          bouts.splice(dropIdx, 1);
+          free = activeW.filter(w => !onCard().has(w.id) && !six.some(x => x.id === w.id));
+        }
+        if (six.length + free.length >= 6) {
+          free.sort(() => Math.random() - 0.5);
+          six = six.concat(free).slice(0, 6);
+          makeSurvivorBout(main, six);
+        }
+      }
+      if (ok(main) && main.formatKey !== 'survivor') {
         const onCard = new Set();
         bouts.forEach(b => (b.participants || []).forEach(p => p && onCard.add(p.id)));
         let free = activeW.filter(w => !onCard.has(w.id));
@@ -330,7 +407,7 @@
         if (ok(b) && ['triple', 'fatal'].includes(b.formatKey) && !b.isTitleMatch && Math.random() < 0.12) b.matchType = ELIM;
       });
     }
-    bouts.forEach(b => { if (b.matchType === ELIM && !['triple', 'fatal', 'tag'].includes(b.formatKey)) b.matchType = 'Normal Match'; });
+    bouts.forEach(b => { if (b.matchType === ELIM && !['triple', 'fatal', 'tag', 'survivor'].includes(b.formatKey)) b.matchType = 'Normal Match'; });
     return bouts;
   }
 
@@ -374,11 +451,12 @@
   }
 
   /* ---------- item 14: ELIMINATION MATCH ---------- */
-  const isElim = () => { const m = curMatch(); return !!m && baseType(m.matchType) === ELIM && ['triple', 'fatal', 'tag'].includes(m.formatKey); };
+  const isElim = () => { const m = curMatch(); return !!m && baseType(m.matchType) === ELIM && ['triple', 'fatal', 'tag', 'survivor'].includes(m.formatKey); };
   function elimList() { const m = curMatch(); if (!m) return []; m.__elim = m.__elim || []; return m.__elim; }
   function alive() { const out = elimList(); return (curMatch().participants || []).filter(p => p && !out.includes(p.id)); }
   function teamsOf() {
     const p = (curMatch().participants || []).filter(Boolean);
+    if (curMatch().formatKey === 'survivor') { const n = Math.floor(p.length / 2); return [p.slice(0, n), p.slice(n, n * 2)]; }
     return [p.slice(0, 2), p.slice(2, 4)];
   }
   function elimWinnerCheck() {
@@ -386,6 +464,18 @@
     const out = elimList();
     const E15 = window.EWF15;
     const names = out.map(id => ((m.participants || []).find(p => p && p.id === id) || {}).name).filter(Boolean);
+    if (m.formatKey === 'survivor') {   // BATCH 24
+      const [t1, t2] = teamsOf();
+      const t1Out = t1.every(p => out.includes(p.id)), t2Out = t2.every(p => out.includes(p.id));
+      if (!t1Out && !t2Out) return;
+      const winners = t1Out ? t2 : t1, losers = t1Out ? t1 : t2;
+      const teamName = (m.teamNames || [])[t1Out ? 1 : 0] || winners.map(p => p.name.toUpperCase()).join(' & ');
+      const survivors = winners.filter(p => !out.includes(p.id));
+      const title = survivors.length === 1 ? `${survivors[0].name.toUpperCase()} IS THE SOLE SURVIVOR!` : `${teamName} WINS! ${survivors.map(p => p.name.toUpperCase()).join(' & ')} SURVIVE!`;
+      finishElim(title, names, teamName, survivors[0].image,
+        () => window.declareMatchWinner({ isTagTeam: true, teamIndex: t1Out ? 2 : 1, winners: [...survivors, ...winners.filter(p => out.includes(p.id))], losers, teamName }));
+      return;
+    }
     if (m.formatKey === 'tag') {
       const [t1, t2] = teamsOf();
       const t1Out = t1.every(p => out.includes(p.id)), t2Out = t2.every(p => out.includes(p.id));
@@ -432,10 +522,40 @@
     E15.overlay('❌ WHO GOT ELIMINATED?', `${method.toUpperCase()}! Tap who's out.`, opts, o => eliminate(o.w.id),
       [{ label: '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => {} }]);
   }
+  // BATCH 24 (Nicko): the Survivor Series bar, like on TV. Team 1 on the left, team 2 on the right,
+  // tap a superstar when they're eliminated and they go dark (tap again to undo).
+  function drawSurvivorBar(list) {
+    const m = curMatch(); const out = elimList();
+    const [t1, t2] = teamsOf();
+    const names = m.teamNames || ['TEAM 1', 'TEAM 2'];
+    let bar = document.getElementById('ewf16ElimBar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ewf16ElimBar'; list.parentElement.insertBefore(bar, list); }
+    bar.className = 'ewf24-survbar';
+    const logo = 'survivor_logo.png';   // it's a Survivor Series match, whatever show it's on
+    const face = (w, side) => {
+      const isOut = out.includes(w.id);
+      return `<button type="button" class="sv ${side} ${isOut ? 'out' : ''}" data-id="${w.id}" title="${w.name}">
+        <img src="${w.image}" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${w.name.toUpperCase()}</span>${isOut ? '<i class="x">✖</i>' : ''}</button>`;
+    };
+    const left = t1.filter(w => !out.includes(w.id)).length, right = t2.filter(w => !out.includes(w.id)).length;
+    bar.innerHTML = `
+      <div class="tip">TAP A SUPERSTAR WHEN THEY'RE <b>ELIMINATED</b> (TAP AGAIN TO UNDO)</div>
+      <div class="rowsv">
+        <div class="team l"><div class="tn">${names[0]} <small>${left} LEFT</small></div><div class="faces">${t1.map(w => face(w, 'l')).join('')}</div><div class="stripe"></div></div>
+        <div class="mid"><img src="${logo}" alt="" onerror="this.style.display='none'"><div class="lbl">${t1.length}-ON-${t2.length}<br>ELIMINATION</div></div>
+        <div class="team r"><div class="tn">${names[1]} <small>${right} LEFT</small></div><div class="faces">${t2.map(w => face(w, 'r')).join('')}</div><div class="stripe"></div></div>
+      </div>`;
+    bar.querySelectorAll('.sv').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const id = btn.dataset.id; const l = elimList();
+      if (l.includes(id)) { l.splice(l.indexOf(id), 1); drawElim(); } else eliminate(id);
+    });
+  }
   function drawElim() {
     ensureStyles();
     const list = document.getElementById('qmWinnerSelectionList');
     if (!list || !isElim()) return;
+    if (curMatch().formatKey === 'survivor') return drawSurvivorBar(list);
     const m = curMatch(); const out = elimList();
     let bar = document.getElementById('ewf16ElimBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'ewf16ElimBar'; bar.className = 'ewf16-elimbar'; list.parentElement.insertBefore(bar, list); }
@@ -551,6 +671,25 @@
     const st = document.createElement('style');
     st.id = 'ewf16-styles-b';
     st.textContent = `
+      .ewf24-survbar { margin: 6px auto 12px; width: 100%; max-width: 1000px; box-sizing: border-box; }
+      .ewf24-survbar .tip { font-family: 'Russo One', sans-serif; color: #fff; font-size: .72rem; white-space: normal; text-align: center; margin-bottom: 6px; letter-spacing: .5px; text-shadow: 0 2px 4px #000; }
+      .ewf24-survbar .rowsv { display: flex; align-items: stretch; justify-content: center; background: rgba(6,8,16,.92); border: 2px solid #ff6600; box-shadow: 0 0 18px rgba(255,102,0,.35); }
+      .ewf24-survbar .team { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+      .ewf24-survbar .tn { font-family: 'Russo One', sans-serif; color: #fff; font-size: .95rem; padding: 4px 8px; text-align: center; letter-spacing: 1px; }
+      .ewf24-survbar .team.l .tn { background: linear-gradient(90deg, #0b3fd1, #062063); } .ewf24-survbar .team.r .tn { background: linear-gradient(90deg, #6a0000, #c8102e); }
+      .ewf24-survbar .tn small { font-size: .7rem; color: #ffd54a; margin-left: 6px; }
+      .ewf24-survbar .faces { display: flex; justify-content: center; }
+      .ewf24-survbar .stripe { height: 5px; } .ewf24-survbar .team.l .stripe { background: linear-gradient(90deg, #0b3fd1 0 30%, #fff 30% 36%, #c8102e 36%); } .ewf24-survbar .team.r .stripe { background: linear-gradient(90deg, #c8102e 0 30%, #fff 30% 36%, #ff6600 36%); }
+      .ewf24-survbar .sv { position: relative; flex: 1 1 0; min-width: 0; max-width: 150px; padding: 0; margin: 0; border: 0; border-right: 2px solid #000; background: #111; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; }
+      .ewf24-survbar .sv img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: top; display: block; transition: filter .3s; }
+      .ewf24-survbar .sv .nm { font-family: 'Russo One', sans-serif; font-size: .62rem; color: #fff; background: #000; padding: 3px 2px; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ewf24-survbar .sv.l img { box-shadow: inset 0 0 0 3px #0b3fd1; } .ewf24-survbar .sv.r img { box-shadow: inset 0 0 0 3px #c8102e; }
+      .ewf24-survbar .sv.out img { filter: grayscale(1) brightness(.35); }
+      .ewf24-survbar .sv.out .nm { color: #888; text-decoration: line-through; }
+      .ewf24-survbar .sv .x { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-style: normal; font-size: 3rem; color: #e50914; text-shadow: 0 0 10px #000; pointer-events: none; }
+      .ewf24-survbar .mid { width: clamp(64px, 11%, 120px); flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(180deg, #1b1b22, #050508); border-left: 2px solid #ff6600; border-right: 2px solid #ff6600; padding: 6px; }
+      .ewf24-survbar .mid img { max-width: 100%; max-height: 60px; object-fit: contain; }
+      .ewf24-survbar .mid .lbl { font-family: 'Russo One', sans-serif; font-size: .62rem; color: #ff6600; text-align: center; line-height: 1.1; letter-spacing: .5px; }
       .ewf16-elimbar { margin: 6px auto 12px; max-width: 900px; padding: 10px; border: 2px solid #e50914; border-radius: 8px; background: rgba(40,0,0,0.75); }
       .ewf16-elimbar .ttl { font-family: 'Russo One', sans-serif; color: #fff; font-size: 0.85rem; margin-bottom: 8px; text-align: center; }
       .ewf16-elimbar .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -665,7 +804,10 @@
         if (typeof loadAndPlayYouTube === 'function') loadAndPlayYouTube(STEPH_URL, true, false);
       } catch (e) {}
       show(`🎤 STEPHANIE McMAHON HAS HIJACKED THE MIC!`, 'linear-gradient(180deg,#6a1b9a,#1a0033)');
-      setTimeout(() => {
+      // BATCH 25: if RING THE BELL is tapped before her announcement lands, apply it first (it used to change a match already over)
+      let applied = false;
+      const apply = () => {
+        if (applied) return; applied = true;
         m.matchType = newType;
         try {
           const sess = window.activeShowSession;
@@ -678,9 +820,10 @@
         try { const a = new Audio('gavel.mp3'); a.volume = 0.9; a.play().catch(() => {}); } catch (e) {}
         histLog(`🎤 STEPHANIE HIJACKED THE MIC: ${names.toUpperCase()} is now ${/^[AEIOU]/i.test(up.type) ? 'an' : 'a'} ${up.type.toUpperCase()}!`, 'interference');
         try { if (typeof logShowFalloutEvent === 'function') logShowFalloutEvent('cutscene', `🎤 STEPHANIE made ${names.toUpperCase()} ${/^[AEIOU]/i.test(up.type) ? 'an' : 'a'} ${up.type.toUpperCase()}!`); } catch (e) {}
-      }, 4500);
+      };
+      const applyT = setTimeout(apply, 4500);
       const back = () => {
-        clearTimeout(backT);
+        clearTimeout(backT); clearTimeout(applyT); apply();
         if (banner) banner.style.display = 'none';
         try { isRunInActive = false; } catch (e) {}
         goLive();
@@ -1100,15 +1243,32 @@
     const w = byIdW(id); const P = window.EWFP;
     if (!w || !P || !P._scene) return;
     const [belt, img] = BELTS[code];
+    try { window.ewfChampSeenSync && window.ewfChampSeenSync(); } catch (e) {}   // BATCH 24: the new-champion screen won't repeat this one
     P._scene({
       bg: 'show_bg.png', title: '👑 YOUR FIRST EVER EWF CHAMPION!', titleBg: 'linear-gradient(180deg,#ffd700,#7a5a00)',
       center: w,
       // the belt held up proudly in front of the new champ (Batch 17: the pedestal background looked odd)
-      objects: [{ src: img, style: 'left: 50%; bottom: 6%; height: 30%; transform: translateX(-50%); z-index: 6; filter: drop-shadow(0 0 26px rgba(255,215,0,.85));', cls: 'still' }],
+      objects: [{ src: img, style: 'left: 50%; bottom: 14%; height: 18%; transform: translateX(-50%); z-index: 6; filter: drop-shadow(0 0 26px rgba(255,215,0,.85));', cls: 'still' }],
       text: `<b>Bret:</b> "History, GM! <b>${w.name}</b> is the first ever <b>${belt.replace(/ship$/, '').toUpperCase()}</b>! Remember this day... and get that belt on the figure!" <b style="color:#00e676;">+200 XP</b>`,
       buttons: [{ label: 'WHAT A MOMENT! ➔', cls: 'gold', fn: () => { try { P._closeScene(); } catch (e) {} } }]
     });
     try { P._sfx('victory.mp3', 0.8); P._flash(); } catch (e) {}
+    // BATCH 24 (Nicko): the belt goes round the waist, about two thirds of the way down the superstar's picture
+    try {
+      const sc = document.querySelector('.ewfp-scene'), stg = sc && sc.querySelector('.ewfp-stage');
+      const pz = stg && stg.querySelector('.ewfp-pose.center'), bt = stg && stg.querySelector('.ewfp-obj');
+      const place = () => {
+        if (!pz || !bt || !pz.naturalHeight) return;
+        const sr = stg.getBoundingClientRect(), r = pz.getBoundingClientRect();
+        const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
+        const h = Math.min(r.height, r.width * pz.naturalHeight / pz.naturalWidth), pw = h * pz.naturalWidth / pz.naturalHeight;
+        const waist = (r.bottom - sr.top) - h * (1 - fit.y);
+        bt.style.bottom = Math.max(0, sr.height - waist - bt.getBoundingClientRect().height / 2) + 'px';
+        bt.style.marginLeft = ((fit.x || 0) * pw) + 'px';
+      };
+      if (pz) { if (pz.complete) setTimeout(place, 50); else pz.addEventListener('load', () => setTimeout(place, 50)); }
+      setTimeout(place, 900);
+    } catch (e) {}
     // gold spotlight and confetti
     try {
       const stage = document.querySelector('.ewfp-scene .ewfp-stage');
@@ -1231,10 +1391,11 @@
       <img class="tr" src="trophy_${t.n}.png" onerror="this.src='logo_notext.png'">
       <h2>${t.title}</h2>
       ${whoName ? `<div class="who"><img src="${whoImg}" onerror="this.style.display='none'"><span>${whoName}</span></div>` : ''}
-      <button type="button">${t.gm ? '🏛️ TO THE HALL OF FAME ➔' : 'AWESOME! ➔'}</button></div>`;
+      <button type="button">${t.gm ? '🏛️ TO THE HALL OF FAME ➔' : (w && window.ewfTrophyCeremony ? '🏆 TO THE TROPHY CEREMONY ➔' : 'AWESOME! ➔')}</button></div>`;
     ov.querySelector('button').onclick = () => {
       ov.remove();
       if (t.gm && typeof window.launchHofCeremony === 'function') { try { window.launchHofCeremony('gm-ellis', t.title); } catch (e) {} }
+      else if (w && typeof window.ewfTrophyCeremony === 'function') { try { window.ewfTrophyCeremony(w.id, t.n); } catch (e) {} }   // BATCH 25
       else { try { if (typeof resumeBGM === 'function') resumeBGM(); } catch (e) {} }
     };
     document.body.appendChild(ov);

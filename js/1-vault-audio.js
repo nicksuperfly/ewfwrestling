@@ -133,7 +133,7 @@ const defaultWrestlers = [
     image: "triplehicon.png", 
     poseImage: "tripleh_pose.png", 
     youtubeUrl: "https://www.youtube.com/watch?v=dFzSXbjV054, https://youtu.be/onNEHdWX3qY?si=CYf6hE8yIJd4idA-",
-    champUrl: "https://www.youtube.com/watch?v=c0XGCucfExo", // BATCH 24: his entrance while he holds a singles belt
+    champUrl: "https://www.youtube.com/watch?v=c0XGCucfExo", // BATCH 24/25: his entrance while he holds 2 or more belts
     runInUrl: "https://www.youtube.com/watch?v=sH8sdNmocxw", // BATCH 24: when he interferes in a match 
     promoUrl: "https://www.youtube.com/watch?v=QtpcMHdOwUE,https://www.youtube.com/watch?v=NzMxsqu78YI,https://www.youtube.com/watch?v=Y0aFlijwmB0&t=189,https://www.youtube.com/watch?v=X2grkF7b9l8,https://www.youtube.com/watch?v=b6PcALI682c,https://www.youtube.com/watch?v=Jo4Ku-6TVec,https://www.youtube.com/watch?v=By5R4qdcQZA,https://www.youtube.com/watch?v=PR4CMmENSPw,https://www.youtube.com/watch?v=1_D7Y6SJKek,https://www.youtube.com/watch?v=DABm-CsF6Fc,https://www.youtube.com/watch?v=uRGQugQpjz8,https://www.youtube.com/watch?v=3bwh529rFgk", 
     isDefault: true,
@@ -258,7 +258,12 @@ window.ewfEntranceUrl = function (w) {
   const def = (window.defaultWrestlers || []).find(d => d.id === w.id) || {};
   const champUrl = w.champUrl || def.champUrl;
   if (champUrl) {
-    try { const h = getTitleHolders() || {}; if (['whc', 'ic', 'us', 'hardcore'].some(k => h[k] === w.id)) return champUrl; } catch (e) {}
+    // BATCH 25 (Nicko): only when they hold MORE THAN ONE belt (Triple H usually has one). The tag titles count as one belt.
+    try {
+      const h = getTitleHolders() || {};
+      const belts = ['whc', 'ic', 'us', 'hardcore'].filter(k => h[k] === w.id).length + ((h.tag1 === w.id || h.tag2 === w.id) ? 1 : 0);
+      if (belts >= 2) return champUrl;
+    } catch (e) {}
   }
   return w.youtubeUrl;
 };
@@ -454,9 +459,9 @@ function getShowLogo(key) {
   return key + '_logo.png';
 }
 
-const formatKeys = ["1v1", "triple", "fatal", "tag", "handicap", "rumble", "mitb", "kotr"];
-const formatLabels = ["1 VS 1 MATCH", "TRIPLE THREAT (3-WAY)", "FATAL 4-WAY", "TAG TEAM MATCH", "HANDICAP MATCH (1 VS 2)", "ROYAL RUMBLE", "MONEY IN THE BANK", "KING OF THE RING"];
-const formatLogos = ["1v1.png", "triple_threat.png", "fatal_4way.png", "tag_team.png", "handicap.png", "rumble_logo.png", "mitb_logo.png", "kotr_logo.png"];
+const formatKeys = ["1v1", "triple", "fatal", "tag", "handicap", "rumble", "mitb", "kotr", "survivor"]; // BATCH 24: Survivor Series elimination
+const formatLabels = ["1 VS 1 MATCH", "TRIPLE THREAT (3-WAY)", "FATAL 4-WAY", "TAG TEAM MATCH", "HANDICAP MATCH (1 VS 2)", "ROYAL RUMBLE", "MONEY IN THE BANK", "KING OF THE RING", "SURVIVOR SERIES ELIMINATION"];
+const formatLogos = ["1v1.png", "triple_threat.png", "fatal_4way.png", "tag_team.png", "handicap.png", "rumble_logo.png", "mitb_logo.png", "kotr_logo.png", "survivor_logo.png"];
 const mysteryFormatLogos = ["1v1.png", "triple_threat.png", "fatal_4way.png", "handicap.png"];
 var currentFormatIdx = 0;
 

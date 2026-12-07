@@ -221,17 +221,20 @@ window.generateShowCard = function(showKey) {
   const getStip = (isTvFlag, isMainEventFlag) => {
     let roll = Math.random();
     if (isTvFlag) {
-      if (roll < 0.80) return 'Normal Match';
-      if (roll < 0.85) return 'Submission Match';
-      if (roll < 0.90) return 'Special Guest Referee';
-      if (roll < 0.95) return 'Ladder Match';
+      // BATCH 24 (Nicko): Special Guest Referee comes up much more often (was 1 in 20 on TV and never on other shows)
+      if (roll < 0.70) return 'Normal Match';
+      if (roll < 0.76) return 'Submission Match';
+      if (roll < 0.88) return 'Special Guest Referee';
+      if (roll < 0.94) return 'Ladder Match';
       return 'Tables Match';
     } else if (isBig) {
+      if (roll < 0.10) return 'Special Guest Referee';
       if (roll < 0.30) return Math.random() < 0.5 ? 'TLC Match' : 'Ladder Match';
       if (roll < 0.60) return Math.random() < 0.5 ? 'Ambulance Match' : 'Last Man Standing';
       if (roll < 0.85) return Math.random() < 0.5 ? 'Hardcore Match' : 'Falls Count Anywhere';
       return '2 out of 3 Falls';
     } else {
+      if (roll < 0.12) return 'Special Guest Referee';
       if (roll < 0.30) return 'Normal Match';
       if (roll < 0.55) return 'Hardcore Match';
       if (roll < 0.75) return 'Falls Count Anywhere';
@@ -435,6 +438,9 @@ window.generateShowCard = function(showKey) {
         pool = activeW.filter(w => !draftedIds.includes(w.id));
       }
       
+      // BATCH 24 (Nicko): the World Champion isn't in Money in the Bank (the briefcase is a shot at HIS title)
+      const poolNoWhc24 = pool.filter(w => w.id !== titles.whc);
+      if (poolNoWhc24.length >= 3) pool = poolNoWhc24;
       let mitbSize = Math.min(6, pool.length);
       if (mitbSize < 3) {
         if (!window.activeShowSession) setElDisplay('gmHeaderHomeBtn', 'flex');
@@ -444,7 +450,8 @@ window.generateShowCard = function(showKey) {
       const shuffled = [...pool].sort(() => Math.random() - 0.5);
       const champIds = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
       const contenders = shuffled.filter(w => !champIds.includes(w.id));
-      const finalPool = contenders.length >= mitbSize ? contenders : shuffled;
+      // BATCH 24: not enough challengers? Fill up with the other champions (World Champion last of all)
+      const finalPool = contenders.length >= mitbSize ? contenders : [...contenders, ...shuffled.filter(w => champIds.includes(w.id) && w.id !== titles.whc), ...shuffled.filter(w => w.id === titles.whc)];
       const mitbParticipants = finalPool.slice(0, mitbSize);
       mitbParticipants.forEach(p => draftedIds.push(p.id));
 
@@ -573,7 +580,10 @@ window.generateShowCard = function(showKey) {
             
             if (!team2) {
               const oppPool = pool.filter(w => w.id !== team1[0].id && w.id !== team1[1].id).sort(() => Math.random() - 0.5);
-              if (oppPool.length >= 2) team2 = [oppPool[0], oppPool[1]];
+              // BATCH 25: challengers who are feuding with each other don't team up
+              for (let i = 0; i < oppPool.length && !team2; i++) for (let j = i + 1; j < oppPool.length && !team2; j++) {
+                if (typeof ewfPairAtWar !== 'function' || !ewfPairAtWar(oppPool[i].id, oppPool[j].id)) team2 = [oppPool[i], oppPool[j]];
+              }
             }
             
             if (team1 && team2) {
@@ -662,11 +672,16 @@ window.generateShowCard = function(showKey) {
         if (p3) { bout.participants.push(p3); draftedIds.push(p3.id); }
         if (p4) { bout.participants.push(p4); draftedIds.push(p4.id); }
         
-        if (bout.matchType === 'Special Guest Referee' && bout.formatKey === '1v1') {
-          const refs = allW.filter(w => !draftedIds.includes(w.id));
+        // BATCH 24: any format can have a guest referee (was 1v1 only), and they must be fit and not wrestling.
+        // No spare superstar to referee? Then it's a normal match instead of a referee match with no referee.
+        if (bout.matchType === 'Special Guest Referee') {
+          const refs = activeW.filter(w => !draftedIds.includes(w.id));
           if (refs.length > 0) {
             bout.referee = refs[Math.floor(Math.random() * refs.length)];
             draftedIds.push(bout.referee.id);
+          } else {
+            bout.matchType = 'Normal Match';
+            bout.referee = null;
           }
         }
 
@@ -687,6 +702,24 @@ window.generateShowCard = function(showKey) {
   if (typeof window.ewfPostProcessShowCard === 'function') {
     try { bouts = window.ewfPostProcessShowCard(showKey, bouts, activeW) || bouts; } catch (e) { console.warn(e); }
   }
+  // BATCH 24: last check on guest referees. Changes made after the card was drawn (team-ups, recasts) could leave a
+  // Special Guest Referee match with nobody to referee, or the referee also wrestling. Give it a fit, free superstar,
+  // or make it a normal match.
+  try {
+    const busy = new Set();
+    bouts.forEach(b => (b && b.participants || []).forEach(w => w && busy.add(w.id)));
+    bouts.forEach(b => { if (b && b.referee && b.referee.id) busy.add(b.referee.id); });
+    bouts.forEach(b => {
+      if (!b || !/Special Guest Referee/.test(b.matchType || '')) return;
+      const ref = b.referee;
+      const inMatch = ref && (b.participants || []).some(w => w && w.id === ref.id);
+      if (ref && !inMatch) return;
+      const free = activeW.filter(w => !busy.has(w.id));
+      if (free.length) { b.referee = free[Math.floor(Math.random() * free.length)]; busy.add(b.referee.id); }
+      else { b.matchType = 'Normal Match'; b.referee = null; }
+    });
+  } catch (e) {}
+  try { bouts.forEach(b => { if (b && Array.isArray(b.participants) && !b.isSanctionedContract && !(b.isTitleMatch && b.formatKey === 'tag')) window.ewfFixWarTeams(b.participants, b.formatKey); }); } catch (e) {}
 
   const showTitle = (typeof getShowName === 'function') ? getShowName(showKey) : showKey.toUpperCase();
 
@@ -833,6 +866,14 @@ window.renderBookShowCardModal = function() {
           <div class="bsb-fighter-thumb-wrap">${pStat}<img src="${bout.participants[i].image}" class="bsb-fighter-thumb" style="${isCompleted && bout.winnerId !== bout.participants[i].id ? 'filter:grayscale(1) brightness(0.4);' : ''}"></div>
         `;
       }
+    } else if (bout.formatKey === 'survivor' && hasW4) {
+      // BATCH 24: Survivor Series, 2 to 5 a side
+      const n24 = Math.floor(bout.participants.length / 2);
+      const lost24 = i => isCompleted && !(bout.winnerObjs || [bout.winnerObj]).some(w => w && bout.participants[i] && w.id === bout.participants[i].id);
+      const th24 = (i, ml) => `<div class="bsb-fighter-thumb-wrap" style="${ml ? 'margin-left:-22px;' : ''} z-index:${10 - (i % n24)};"><img src="${bout.participants[i].image}" class="bsb-fighter-thumb" style="${lost24(i) ? 'filter:grayscale(1) brightness(0.4);' : ''}"></div>`;
+      const tn24 = bout.teamNames || ['TEAM 1', 'TEAM 2'];
+      const side24 = (from, col, name) => `<div style="display:flex; flex-direction:column; align-items:center;"><div style="display:flex;">${Array.from({ length: n24 }, (_, k) => th24(from + k, k > 0)).join('')}</div><div style="font-family:'Russo One'; font-size:0.62rem; color:${col}; margin-top:2px;">${name}</div></div>`;
+      avatarsHtml = `${side24(0, '#66b2ff', tn24[0])}<div class="bsb-vs-badge" style="margin: 0 6px; font-size:0.8rem;">${n24} VS ${n24}</div>${side24(n24, '#ff6666', tn24[1])}`;
     } else if (bout.formatKey === 'tag' && hasW4) {
       avatarsHtml = `
         <div class="bsb-fighter" style="margin-right:-8px;">
@@ -915,6 +956,13 @@ window.renderBookShowCardModal = function() {
 window.shuffleBout = function(idx) {
   if (!window.activeShowSession) return;
   const bout = window.activeShowSession.bouts[idx];
+  // BATCH 24: rerolling the Survivor Series 3-on-3 picks new teams from everyone who's free
+  if (bout && bout.formatKey === 'survivor' && typeof window.ewfMakeSurvivorBout === 'function') {
+    const allW24 = (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : []).filter(w => !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id)));
+    const taken24 = window.activeShowSession.bouts.filter((b, i) => i !== idx).flatMap(b => (b.participants || []).map(p => p && p.id));
+    const pool24 = allW24.filter(w => !taken24.includes(w.id)).sort(() => Math.random() - 0.5);
+    if (pool24.length >= 6) { window.ewfMakeSurvivorBout(bout, pool24.slice(0, 6)); renderBookShowCardModal(); return; }
+  }
   
   const gmLevel = (typeof getGMLevel === 'function') ? getGMLevel() : 1;
   const allW = (typeof getUnlockedWrestlers === 'function') ? getUnlockedWrestlers() : (typeof defaultWrestlers !== 'undefined' ? defaultWrestlers : []);
@@ -938,7 +986,7 @@ window.shuffleBout = function(idx) {
   let newStip = 'Normal Match';
   
   if (isTv) {
-    if (stipRoll > 0.90) newStip = 'Special Guest Referee';
+    if (stipRoll > 0.88) newStip = 'Special Guest Referee';
     else if (stipRoll > 0.85 && !isMatchTypeLocked('Tables Match').locked) newStip = 'Tables Match';
     else if (stipRoll > 0.80) newStip = 'Submission Match';
   } else if (isBig) {
@@ -1088,9 +1136,12 @@ window.shuffleBout = function(idx) {
   } else {
     bout.participants = shuffled.slice(0, pCount);
   }
+  try { window.ewfFixWarTeams(bout.participants, bout.formatKey); } catch (e) {} // BATCH 25
   
   if (bout.matchType === 'Special Guest Referee' && pool.length >= pCount + 1) {
     bout.referee = shuffled[pCount];
+  } else if (bout.matchType === 'Special Guest Referee') {
+    bout.matchType = 'Normal Match'; bout.referee = null; // BATCH 24: nobody spare to referee
   }
 
   if (bout.formatKey === '1v1' && !bout.isSanctionedContract) {
@@ -1135,6 +1186,15 @@ function simSides(bout) {
       { members: [p[1], p[2]], label: `${p[1].name} & ${p[2].name}`, result: { isTagTeam: true, isHandicap: true, teamIndex: 2, winners: [p[1], p[2]], losers: [p[0]], teamName: `${p[1].name} & ${p[2].name}` } }
     ];
   }
+  if (bout.formatKey === 'survivor' && p.length >= 4) {   // BATCH 24
+    const n = Math.floor(p.length / 2);
+    const tn = bout.teamNames || [`TEAM ${p[0].name.toUpperCase()}`, `TEAM ${p[n].name.toUpperCase()}`];
+    const a = p.slice(0, n), b = p.slice(n, n * 2);
+    return [
+      { members: a, label: tn[0], result: { isTagTeam: true, teamIndex: 1, winners: a, losers: b, teamName: tn[0] } },
+      { members: b, label: tn[1], result: { isTagTeam: true, teamIndex: 2, winners: b, losers: a, teamName: tn[1] } }
+    ];
+  }
   if (bout.formatKey === 'tag' && p.length === 4) {
     return [
       { members: [p[0], p[1]], label: `${p[0].name} & ${p[1].name}`, result: { isTagTeam: true, teamIndex: 1, winners: [p[0], p[1]], losers: [p[2], p[3]], teamName: `${p[0].name} & ${p[1].name}` } },
@@ -1156,6 +1216,7 @@ function ensureSimModal() {
 }
 
 window.openSimMatchChoice = function(idx) {
+  { const sess = window.activeShowSession, bt = sess && sess.bouts[idx]; if (!bt || bt.status === 'completed' || idx !== sess.currentBoutIdx) return; } // BATCH 25: no re-running a finished bout
   const session = window.activeShowSession; if (!session) return;
   const bout = session.bouts[idx]; if (!bout) return;
   const sides = simSides(bout);
@@ -1255,6 +1316,8 @@ function commitSimResult(idx, resultData, rating, upset) {
 window.launchActiveShowBout = function(idx) {
   if (!window.activeShowSession) return;
   const bout = window.activeShowSession.bouts[idx];
+  // BATCH 25: a finished bout (or one that isn't up next) can never be started again, e.g. a double tap or an old card behind the recap
+  if (!bout || bout.status === 'completed' || idx !== window.activeShowSession.currentBoutIdx) return;
 
   if (bout.order === 'MAIN EVENT' && bout.participants.length === 0 && window.activeShowSession.showKey === 'kotr') {
     const sf1 = window.activeShowSession.bouts.find(b => b.order === 'SEMI-FINAL' && b.status === 'completed');
@@ -1280,7 +1343,8 @@ window.launchActiveShowBout = function(idx) {
     titleCode: bout.titleCode,
     titleName: bout.titleName,
     titleImg: bout.titleImg,
-    isCareerMatch: bout.isCareerMatch || false
+    isCareerMatch: bout.isCareerMatch || false,
+    teamNames: bout.teamNames || null   // BATCH 24: Survivor Series team names
   };
 
   pickedParticipants = [...bout.participants];
@@ -1548,9 +1612,9 @@ window.navGoToStep = navGoToStep;
    -------------------------------------------------------------------------- */
 /* BATCH 13: ONE PLACE FOR EVERY UNLOCK
    BATCH 14: Levels: 4 Tables Match, 5 Undertaker, 6 TLC, 7 King of the Ring, 8 Royal Rumble, 9 Kane, 10 Bad Blood,
-   11 Steel Cage Match, 12 Judgment Day, 13 Stephanie McMahon, 14 No Mercy, 15 Seth Rollins, 16 Create Your Own Show.
+   11 Steel Cage Match, 12 Judgment Day, 13 Stephanie McMahon, 14 Survivor Series match type, 15 Seth Rollins, 16 Create Your Own Show, 17 No Mercy (Batch 24).
    Money in the Bank and the Slambulance unlock with code cards. */
-window.EWF_UNLOCK_LEVELS = { tables: 4, undertaker: 5, tlc: 6, kotr: 7, rumble: 8, kane: 9, badblood: 10, cage: 11, judgmentday: 12, stephanie: 13, nomercy: 14, sethrollins: 15, custom: 16, shawnmichaels: 20 };
+window.EWF_UNLOCK_LEVELS = { tables: 4, undertaker: 5, tlc: 6, kotr: 7, rumble: 8, kane: 9, badblood: 10, cage: 11, judgmentday: 12, stephanie: 13, survivor: 14, sethrollins: 15, custom: 16, nomercy: 17, shawnmichaels: 20 }; // BATCH 24: Survivor Series match type 14, No Mercy 17;
 window.ewfHasGift = function(id) { try { return (typeof getUnlockedVaultIds === 'function' ? getUnlockedVaultIds() : []).includes(id); } catch (e) { return false; } };
 const EWF_GIFT_LOCKS = { mitb: { gift: 'gift-mitb', name: 'Money in the Bank' }, 'Ambulance Match': { gift: 'gift-slambulance', name: 'Slambulance Match' }, 'Hardcore Match': { gift: 'gift-hardcore', name: 'Hardcore Match' } };
 function ewfLevelLock(key, name) {
@@ -1563,6 +1627,32 @@ function ewfGiftLock(key) {
   return (g && !window.ewfHasGift(g.gift)) ? { locked: true, code: true, req: null, name: g.name } : { locked: false };
 }
 
+// BATCH 25: superstars who are feuding (or have bad blood) are never put on the same side. Works on tag (2v2),
+// handicap (1 vs 2) and Survivor Series (N v N) line-ups by swapping someone across to the other side.
+window.ewfFixWarTeams = function (parts, formatKey) {
+  try {
+    if (!Array.isArray(parts) || typeof ewfPairAtWar !== 'function') return parts;
+    let sides;
+    if (formatKey === 'tag' && parts.length === 4) sides = [[0, 1], [2, 3]];
+    else if (formatKey === 'handicap' && parts.length === 3) sides = [[0], [1, 2]];
+    else if (formatKey === 'survivor' && parts.length >= 4 && parts.length % 2 === 0) { const h = parts.length / 2; sides = [[...Array(h).keys()], [...Array(h).keys()].map(i => i + h)]; }
+    else return parts;
+    const war = (arr) => arr.some((i, x) => arr.slice(x + 1).some(j => parts[i] && parts[j] && ewfPairAtWar(parts[i].id, parts[j].id)));
+    const bad = () => sides.some(war);
+    for (let tries = 0; tries < 40 && bad(); tries++) {
+      const si = sides.findIndex(war); const other = sides[1 - si];
+      const a = sides[si][Math.floor(Math.random() * sides[si].length)], b = other[Math.floor(Math.random() * other.length)];
+      if (formatKey === 'handicap' && (a === 0 || b === 0)) { const t = parts[0]; parts[0] = parts[1]; parts[1] = t; continue; }
+      const t = parts[a]; parts[a] = parts[b]; parts[b] = t;
+    }
+  } catch (e) {}
+  return parts;
+};
+
+// BATCH 24: a King of the Ring TOURNAMENT bout (from the bracket), not just a match branded with the KOTR show
+window.ewfIsKotrTourneyBout = function () {
+  return !!(activeBookedMatch && (activeBookedMatch.formatKey === 'kotr' || activeBookedMatch.matchType === 'King of the Ring'));
+};
 function isShowLocked(showKey) {
   if (showKey === 'mitb') return ewfGiftLock('mitb');
   if (showKey === 'kotr') return ewfLevelLock('kotr', "King of the Ring");
@@ -1578,6 +1668,7 @@ function isFormatLocked(formatKey) {
   if (formatKey === 'mitb') return ewfGiftLock('mitb');
   if (formatKey === 'kotr') return ewfLevelLock('kotr', "King of the Ring");
   if (formatKey === 'rumble') return ewfLevelLock('rumble', "Royal Rumble");
+  if (formatKey === 'survivor') return ewfLevelLock('survivor', "Survivor Series"); // BATCH 24: Level 14 (the Book a Show event stays open)
   return { locked: false };
 }
 
@@ -1635,8 +1726,16 @@ window.autoFillSuperstars = function() {
   const count = activeBookedMatch.formatCount || 2;
   if (unlocked.length < count) { alert(`You need ${count} fit superstars for this match!`); return; }
 
-  const shuffled = [...unlocked].sort(() => Math.random() - 0.5);
+  let shuffled = [...unlocked].sort(() => Math.random() - 0.5);
+  // BATCH 24 (Nicko): for Money in the Bank, challengers first, other champions next, the World Champion last
+  if (activeBookedMatch.formatKey === 'mitb') {
+    const t24 = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
+    const champs24 = [t24.whc, t24.ic, t24.hardcore, t24.us, t24.tag1, t24.tag2].filter(Boolean);
+    shuffled = [...shuffled.filter(w => !champs24.includes(w.id)), ...shuffled.filter(w => champs24.includes(w.id) && w.id !== t24.whc), ...shuffled.filter(w => w.id === t24.whc)];
+  }
   pickedParticipants = shuffled.slice(0, count);
+  // BATCH 24: Survivor Series auto-fill: good guys vs bad guys, tag partners together
+  if (activeBookedMatch.formatKey === 'survivor' && typeof window.ewfSurvivorTeams === 'function') pickedParticipants = window.ewfSurvivorTeams(pickedParticipants).participants;
 
   if (activeBookedMatch.matchType === 'Special Guest Referee') {
     const remaining = shuffled.slice(count);
@@ -1743,7 +1842,10 @@ window.confirmFormatCarouselChoice = function() {
   if (selectedFormat === 'rumble') {
     navGoToStep(2);
   } else if (selectedFormat === 'mitb') {
+    if (typeof window.ewfRestoreMitbCountStep === 'function') window.ewfRestoreMitbCountStep();
     navGoToStep(3);
+  } else if (selectedFormat === 'survivor') {
+    window.ewfShowSurvivorSizes();   // BATCH 24
   } else if (selectedFormat === 'kotr') {
     closeVideoModal();
     if (typeof openKotrHub === 'function') openKotrHub();
@@ -2176,6 +2278,42 @@ window.finishContractSigning = function() {
 /* --------------------------------------------------------------------------
    6. HANDPICK COMPETITORS & SPECIAL REFEREE SELECTION
    -------------------------------------------------------------------------- */
+// BATCH 24 (Nicko): SURVIVOR SERIES as a match type. Pick the team size (2 to 5 a side), then the superstars.
+// It borrows the MITB "how many?" step and puts it back afterwards.
+let mitbCountHtml24 = null;
+window.ewfRestoreMitbCountStep = function() {
+  const st = document.getElementById('qmStepMitbCount');
+  if (st && mitbCountHtml24 !== null) { st.innerHTML = mitbCountHtml24; mitbCountHtml24 = null; }
+};
+window.ewfShowSurvivorSizes = function() {
+  const st = document.getElementById('qmStepMitbCount');
+  if (!st) return;
+  if (mitbCountHtml24 === null) mitbCountHtml24 = st.innerHTML;
+  const fit = (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : []).filter(w => !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id))).length;
+  const sizes = [2, 3, 4, 5];
+  st.innerHTML = `
+    <img src="survivor_logo.png" alt="Survivor Series" style="max-height:90px; max-width:70%; object-fit:contain; margin-bottom:8px;" onerror="this.style.display='none'">
+    <div style="font-family:'Russo One'; font-size:1.1rem; color:#ffffff; margin-bottom:4px;">SURVIVOR SERIES ELIMINATION</div>
+    <div style="font-size:0.85rem; color:#ccc; margin-bottom:12px;">How big are the teams?</div>
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px;">
+      ${sizes.map(n => fit >= n * 2
+        ? `<button class="action-btn btn-blue" style="min-width:96px;" onclick="event.stopPropagation(); selectSurvivorTeamSize(${n});">${n} VS ${n}</button>`
+        : `<button class="action-btn" style="min-width:96px; opacity:.45; cursor:not-allowed;" onclick="event.stopPropagation(); alert('You need ${n * 2} fit superstars for ${n} vs ${n}!');">🔒 ${n} VS ${n}</button>`).join('')}
+    </div>
+    <button class="action-btn btn-gold" style="margin-top: 10px; width: 100%; max-width: 420px;" onclick="event.stopPropagation(); (function(){ const ok=[2,3,4,5].filter(n => ${fit} >= n * 2); if (ok.length) selectSurvivorTeamSize(ok[Math.floor(Math.random() * ok.length)]); })();">🎲 RANDOM SIZE</button>
+    <button class="action-btn btn-red" style="margin-top: 10px;" onclick="navGoToStep(1)">⬅️ Back</button>`;
+  if (fit < 4) { alert('You need at least 4 fit superstars for a Survivor Series match!'); return; }
+  navGoToStep(3);
+};
+window.selectSurvivorTeamSize = function(n) {
+  activeBookedMatch.formatCount = n * 2;
+  activeBookedMatch.formatKey = 'survivor';
+  activeBookedMatch.matchType = 'Elimination Match';
+  activeBookedMatch.teamNames = null;
+  initHandpickSlots(n * 2);
+  navGoToStep(5);
+};
+
 window.selectMitbEntrantCount = function(count) {
   mitbEntrantCount = count;
   activeBookedMatch.formatCount = count;
@@ -2243,7 +2381,10 @@ function renderHandpickSlotsUI() {
   pickedParticipants.forEach((w, idx) => {
     const slot = document.createElement('div');
     let labelText = `SLOT ${idx+1}`;
-    if (activeBookedMatch.formatKey === 'tag') {
+    if (activeBookedMatch.formatKey === 'survivor') {   // BATCH 24
+      const n24 = Math.floor(pickedParticipants.length / 2);
+      labelText = idx < n24 ? `TEAM 1 - #${idx + 1}` : `TEAM 2 - #${idx - n24 + 1}`;
+    } else if (activeBookedMatch.formatKey === 'tag') {
       labelText = idx < 2 ? `TEAM 1 - #${idx+1}` : `TEAM 2 - #${idx-1}`;
     } else if (activeBookedMatch.formatKey === 'handicap') {
       labelText = idx === 0 ? 'ON THEIR OWN' : `THE PAIR - #${idx}`;
@@ -2348,6 +2489,13 @@ window.confirmHandpickLineup = function() {
   if (pickedParticipants.some(w => w === null)) { alert("Pick a superstar for every spot!"); return; }
   if (activeBookedMatch.matchType === 'Special Guest Referee' && !pickedReferee) { alert("Pick a Special Guest Referee for this match!"); return; }
 
+  // BATCH 24: Survivor Series: captains to the front of each team, and team names
+  if (activeBookedMatch.formatKey === 'survivor' && typeof window.ewfSurvivorNames === 'function') {
+    const t24 = window.ewfSurvivorNames([...pickedParticipants]);
+    pickedParticipants = t24.participants;
+    activeBookedMatch.teamNames = t24.teamNames;
+    activeBookedMatch.feudStake = `🍂 SURVIVOR SERIES: ${pickedParticipants.length / 2}-ON-${pickedParticipants.length / 2} ELIMINATION`;
+  }
   activeBookedMatch.participants = [...pickedParticipants];
   activeBookedMatch.referee = pickedReferee;
   activeBookedMatch.refereeId = pickedReferee ? pickedReferee.id : null;
@@ -2559,6 +2707,7 @@ function spinMysteryRouletteStaged() {
     if (typeof triggerCameraFlash === 'function') triggerCameraFlash();
     const shuffled = [...allWrestlers].sort(() => Math.random() - 0.5);
     activeBookedMatch.participants = shuffled.slice(0, activeBookedMatch.formatCount);
+    try { window.ewfFixWarTeams(activeBookedMatch.participants, activeBookedMatch.formatKey); } catch (e) {} // BATCH 25
     quickMatchQueue = [...activeBookedMatch.participants];
 
     if (activeBookedMatch.matchType === 'Special Guest Referee') {
@@ -2571,8 +2720,10 @@ function spinMysteryRouletteStaged() {
         pickedReferee = chosenRef;
         if (typeText) {
           typeText.innerHTML = `
-            <img src="special_referee.png" style="max-height: 38px; max-width: 90%; object-fit: contain; margin-bottom:4px;">
-            <div style="font-size:0.65rem; color:#000; background:#ffd700; padding:2px 8px; border-radius:12px; font-weight:bold;">ZEBRA: ${chosenRef.name.toUpperCase()}</div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+              <img src="special_referee.png" style="max-height: 38px; max-width: 90%; object-fit: contain;">
+              <div style="font-size:0.65rem; color:#000; background:#ffd700; padding:2px 8px; border-radius:12px; font-weight:bold; white-space:nowrap;">REFEREE: ${chosenRef.name.toUpperCase()}</div>
+            </div>
           `;
         }
       }
@@ -2603,7 +2754,8 @@ function spinMysteryRouletteStaged() {
         const refCard = document.createElement('div');
         refCard.className = 'vs-wrestler';
         refCard.style.animationDelay = `${activeBookedMatch.participants.length * 0.8}s`;
-        refCard.innerHTML = `<div style="font-size:1.6rem;">👔</div><div style="color:#00ff66; font-size:0.72rem;">REF: ${pickedReferee.name}</div>`;
+        // BATCH 24: the referee gets their picture in a black-and-white striped frame, like the wrestlers
+        refCard.innerHTML = `<img src="${pickedReferee.image}" alt="${pickedReferee.name}" style="border:4px solid transparent; border-image:repeating-linear-gradient(45deg,#fff 0 6px,#111 6px 12px) 4;" onerror="handleImgError(this, '${pickedReferee.id}')"><div style="color:#ffd700;">${pickedReferee.name}</div><div style="color:#fff; font-size:0.65rem; letter-spacing:1px; background:#111; border:1px solid #fff; padding:1px 6px; margin-top:2px;">REFEREE</div>`;
         listContainer.appendChild(refCard);
         
         T(() => {
@@ -2784,7 +2936,8 @@ function launchMatchCardOverlay() {
     const format = activeBookedMatch.formatKey || '1v1';
     const showKey = activeBookedMatch.showKey || 'raw';
 
-    const isMitbMatrix = (format === 'mitb' || p.length >= 6) && format !== 'rumble';
+    const isSurvivor3 = format === 'survivor' && p.length >= 4;   // BATCH 24 (2 to 5 a side)
+    const isMitbMatrix = !isSurvivor3 && (format === 'mitb' || p.length >= 6) && format !== 'rumble';
     const isFatalQuad = !isMitbMatrix && (format === 'fatal' || (format !== 'tag' && p.length === 4));
     const isHandicapCard = !isMitbMatrix && !isFatalQuad && format === 'handicap' && p.length === 3; // BATCH 15 ITEM 22
     const isTriple = !isMitbMatrix && !isFatalQuad && !isHandicapCard && (format === 'triple' || p.length === 3);
@@ -2831,7 +2984,7 @@ function launchMatchCardOverlay() {
     const stipBanner = document.getElementById('mcStipulationBanner');
     if (stipBanner) {
       const matchTypeStr = (activeBookedMatch.matchType || 'NORMAL MATCH').toUpperCase().replace(/^(FATAL 4-WAY |TRIPLE THREAT )/, ''); // BATCH 23: the format is already in the banner
-      let formatHeader = isMitbMatrix ? `MITB LADDER // ` : (isFatalQuad ? 'FATAL 4-WAY // ' : (isTriple ? 'TRIPLE THREAT // ' : (isTagTeamDuo ? 'TAG TEAM // ' : (isHandicapCard ? '1 VS 2 HANDICAP // ' : ''))));
+      let formatHeader = isSurvivor3 ? `SURVIVOR SERIES ${Math.floor(p.length / 2)}-ON-${Math.floor(p.length / 2)} // ` : isMitbMatrix ? `MITB LADDER // ` : (isFatalQuad ? 'FATAL 4-WAY // ' : (isTriple ? 'TRIPLE THREAT // ' : (isTagTeamDuo ? 'TAG TEAM // ' : (isHandicapCard ? '1 VS 2 HANDICAP // ' : ''))));
       const careerHeader = activeBookedMatch.isCareerMatch ? 'LOSER LEAVES EWF: ' : '';
       stipBanner.innerText = `// EWF MAIN EVENT // ${formatHeader}${careerHeader}${matchTypeStr} //`;
     }
@@ -2860,7 +3013,47 @@ function launchMatchCardOverlay() {
       `;
     };
 
-    if (isMitbMatrix) {
+    if (isSurvivor3) {
+      // BATCH 24: Survivor Series elimination, 2 to 5 a side. Each team stands together, captain at the front,
+      // on a full-width name bar (Nicko: it also hides where the pictures stop at the legs).
+      stage.className = 'mc-stage';
+      stage.style.padding = '0';
+      const n24 = Math.floor(p.length / 2);
+      const tn24 = activeBookedMatch.teamNames || ['TEAM 1', 'TEAM 2'];
+      const capH = Math.max(30, 50 - (n24 - 2) * 5), restH = capH - 7, mw = Math.max(11, 18 - (n24 - 2) * 2), ov = Math.max(5, 6 + (n24 - 3));
+      const poses24 = (arr, side, idx) => `
+        <div class="mc-reveal" id="mcReveal${idx}" style="display:flex; align-items:flex-end; ${side === 'right' ? 'flex-direction:row-reverse;' : ''} margin-bottom:-5vh;">
+          ${arr.map((w, i) => `<img src="${resolvePose(w)}" alt="${w.name}" style="position:relative; z-index:${10 - i}; max-height:${i ? restH : capH}vh; max-width:${mw}vw; object-fit:contain; ${i ? (side === 'left' ? `margin-left:-${ov}vw;` : `margin-right:-${ov}vw;`) : ''} filter:drop-shadow(0 0 18px rgba(0,0,0,.8)) ${i ? 'brightness(.85)' : ''};" onerror="handleImgError(this, '${w.id}')">`).join('')}
+        </div>`;
+      const plate24 = (arr, side, idx) => `
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; ${side === 'left' ? 'align-items:flex-start; padding-left:5.5vw;' : 'align-items:flex-end; padding-right:5.5vw;'}
+          background:linear-gradient(${side === 'left' ? '90deg' : '270deg'}, rgba(8,8,12,.96) 0%, rgba(8,8,12,.9) 55%, ${idx === 1 ? currentTheme.primary : currentTheme.secondary} 100%);
+          border-top:3px solid ${idx === 1 ? currentTheme.primary : currentTheme.secondary}; box-shadow:0 -6px 18px rgba(0,0,0,.6);">
+          <div style="font-family:'Russo One',sans-serif; color:#fff; font-size:clamp(1.3rem,4.4vh,2.6rem); letter-spacing:1px; line-height:1;">${tn24[idx - 1]}</div>
+          <div style="font-family:'Russo One',sans-serif; color:#ffd700; font-size:clamp(.65rem,1.8vh,1rem); letter-spacing:.5px; margin-top:.6vh;">${arr.map(w => w.name.toUpperCase()).join(' • ')}</div>
+        </div>`;
+      const t1 = p.slice(0, n24), t2 = p.slice(n24, n24 * 2);
+      stage.innerHTML = `
+        <div style="position:absolute; inset:0 0 48px 0; display:flex; flex-direction:column; justify-content:flex-end;">
+          <div style="display:flex; align-items:flex-end; justify-content:space-between; padding:0 1.5vw; position:relative; z-index:1;">
+            ${poses24(t1, 'left', 1)}
+            <div class="mc-center-col" style="z-index:25; position:relative; margin-bottom:12vh;">
+              <div class="mc-event-logo-box"><img src="${eventLogoSrc}" class="mc-event-logo" alt="Logo"></div>
+              ${refHtml}
+              <div class="mc-vs-badge">VS</div>
+              <div style="font-family:'Russo One'; color:#ffd700; font-size:0.95rem; letter-spacing:1px; text-shadow:0 0 10px #000; text-align:center;">${n24}-ON-${n24}<br>ELIMINATION</div>
+            </div>
+            ${poses24(t2, 'right', 2)}
+          </div>
+          <div style="display:flex; height:13vh; position:relative; z-index:20;">
+            ${plate24(t1, 'left', 1)}
+            <div style="width:4px; background:#000;"></div>
+            ${plate24(t2, 'right', 2)}
+          </div>
+        </div>`;
+      revealSteps = ['mcReveal1', 'mcReveal2'];
+
+    } else if (isMitbMatrix) {
       stage.className = 'mc-stage';
       stage.innerHTML = `
         <div class="tot-six-man-mitb">
@@ -4181,6 +4374,8 @@ window.executeMitbCashInTarget = function(holder, titleObj, champObj) {
     clearTimeout(matchCardDelayTimeout);
     clearTimeout(fadeTimeout);
     window.dismissMatchCardOverlay();
+    // BATCH 24 (Nicko): a cash-in DURING the entrances: the superstars still waiting in the back keep their entrances
+    const entrancesLeft24 = (!isMatchInProgressLooping && !isMatchPostScreenActive && Array.isArray(quickMatchQueue)) ? quickMatchQueue.filter(w => w && w.id !== holder.id) : [];
     quickMatchQueue = [];
 
     // BATCH 15 ITEM 18: a cash-in from the winner's celebration happens AFTER the bout was decided.
@@ -4257,7 +4452,12 @@ window.executeMitbCashInTarget = function(holder, titleObj, champObj) {
     currentPlayingWrestler = holder;
 
     let btn = document.getElementById('nextEntrantBtn');
-    if (btn) {
+    if (btn && isConvertingActiveBout && entrancesLeft24.length) {
+      // then the rest of the entrances, and the bell after the last one (playNextQuickMatchEntrant handles that)
+      btn.innerText = `Next Competitor (${entrancesLeft24.length} Left) ➔`;
+      btn.style.display = 'block';
+      btn.onclick = () => { activeBookedMatch.__skipRules24 = true; quickMatchQueue = entrancesLeft24.slice(); window.playNextQuickMatchEntrant(); };
+    } else if (btn) {
       btn.innerText = "RING THE BELL 🔔";
       btn.style.display = 'block';
       btn.onclick = () => {
@@ -4335,6 +4535,24 @@ function renderWinnerSelectionList() {
     `;
     team2Pod.onclick = () => window.declareMatchWinner({ isTagTeam: true, teamIndex: 2, winners: [p[2], p[3]], losers: [p[0], p[1]], teamName: team2Name });
     container.appendChild(team2Pod);
+
+  } else if (activeBookedMatch.formatKey === 'survivor' && p.length >= 4) {
+    // BATCH 24: Survivor Series 3-on-3. Eliminate them one by one on the bar, or tap a whole team that won.
+    const tn = activeBookedMatch.teamNames || ['TEAM 1', 'TEAM 2'];
+    const n24 = Math.floor(p.length / 2);
+    const sides = [p.slice(0, n24), p.slice(n24, n24 * 2)];
+    sides.forEach((team, i) => {
+      const glow = i ? '#e50914' : '#0070f3';
+      const pod = document.createElement('div');
+      pod.style.cssText = `background: linear-gradient(135deg, ${i ? 'rgba(100, 10, 20, 0.9)' : 'rgba(0, 40, 100, 0.9)'}, rgba(5, 10, 25, 0.95)); border: 2px solid ${glow}; border-radius: 8px; padding: 12px; display: flex;
+        flex-direction: column; align-items: center; cursor: pointer; min-width: 240px; box-shadow: 0 0 20px ${glow}66;`;
+      pod.innerHTML = `
+        <div style="display:flex; gap:8px; margin-bottom:8px;">${team.map(m => `<img src="${m.image}" style="width:62px; height:62px; object-fit:cover; border-radius:4px; border:1.5px solid ${glow};" onerror="handleImgError(this, '${m.id}')">`).join('')}</div>
+        <div style="font-family:'Russo One', sans-serif; font-size:1.05rem; color:#fff; text-align:center;">${tn[i]}</div>
+        <div style="font-family:'Russo One', sans-serif; font-size:0.72rem; color:#ffd700; margin-top:5px;">TAP IF THIS TEAM WON ➔</div>`;
+      pod.onclick = () => window.declareMatchWinner({ isTagTeam: true, teamIndex: i + 1, winners: team, losers: sides[1 - i], teamName: tn[i] });
+      container.appendChild(pod);
+    });
 
   } else if (activeBookedMatch.formatKey === 'handicap' && p.length >= 3) {
     // BATCH 15 ITEM 22: 1 VS 2 HANDICAP - two sides, the pair wins together
@@ -4541,7 +4759,11 @@ function evaluatePostMatchRivalry(participants) {
   const rivalries = typeof getRivalries === 'function' ? getRivalries() : [];
   const participantIds = participants.map(p => p.id);
 
-  const existing = rivalries.find(r => r && participantIds.includes(r.w1) && participantIds.includes(r.w2));
+  // BATCH 24: in team matches, a feud only heats up between opponents, never between teammates
+  const fk24 = activeBookedMatch && activeBookedMatch.formatKey;
+  const per24 = fk24 === 'survivor' ? Math.floor(participantIds.length / 2) : (fk24 === 'tag' ? 2 : 0);
+  const side24 = id => per24 ? Math.floor(participantIds.indexOf(id) / per24) : participantIds.indexOf(id);
+  const existing = rivalries.find(r => r && participantIds.includes(r.w1) && participantIds.includes(r.w2) && side24(r.w1) !== side24(r.w2));
   if (existing) {
     if (Math.random() < 0.50) {
       const oldHeat = existing.heat || 1;
@@ -4569,6 +4791,10 @@ function evaluatePostMatchRivalry(participants) {
       } else if (activeBookedMatch.formatKey === 'tag' && participants.length >= 4) {
         pA = participants[Math.floor(Math.random() * 2)];
         pB = participants[2 + Math.floor(Math.random() * 2)];
+      } else if (activeBookedMatch.formatKey === 'survivor' && participants.length >= 4) {   // BATCH 24: never two teammates
+        const n = Math.floor(participants.length / 2);
+        pA = participants[Math.floor(Math.random() * n)];
+        pB = participants[n + Math.floor(Math.random() * n)];
       } else {
         const shuffled = [...participants].sort(() => Math.random() - 0.5);
         pA = shuffled[0]; pB = shuffled[1];
@@ -4631,7 +4857,7 @@ window.declareMatchWinner = function(resultData) {
     primaryWinnerImg = w1.image;
     primaryWinnerName = sideName(resultData.winners);
     winnerHeadline = `${sideName(resultData.winners)} def. ${sideName(resultData.losers)} by Pinfall / Decision`;
-    logText = `${resultData.isHandicap ? '⚖️ HANDICAP MATCH' : '🤝 TAG MATCH'}: ${winnerHeadline} (${durationStr})`;
+    logText = `${resultData.isHandicap ? '⚖️ HANDICAP MATCH' : (activeBookedMatch.formatKey === 'survivor' ? `🍂 SURVIVOR SERIES ${Math.floor((activeBookedMatch.participants || []).length / 2)}-ON-${Math.floor((activeBookedMatch.participants || []).length / 2)}` : '🤝 TAG MATCH')}: ${winnerHeadline} (${durationStr})`;
 
     if (activeBookedMatch.isTitleMatch && activeBookedMatch.titleCode === 'tag' && w2) {
       const holders = typeof getTitleHolders === 'function' ? getTitleHolders() : {};
@@ -4930,7 +5156,7 @@ window.declareMatchWinner = function(resultData) {
 
     // BATCH 7 ITEM 10: Inside Book a Show, KOTR bouts use the normal summary flow (the show tracks the bracket).
     // Previously this sent show bouts to the standalone KOTR bracket and the show could never finish.
-    if (!window.activeShowSession && (activeBookedMatch.showKey === 'kotr' || activeBookedMatch.formatKey === 'kotr')) {
+    if (!window.activeShowSession && window.ewfIsKotrTourneyBout()) { // BATCH 24: only real tournament bouts (Mystery Match can land on the KOTR show)
       const finalMatchIdx = (typeof kotrMatches !== 'undefined' ? kotrMatches.length : 1) - 1;
       const isFinal = (typeof kotrCurrentMatchIdx !== 'undefined' && kotrCurrentMatchIdx === finalMatchIdx);
       
@@ -5151,7 +5377,7 @@ window.ewfCommitBoutBeforeCashIn = function() {
   const savedLosers = Array.isArray(s.losers) ? [...s.losers] : [];
   const loserNames = savedLosers.length ? savedLosers.map(l => l.name).join(' & ') : 'Opponents';
   let winnerTeam = [s.winner];
-  if (['tag', 'handicap'].includes(activeBookedMatch.formatKey) && Array.isArray(activeBookedMatch.participants)) {
+  if (['tag', 'handicap', 'survivor'].includes(activeBookedMatch.formatKey) && Array.isArray(activeBookedMatch.participants)) {
     const lids = savedLosers.map(l => l && l.id);
     const team = activeBookedMatch.participants.filter(p => p && !lids.includes(p.id));
     if (team.length) winnerTeam = team;
@@ -5182,20 +5408,27 @@ window.confirmAndLogMatchSummary = function() {
     const finalDefenseCount = (activeBookedMatch.isTitleMatch && typeof getTitleDefenseCount === 'function') ? getTitleDefenseCount(activeBookedMatch.titleCode) : 0;
     const savedLosers = Array.isArray(s.losers) ? [...s.losers] : [];
     let loserNames = (savedLosers.length > 0) ? savedLosers.map(l => l.name).join(' & ') : 'Opponents';
-    try { const ltn = savedLosers.length === 2 && typeof window.ewfTeamName === 'function' ? window.ewfTeamName(savedLosers[0], savedLosers[1]) : null; if (ltn) loserNames = `${ltn} (${loserNames})`; } catch (e) {}
+    try { const ltn = savedLosers.length === 2 && ['tag', 'handicap'].includes(activeBookedMatch.formatKey) && typeof window.ewfTeamName === 'function' ? window.ewfTeamName(savedLosers[0], savedLosers[1]) : null; if (ltn) loserNames = `${ltn} (${loserNames})`; } catch (e) {}
     // BATCH 11 ITEM 4: tag team winners are both partners, not just the first one
     let winnerTeam = s.winner ? [s.winner] : [];
-    if (s.winner && activeBookedMatch && ['tag', 'handicap'].includes(activeBookedMatch.formatKey) && Array.isArray(activeBookedMatch.participants)) {
+    if (s.winner && activeBookedMatch && ['tag', 'handicap', 'survivor'].includes(activeBookedMatch.formatKey) && Array.isArray(activeBookedMatch.participants)) {
       const loserIdsT = savedLosers.map(l => l && l.id);
       const team = activeBookedMatch.participants.filter(p => p && !loserIdsT.includes(p.id));
-      if (team.length === 2) winnerTeam = team.some(p => p.id === s.winner.id) ? [s.winner, team.find(p => p.id !== s.winner.id)] : team;
+      if (team.length >= 2) winnerTeam = team.some(p => p.id === s.winner.id) ? [s.winner, ...team.filter(p => p.id !== s.winner.id)] : team;   // BATCH 24: 3-man teams too
       else if (team.length === 1) winnerTeam = team;
+    }
+    // BATCH 24: Survivor Series team names in the history (TEAM ROCK (THE ROCK & ...))
+    if (activeBookedMatch && activeBookedMatch.formatKey === 'survivor' && Array.isArray(activeBookedMatch.teamNames) && winnerTeam.length) {
+      const wSide = activeBookedMatch.participants.slice(0, Math.floor(activeBookedMatch.participants.length / 2)).some(p => p && p.id === winnerTeam[0].id) ? 0 : 1;
+      s.__survTeams = [activeBookedMatch.teamNames[wSide], activeBookedMatch.teamNames[1 - wSide]];
+      loserNames = `${s.__survTeams[1]} (${loserNames})`;
     }
     let winnerName = winnerTeam.length ? winnerTeam.map(w => w.name.toUpperCase()).join(' & ') : 'A SUPERSTAR';
     // BATCH 15 ITEM 12: team names in the history
     try {
       const tn = winnerTeam.length === 2 && typeof window.ewfTeamName === 'function' ? window.ewfTeamName(winnerTeam[0], winnerTeam[1]) : null;
       if (tn) winnerName = `${tn} (${winnerName})`;
+      if (s.__survTeams) winnerName = `${s.__survTeams[0]} (${winnerName})`;
     } catch (e) {}
     const winnerId = s.winner ? s.winner.id : null;
     const matchDurationText = s.matchTime ? ` (Time: ${s.matchTime})` : '';
@@ -5350,7 +5583,7 @@ window.confirmAndLogMatchSummary = function() {
 
     currentMatchSummary = { rating: 0, interference: null, titleChange: false, winner: null, losers: [] };
 
-    if (activeBookedMatch.showKey === 'kotr' || activeBookedMatch.formatKey === 'kotr') {
+    if (!window.activeShowSession && window.ewfIsKotrTourneyBout()) {
       const finalMatchIdx = (typeof kotrMatches !== 'undefined' ? kotrMatches.length : 1) - 1;
       const isFinal = (typeof kotrCurrentMatchIdx !== 'undefined' && kotrCurrentMatchIdx === finalMatchIdx);
 
@@ -5433,11 +5666,16 @@ function openEventHighlightsModal() {
   const heroSubEl = document.getElementById('ehHeroSub');
   const heroBeltImg = document.getElementById('ehHeroBeltImg');
 
-  const winner = mainEvent.winnerObj || mainEvent.participants[0];
+  let winner = mainEvent.winnerObj || mainEvent.participants[0];
+  try { const full = winner && winner.id && typeof getWrestlerById === 'function' ? getWrestlerById(winner.id) : null; if (full) winner = Object.assign({}, full, winner, { poseImage: full.poseImage || winner.poseImage, image: full.image || winner.image }); } catch (e) {}   // BATCH 25
   const loserName = mainEvent.loserName || 'Opponents';
 
+  // BATCH 25: use the proper pose lookup. The old guess built "vault-cmpunk_pose.png" for the figure-code superstars
+  // (and missed Shawn's shaun_pose.png), so the recap showed a big EWF logo instead of the winner.
   const resolveHeroPose = (w) => {
     if (!w) return 'logo_notext.png';
+    try { const full = typeof getWrestlerById === 'function' && w.id ? getWrestlerById(w.id) : null; if (full) w = Object.assign({}, w, { poseImage: full.poseImage || w.poseImage, image: full.image || w.image }); } catch (e) {}
+    if (typeof getWrestlerPosePath === 'function') { try { const pth = getWrestlerPosePath(w); if (pth) return pth; } catch (e) {} }
     if (w.poseImage) return w.poseImage;
     const cleanId = (w.id || '').replace('default-', '');
     return `${cleanId}_pose.png`;
@@ -5471,6 +5709,7 @@ function openEventHighlightsModal() {
   }
 
   if (heroPoseImg) {
+    heroPoseImg.onerror = function () { this.onerror = function () { this.onerror = null; this.src = 'logo_notext.png'; }; this.src = (winner && winner.image) || 'logo_notext.png'; };   // BATCH 25: their photo before the logo
     heroPoseImg.src = resolveHeroPose(winner);
     heroPoseImg.style.marginBottom = '0px';
     heroPoseImg.style.display = 'block';
