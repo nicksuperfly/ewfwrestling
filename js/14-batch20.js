@@ -195,11 +195,19 @@
       .ewf18-belt.us .champ img, .ewf18-belt.us .champ .ewf18-vacant { border-color: #1e88e5; }
       .ewf20-clue { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-4deg); z-index: 5; max-height: 46%; max-width: 40%;
         filter: drop-shadow(0 10px 24px rgba(0,0,0,.9)); animation: ewfpPop .6s ease-out both; }
-      .ewf20-graffiti { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) rotate(-6deg); z-index: 5; font-family: 'Russo One', sans-serif;
-        font-size: clamp(2.4rem, 7vw, 5.4rem); color: #e53935; letter-spacing: 2px; white-space: nowrap; opacity: 0.92;
-        text-shadow: 0 0 2px #7f0000, 0 6px 0 rgba(127,0,0,.55), 0 14px 18px rgba(0,0,0,.6); animation: ewf20spray 1.1s ease-out both; }
-      .ewf20-graffiti::after { content: ''; position: absolute; left: 8%; right: 8%; top: 82%; height: 40px;
-        background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(229,57,53,.75) 22px 25px, transparent 25px 48px); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
+      /* BATCH 26 (Nicko): proper spray paint. The DX spray font, soft red overspray, uneven drips that run after it's sprayed, and flecks */
+      .ewf20-graffiti { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) rotate(-6deg) skewX(-4deg); z-index: 5;
+        font-family: 'EWF Spray', 'Russo One', sans-serif; font-size: clamp(2.8rem, 8vw, 6.4rem); line-height: 1; color: #cc1d1d; letter-spacing: 3px; white-space: nowrap; opacity: .94;
+        text-shadow: 0 0 2px rgba(204,29,29,.95), 0 0 7px rgba(204,29,29,.45), 2px 3px 2px rgba(30,0,0,.6);
+        filter: contrast(1.15) saturate(1.1); }
+      .ewf20-graffiti .txt { display: inline-block; animation: ewf20spray 1.1s steps(14, end) both; }
+      .ewf20-graffiti .drip { position: absolute; top: 78%; width: 6px; border-radius: 0 0 6px 6px; transform-origin: top; transform: scaleY(0);
+        background: linear-gradient(180deg, rgba(216,27,27,.95) 0%, rgba(200,20,20,.9) 75%, rgba(200,20,20,0) 100%);
+        box-shadow: 0 0 4px rgba(216,27,27,.6); animation: ewf20drip 2.4s ease-in forwards; }
+      .ewf20-graffiti .drip::after { content: ''; position: absolute; left: 50%; bottom: 6%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: rgba(216,27,27,.9); }
+      .ewf20-graffiti .fleck { position: absolute; border-radius: 50%; background: #d81b1b; box-shadow: 0 0 3px rgba(216,27,27,.7); opacity: 0; animation: ewf20fleck .2s ease-out forwards; }
+      @keyframes ewf20drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+      @keyframes ewf20fleck { to { opacity: .85; } }
       @keyframes ewf20spray { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
       .ewf20-cctv { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 5; width: min(46vw, 520px); border: 6px solid #222; outline: 2px solid #555;
         box-shadow: 0 10px 30px rgba(0,0,0,.9); filter: grayscale(1) contrast(1.15) brightness(.9); animation: ewfpPop .5s ease-out both; }

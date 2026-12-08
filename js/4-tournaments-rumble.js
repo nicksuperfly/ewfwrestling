@@ -855,7 +855,7 @@ function showRumbleCoronationOverlay(winner) {
   overlay.style.display = 'flex';
 
   try {
-    if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+    if (typeof playOhMyGodSting === 'function') playOhMyGodSting(typeof winner !== 'undefined' ? winner : null);   // BATCH 26: Stone Cold's own sound if he wins
   } catch (e) {}
 }
 

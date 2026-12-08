@@ -10,7 +10,44 @@ How we work:
 
 ---
 
-## Batch 25 - ready to push (7 Dec 2026)
+## Batch 26 - ready to push (8 Dec 2026)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | BUG (Nicko, 7 Dec): the same two superstars could fight each other twice in one show. A second meeting (Breaking News, Stephanie, callouts) now goes to the NEXT show instead, with a toast. Money in the Bank cash-ins are still allowed on a show the holder already wrestled on. js/17 | ✅ Done (8 Dec), in the folder |
+| 2 | Stephanie's in-show orders (handicap match, enemies team up) now say NEXT SHOW and are booked for it. Her team-up order only happens when there's real bad blood between the two. js/9 | ✅ Done (8 Dec), in the folder |
+| 3 | BUG (Nicko, 7 Dec): John Cena could cash in Money in the Bank on a match he was already in. The cash-in button is hidden when the holder is in the match. js/5 | ✅ Done (8 Dec), in the folder |
+| 4 | Star rating: 4 kick-outs and 3 rope breaks (a real war) now earns 5 stars. js/11 | ✅ Done (8 Dec), in the folder |
+| 5 | BUG (Nicko, 7 Dec): skipping a match in Book a Show reset to the main screen, and sim matches got overlapped. Old CONTINUE buttons can no longer replay a finished bout, and anything left stranded after fullscreen is brought back. js/5, js/17 | ✅ Done (8 Dec), in the folder |
+| 6 | BUG (Nicko, 7 Dec): the new champion screen fired late (just before the next match) or wildly. Champion screens now queue up and play straight after the match, or before the show recap. js/11, js/17 | ✅ Done (8 Dec), in the folder |
+| 7 | BUG: Shawn Michaels could end up on both sides of a tag title match, and tag partners at war got teamed up. js/5 | ✅ Done (8 Dec), in the folder |
+| 8 | BELT DESIGNS (Nicko, 7 Dec): on the champion screen Ellis picks which belt the champ wears for the whole reign. World Heavyweight: EWF belt or the WWF World belt (whc_wwf.png, only once Kane is unlocked). United States: classic or the Cena spinner. js/17 | ✅ Done (8 Dec), in the folder |
+| 9 | BUG (injury test): Triple Threat and Fatal 4-Way versions of Ambulance, Hardcore and TLC matches never injured anyone (and didn't count for the furniture stat or the Submission achievement). Fixed. js/5 | ✅ Done (8 Dec), in the folder |
+| 10 | INJURIES ARE NOW IN WEEKS (Nicko, 7 Dec): a week is a whole show, or one match on its own (Choose Your Match, Mystery Match, Create a Match). Minor = 1 week, major = 3 (sometimes 4). The week they get hurt doesn't count. Medical Ward, badges and diagnosis screens all say weeks. js/3, js/5, js/6, js/13, js/15 | ✅ Done (8 Dec), in the folder |
+| 11 | Injury revenge run-ins: 30% / 50% / 80% chance in a live match with the attacker as the return gets closer (15% with 4 weeks left), never in the week of the injury. Taker and Kane's gong/pyro teases still 1 in 3. js/11 | ✅ Done (8 Dec), in the folder |
+| 12 | BUG (universe test): a 4th feud silently deleted the oldest one, even a booked Blood Feud. Now only a simmering feud makes way, and RIVALRY IGNITED only shows if a feud really started. js/3, js/5 | ✅ Done (8 Dec), in the folder |
+| 13 | BUG (universe test): after a Blood Feud blowoff the same two often started a brand new feud straight away, and History never said the war was over. Fixed, with a BLOOD FEUD SETTLED line. js/5 | ✅ Done (8 Dec), in the folder |
+| 14 | BUG (universe test): tapping LATER on a Blood Feud alert meant nobody ever asked again (the feud sat there forever). The alert comes back every 2 weeks until the blowoff is booked. js/5, js/17 | ✅ Done (8 Dec), in the folder |
+| 15 | FEUDS END PROPERLY (Nicko, 8 Dec): a simmering feud can be settled when they meet in the ring (about 1 in 3), and a feud where they haven't met for 4 weeks fizzles out. js/5, js/17 | ✅ Done (8 Dec), in the folder |
+| 16 | BAD BLOOD COOLS OFF (Nicko, 8 Dec): 4 weeks without anything happening between two superstars and the bad blood goes. js/5, js/17 | ✅ Done (8 Dec), in the folder |
+| 17 | TAG TEAMS CAN SPLIT (Nicko, 8 Dec): the press conference never actually happened. An official tag team that loses 2 in a row now faces the press (after the show, or straight after a single match) and Ellis decides if they split. js/5 | ✅ Done (8 Dec), in the folder |
+| 18 | BAD GUYS TURN BACK (Nicko, 8 Dec): the fans slowly warm to a bad guy over time. Natural bad guys (Triple H, Kane, Seth, Roman) take about 15 weeks, natural good guys (Rock, Austin, Cena) about 5. Mankind moved from natural good guy to in-the-middle (he was both). Cheating keeps them bad for longer. js/1, js/17 | ✅ Done (8 Dec), in the folder |
+| 19 | The commentary desk losing-streak scene now happens at 5 losses in a row (was 8, which almost never happened). js/3 | ✅ Done (8 Dec), in the folder |
+| 20 | BUG (universe test): about 1 show in 12 in sim play got stranded on the main screen after a turn scene or champion screen (picking a show again lost the rest of the card). Safety net brings the card back. js/17 | ✅ Done (8 Dec), in the folder |
+| 21 | MITB (Nicko, 8 Dec): no Money in the Bank cash-ins on the tag team belts. A tag-only champion used to get the CASH IN button, and tapping it cashed in for the World title. Singles champions still can be cashed in on. js/5 | ✅ Done (8 Dec), in the folder |
+| 22 | STEPHANIE'S UNLOCK (Nicko, 8 Dec): like a superstar's debut, her entrance plays FIRST (lights out, strobe, her video and the "NEW EWF COMMISSIONER" banner), then her unlock card. No superstar welcome screen for her. js/9 | ✅ Done (8 Dec), in the folder |
+| 23 | TABLES MATCH (Nicko, 8 Dec): the table smash pad now finishes its sound before CROWN YOUR WINNER comes up (it was coming in too early). js/10, js/12 | ✅ Done (8 Dec), in the folder |
+| 24 | SETH'S GRAFFITI CLUE (Nicko, 8 Dec): BURN IT DOWN now looks properly spray-painted: the DX spray paint font, soft red overspray, uneven drips that run down after it's sprayed, and paint flecks. js/14, js/15 | ✅ Done (8 Dec), in the folder |
+| 25 | REFEREE BADGE (Nicko, 8 Dec): the referee on the VS card is now a proper badge: their face in a black-and-white ref stripe ring, SPECIAL GUEST REFEREE label and their name big. The referee was also missing from the Fatal 4-Way card; now shown under the 4-WAY emblem. js/5, index.html | ✅ Done (8 Dec), in the folder |
+| 26 | MATCH IN PROGRESS (Nicko, 8 Dec): the match type (e.g. SPECIAL GUEST REFEREE) jumped between one and two lines as the clock's width changed. The clock and PADS button now keep a fixed size, and the match type stays on one line (long names shrink a little to fit). js/17, index.html | ✅ Done (8 Dec), in the folder |
+| 27 | CHEATING SOUNDS (Nicko, 8 Dec): each kind of bad guy cheating has its own sound, then the crowd boos once it's landed. Steel chair = chair shot (and the chair picture only shows for this one), plus two new moves: rammed into the steel steps and a trash can. Pulling the tights, dust in the eyes and distracting the ref just get the boos. js/7 | ✅ Done (8 Dec), in the folder |
+| 28 | BUG (Nicko, 8 Dec): Mankind lost to Stone Cold, then a story said Mankind blasted his music "costing Stone Cold a crucial win". Stories about costing someone a win are no longer picked straight after those two have fought each other. Story text unchanged. js/3 | ✅ Done (8 Dec), in the folder |
+| 29 | OWN STINGS (Nicko, 8 Dec): Stone Cold (stonecold.mp3) and Triple H (thegame.mp3) have their own sound that plays instead of the OH MY GOD sting whenever the moment is about them (more can be added in js/1, EWF_OWN_STINGS): his run-ins and lights-out ambushes, making the save, answering an open challenge, crashing a title celebration, revenge run-ins, shock returns, coming back from exile, winning the Rumble, Legends Reunited with him in it, caught on CCTV. js/1, js/2, js/3, js/4, js/5, js/7, js/11 | ✅ Done (8 Dec), in the folder |
+| 30 | NEW SOUNDS (Nicko, 8 Dec): three crowd boos (crowd_boo.mp3, crowd_boo2.mp3, crowd_boo3.mp3) take turns, never the same one twice in a row. MITB pad has a 3rd miss sound (sounds/mitb - miss 3.mp3). Pad 4 crowd cheers: 10 now (Nicko added 8, 9 and 10). whc_wwf.png added, so the WWF World belt option works once Kane is unlocked. js/7, js/10 | ✅ Done (8 Dec), in the folder |
+
+---
+
+## Batch 25 - pushed 7 Dec 2026 (commit 69cf3fb)
 
 | # | Item | Status |
 |---|------|--------|

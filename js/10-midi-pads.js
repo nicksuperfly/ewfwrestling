@@ -45,7 +45,7 @@ const THREE_COUNTS = sounds("pin - win", 2);
 const ROPE_BREAKS  = sounds("sub - ropes", 3);
 const TAP_OUTS     = sounds("sub - tap out", 2);
 const LADDER_WINS  = sounds("ladder - win", 1);
-const MITB_MISSES  = sounds("mitb - miss", 2);
+const MITB_MISSES  = sounds("mitb - miss", 3);          // BATCH 26: Nicko added "mitb - miss 3"
 const MITB_WINS    = sounds("mitb - win", 1);
 const RUMBLE_OUT   = sounds("rumble - over top rope", 1);
 const RUMBLE_SAVED = sounds("rumble - saved", 1);         // BATCH 22: Nicko added "rumble - saved 1" (bump if you add more)
@@ -53,7 +53,7 @@ const CAGE_ESCAPE  = sounds("cage - escape", 1);          // BATCH 20: Nicko add
 const CAGE_DRAGGED = sounds("cage - dragged back", 1);    // BATCH 17: Nicko added "cage - dragged back 1" (bump if you add more)
 const CAGE_SLAM    = sounds("cage - slam", 1);            // BATCH 16: Nicko added "cage - slam 1" (bump if you add more)
 const TABLE_SMASH  = sounds("fx - table smash", 4);       // BATCH 19: Nicko added a 4th
-const CROWD_CHEERS = sounds("fx - crowd cheer", 7);       // BATCH 18: pad 4. Nicko added 7 (bump if you add more)
+const CROWD_CHEERS = sounds("fx - crowd cheer", 10);  // BATCH 26: Nicko added 8, 9 and 10 (was 7)       // BATCH 18: pad 4. Nicko added 7 (bump if you add more)
 
 // ---------- PADS ----------
 // type "sound"   : plays one of the files at random (never the same twice in a row)
@@ -214,7 +214,7 @@ const PADS = {
     if (pad.type === "sound") {
       if (!pad.files.length) { record({ pad: padNumber, live, result: 'no sound yet' }); return; }
       const f = pickFile(padNumber, pad.files);
-      playFile(f);
+      window.__ewfPadLastAudio = playFile(f);   // BATCH 26: lets the Tables Match wait for the smash to finish
       record({ pad: padNumber, live, result: pad.fx, file: f });
       if (typeof window.ewfPadEffect === 'function') window.ewfPadEffect(pad.fx);
       return;

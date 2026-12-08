@@ -299,6 +299,7 @@
     // and any match with pad action starts at 3 stars. Still max 4: the 5th star is Ellis's to give.
     const score = st.kickout + st.ropes + st.miss + st.dragged + st.saved + st.table + st.chair + st.cage + st.omg + (st.cheer || 0);
     if (!score) return 2;
+    if (score >= 6) return 5;   // BATCH 26 (Nicko): a real war (e.g. 4 kick-outs + 3 rope breaks) earns all 5 stars
     return score >= 3 ? 4 : 3;
   }
 
@@ -490,6 +491,10 @@
   window.ewfVideoPlaying = function () {
     const vm = document.getElementById('videoModal');
     if (!vm || getComputedStyle(vm).display === 'none') return false;
+    // BATCH 26: in a show, the match window is left open underneath the show card between matches. With the card
+    // on top nothing is playing, so celebrations and tips no longer wait until the next match starts.
+    const card = document.getElementById('bookShowCardModal');
+    if (card && getComputedStyle(card).display !== 'none') return false;
     try { if (isMatchInProgressLooping) return false; } catch (e) {}
     return true;
   };
@@ -586,7 +591,7 @@
       </div>`;
     host().appendChild(ov);
     playSfx('crowd.mp3', 0.9);
-    try { if (typeof playOhMyGodSting === 'function') playOhMyGodSting(); } catch (e) {}
+    try { if (typeof playOhMyGodSting === 'function') playOhMyGodSting(l.ids); } catch (e) {}
     ov.querySelector('.ewf-tut-next').onclick = () => { ov.remove(); done(); };
   }
   window.ewfCheckLegends = checkLegends;
@@ -752,7 +757,9 @@
        ROGUE DISCHARGE (hospital cutscene, entrance video, injury cleared)
      ========================================================================== */
   const ATT_KEY = 'ewf_injury_attackers';
-  const CHANCE = { 4: 0.20, 3: 0.35, 2: 0.55, 1: 0.90 };
+  // BATCH 26 (Nicko): injuries are now in weeks (a show, or one match on its own). Weeks left -> chance in each live
+  // match the attacker is in. Not in the week they got hurt.
+  const CHANCE = { 4: 0.15, 3: 0.30, 2: 0.50, 1: 0.80 };
   const ROGUE = { 4: 0.20, 3: 0.20, 2: 0.50, 1: 0.70 };
   const attackers = () => { try { return JSON.parse(localStorage.getItem(ATT_KEY) || '{}'); } catch (e) { return {}; } };
   const saveAttackers = m => { try { localStorage.setItem(ATT_KEY, JSON.stringify(m)); } catch (e) {} };
@@ -799,7 +806,7 @@
     const map = attackers();
     const injuries = (typeof getInjuries === 'function' ? getInjuries() : []) || [];
     const doneMap = interfered();
-    const cands = injuries.filter(i => i && i.severity === 'major' && map[i.id] && ids.includes(map[i.id]) && !ids.includes(i.id) && CHANCE[i.remaining] && !doneMap[i.id]); // BATCH 16 ITEM 9: once per injury
+    const cands = injuries.filter(i => i && i.severity === 'major' && map[i.id] && ids.includes(map[i.id]) && !ids.includes(i.id) && CHANCE[i.remaining] && !i.fresh && !doneMap[i.id]); // BATCH 16 ITEM 9: once per injury
     for (const inj of cands.sort(() => Math.random() - 0.5)) {
       if (Math.random() < CHANCE[inj.remaining]) {
         plan = { victimId: inj.id, attackerId: map[inj.id], remaining: inj.remaining, at: 30 + Math.floor(Math.random() * 31), rogue: Math.random() < ROGUE[inj.remaining], match: activeBookedMatch };
@@ -853,6 +860,7 @@
     try { if (typeof currentMatchSummary !== 'undefined' && currentMatchSummary) currentMatchSummary.interference = `${v.name} (REVENGE)`; } catch (e) {}
     try { localStorage.setItem(REVEAL_KEY, JSON.stringify({ v: v.id, a: a.id, rogue: !!pl.rogue })); } catch (e) {}
     badBlood(v, a, 'came back from injury to get revenge');
+    window.__ewfOmgHint = { who: v, at: Date.now() };   // BATCH 26: Stone Cold's own sound if it's him
     try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🩼 REVENGE RUN-IN: ${v.name.toUpperCase()} left the Medical Ward to attack ${a.name.toUpperCase()}!`, 'interference'); } catch (e) {}
     try { if (typeof logShowFalloutEvent === 'function') logShowFalloutEvent('ambush', `🩼 ${v.name.toUpperCase()} came for ${a.name.toUpperCase()}!`); } catch (e) {}
     // BATCH 16 ITEM 8: no scene and no buttons mid-match: the red strobe, then their music like any run-in

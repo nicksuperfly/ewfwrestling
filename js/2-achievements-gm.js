@@ -834,7 +834,7 @@ function executeSuperstarBlackoutDebut(arg1, arg2) {
 
             if (typeof playSubBassBoom === 'function') playSubBassBoom();
             if (typeof triggerCameraFlash === 'function') triggerCameraFlash();
-            if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+            if (typeof playOhMyGodSting === 'function') playOhMyGodSting(wrestler);
 
             setTimeout(() => {
               if (banner) banner.style.display = 'none';

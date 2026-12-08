@@ -361,7 +361,11 @@
 
   /* ---------- Sounds ---------- */
   const sfxCache = {};
+  // BATCH 26 (Nicko): three boo clips (crowd_boo.mp3, crowd_boo2.mp3, crowd_boo3.mp3), never the same one twice in a row
+  const BOOS = ['crowd_boo.mp3', 'crowd_boo2.mp3', 'crowd_boo3.mp3'];
+  let lastBoo = '';
   function sfx(name, vol) {
+    if (name === 'crowd_boo.mp3') { const opts = BOOS.filter(b => b !== lastBoo); name = opts[Math.floor(Math.random() * opts.length)]; lastBoo = name; }
     try {
       const a = sfxCache[name] || (sfxCache[name] = new Audio(name));
       a.pause(); a.currentTime = 0; a.volume = vol === undefined ? 0.85 : vol;
@@ -894,7 +898,7 @@
         center: w, objects: [mic],
         text: `<b>${w.name}</b> grabs the mic: <i>"Nobody in this locker room can beat me. I'm issuing an <b>OPEN CHALLENGE</b>. Anyone. Any time!"</i><br>Who answers the challenge?`,
         buttons: [...takers.map(t => ({ label: `🎵 ${t.name}`, cls: 'red', fn: () => {
-          if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+          if (typeof playOhMyGodSting === 'function') playOhMyGodSting(t);
           flash();
           update(`<b>${t.name}</b>'s music hits! The challenge is <b>ACCEPTED</b>!`, whenButtons(when => bookFlow(t, { stake: '👑 OPEN CHALLENGE' }, when, `${NM(t)} answered ${NM(w)}'s open challenge!`), opts));
         } })), { label: 'NOBODY ANSWERS', cls: '', fn: () => { closeScene(); done(); } }]
@@ -977,7 +981,7 @@
         if (!sceneEl) return;
         if (showSave) {
           update(`${why}<br><br>Wait... <b>THAT'S ${NM(saver)}'S MUSIC!</b>`, [], () => {});
-          if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+          if (typeof playOhMyGodSting === 'function') playOhMyGodSting(saver);
           flash();
           setTimeout(() => {
             if (!sceneEl) return;
@@ -1022,7 +1026,7 @@
           bookMatch(ch, champ, { titleCode: code, stake: '🏆 CELEBRATION CRASHED' }, when, done);
         }, Object.assign({ noLabel: '❌ NOT TONIGHT' }, { ongoing: ctx.ongoing }))
       });
-      if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+      if (typeof playOhMyGodSting === 'function') playOhMyGodSting(ch);
       bret('interrupt', `A <b>CELEBRATION INTERRUPTED</b>! Someone wants the champion's title. Book the rematch and see if they can back it up!`);
     } else done();
   }
@@ -1059,7 +1063,7 @@
           } }
         ]
       });
-      if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+      if (typeof playOhMyGodSting === 'function') playOhMyGodSting(w);
       bret('exile', `Someone you <b>KICKED OUT</b> is back, begging for their job! You're the boss, GM. Let them back in, or call security?`);
     });
   }
@@ -1529,7 +1533,7 @@
             if (!sceneEl) return;
             addObj(pose(att), 'left: 38%; bottom: 0; height: 78%; filter: grayscale(1) contrast(1.2);', 'pop', att.image);
             flash();
-            if (typeof playOhMyGodSting === 'function') playOhMyGodSting();
+            if (typeof playOhMyGodSting === 'function') playOhMyGodSting(att);
             const s2 = load();
             setRel(att.id, vic.id, 'badblood', 'was caught on CCTV attacking them', null, s2);
             deed(att.id, -1, 'Caught on camera attacking someone', s2);
@@ -1596,10 +1600,28 @@
     const vm = document.getElementById('videoModal');
     const b = document.createElement('div');
     b.style.cssText = 'position:fixed; top:16%; left:50%; transform:translateX(-50%); z-index:2147483640; background:linear-gradient(180deg,#b71c1c,#3d0000); color:#fff; border:2px solid #fff; padding:14px 22px; font-family:"Russo One",sans-serif; font-size:clamp(1rem,2.6vw,1.6rem); text-align:center; display:flex; align-items:center; gap:14px; box-shadow:0 0 30px #f00; max-width:90%;';
-    const lines = [`${bm('')}${NM(w)} GRABBED A STEEL CHAIR BEHIND THE REF'S BACK!`, `${bm('')}${NM(w)} IS PULLING THE TIGHTS! THE REF DIDN'T SEE IT!`, `${bm('')}${NM(w)} THREW DUST IN THEIR OPPONENT'S EYES!`, `${bm('')}${NM(w)} DISTRACTED THE REFEREE!`];
-    b.innerHTML = `<img src="steel_chair.png" style="height:60px;" onerror="this.remove()"><span>${pick(lines)}</span>`;
+    // BATCH 26 (Nicko): every kind of cheating has its own sound, then the crowd boos once it's landed.
+    // The weapon ones use sounds already in the folder; tights, dust and distracting the ref just get the boos.
+    const S = f => 'sounds/' + encodeURIComponent(f);
+    const MOVES = [
+      { t: `GRABBED A STEEL CHAIR BEHIND THE REF'S BACK!`, img: 'steel_chair.png', snd: [S('fx - chair shot.mp3'), S('fx - chair shot 2.mp3')] },
+      { t: `RAMMED THEIR OPPONENT INTO THE STEEL STEPS!`, snd: [S('fx - steel steps.mp3')] },
+      { t: `GRABBED A TRASH CAN AND SWUNG IT!`, snd: ['bin_crash.mp3'] },
+      { t: `IS PULLING THE TIGHTS! THE REF DIDN'T SEE IT!` },
+      { t: `THREW DUST IN THEIR OPPONENT'S EYES!` },
+      { t: `DISTRACTED THE REFEREE!` }
+    ];
+    const mv = pick(MOVES);
+    b.innerHTML = `${mv.img ? `<img src="${mv.img}" style="height:60px;" onerror="this.remove()">` : ''}<span>${bm('')}${NM(w)} ${mv.t}</span>`;
     host().appendChild(b);
-    sfx('crowd_boo.mp3', 0.75);
+    let booed = false;
+    const boo = () => { if (booed) return; booed = true; sfx('crowd_boo.mp3', 0.75); };
+    const hit = mv.snd && mv.snd.length ? sfx(pick(mv.snd), 1) : null;
+    if (hit) {
+      hit.addEventListener('ended', boo, { once: true }); hit.addEventListener('error', boo, { once: true });
+      setTimeout(() => { if (hit.error || hit.networkState === 3) boo(); }, 300);   // the sound isn't in the folder (yet)
+    } else boo();
+    setTimeout(boo, 4500);   // never wait longer than this for the boos
     log(`${bm('CHEATING:')} ${NM(w)} broke the rules behind the referee's back!`, 'interference');
     bret('cheat', `Did you see that, GM? <b>BAD GUYS CHEAT!</b> Act it out with the figures... the ref never sees it!`);
     setTimeout(() => b.remove(), 6000);

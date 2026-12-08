@@ -571,7 +571,8 @@ window.generateShowCard = function(showKey) {
             let team2 = null;
             
             if (alliances.length > 0) {
-              const validAlliances = alliances.filter(al => pool.some(w => w.id === al.p1) && pool.some(w => w.id === al.p2) && al.p1 !== team1[0].id && al.p2 !== team1[0].id);
+              const champIds = [team1[0].id, team1[1].id];   // BATCH 26: the challenging team can't include EITHER champion (Shawn ended up on both sides)
+              const validAlliances = alliances.filter(al => pool.some(w => w.id === al.p1) && pool.some(w => w.id === al.p2) && !champIds.includes(al.p1) && !champIds.includes(al.p2));
               if (validAlliances.length > 0) {
                 const chosenAl = validAlliances[Math.floor(Math.random() * validAlliances.length)];
                 team2 = [pool.find(w => w.id === chosenAl.p1), pool.find(w => w.id === chosenAl.p2)];
@@ -720,6 +721,20 @@ window.generateShowCard = function(showKey) {
     });
   } catch (e) {}
   try { bouts.forEach(b => { if (b && Array.isArray(b.participants) && !b.isSanctionedContract && !(b.isTitleMatch && b.formatKey === 'tag')) window.ewfFixWarTeams(b.participants, b.formatKey); }); } catch (e) {}
+  // BATCH 26: nobody appears twice in the same match (swap the duplicate for a free, fit superstar)
+  try {
+    const used = new Set(); bouts.forEach(b => (b && b.participants || []).forEach(w => w && used.add(w.id)));
+    bouts.forEach(b => {
+      if (!b || !Array.isArray(b.participants)) return;
+      const seen = new Set();
+      b.participants = b.participants.map(w => {
+        if (!w || !seen.has(w.id)) { if (w) seen.add(w.id); return w; }
+        const free = activeW.find(x => !used.has(x.id) && !(b.referee && b.referee.id === x.id));
+        if (free) { used.add(free.id); seen.add(free.id); return free; }
+        return w;
+      });
+    });
+  } catch (e) {}
 
   const showTitle = (typeof getShowName === 'function') ? getShowName(showKey) : showKey.toUpperCase();
 
@@ -1250,6 +1265,7 @@ window.showSimPicker = function(idx) {
 window.runSimMatch = function(idx, pickedIdx) {
   const session = window.activeShowSession; if (!session) return;
   const bout = session.bouts[idx]; if (!bout) return;
+  if (bout.status === 'completed' || idx !== session.currentBoutIdx) return;   // BATCH 26
   const sides = simSides(bout);
   let winIdx = pickedIdx;
   let upset = false;
@@ -1287,6 +1303,7 @@ window.runSimMatch = function(idx, pickedIdx) {
 function commitSimResult(idx, resultData, rating, upset) {
   const session = window.activeShowSession; if (!session) return;
   const bout = session.bouts[idx];
+  if (!bout || bout.status === 'completed' || idx !== session.currentBoutIdx) return;   // BATCH 26: an old CONTINUE button can't replay a finished bout
   // Same booking setup as a played bout, then run the normal results pipeline without the videos
   activeBookedMatch = {
     showKey: session.showKey, matchType: bout.matchType, formatKey: bout.formatKey, formatCount: bout.participants.length,
@@ -1425,6 +1442,8 @@ window.abandonActiveShow = function() {
     const container = document.getElementById('bookShowBoutsContainer');
     if (container) container.innerHTML = '';
     
+    // BATCH 26: a show that got going still counts as a week for the Medical Ward
+    try { if (window.activeShowSession && window.activeShowSession.__injWeek && typeof ewfInjuryWeekEnd === 'function') ewfInjuryWeekEnd(); } catch (e) {}
     window.activeShowSession = null;
     window.showDeferredFalloutQueue = [];
     setElDisplay('bookShowCardModal', 'none');
@@ -2811,6 +2830,8 @@ function ensureMatchCardStyles() {
       padding: 10px 15px 45px 15px !important;
       z-index: 5 !important;
     }
+    /* BATCH 26: the referee shows on the Fatal 4-Way card too (it was missing), just under the 4-WAY emblem */
+    .tot-fatal-ref { position: absolute !important; left: 50% !important; top: calc(50% + 50px) !important; transform: translateX(-50%) !important; z-index: 51 !important; }
     .tot-center-emblem {
       position: absolute !important;
       top: 50% !important;
@@ -2978,7 +2999,10 @@ function launchMatchCardOverlay() {
 
     let refHtml = '';
     if (pickedReferee && pickedReferee.name) {
-      refHtml = `<div class="mc-referee-badge" style="display:flex;"><span>👔 REFEREE:</span> <strong>${pickedReferee.name.toUpperCase()}</strong></div>`;
+      // BATCH 26 (Nicko): a proper referee badge: their face in a black-and-white ref stripe ring, label + big name
+      const refLbl = /Special Guest Referee/i.test(activeBookedMatch.matchType || '') ? 'SPECIAL GUEST REFEREE' : 'REFEREE';
+      const refImg = pickedReferee.image || (typeof getWrestlerById === 'function' && (getWrestlerById(pickedReferee.id) || {}).image) || '';
+      refHtml = `<div class="mc-referee-badge" style="display:flex;">${refImg ? `<span class="ref-face"><img src="${refImg}" alt="" onerror="this.parentElement.remove()"></span>` : ''}<span class="ref-txt"><span class="ref-lbl">${refLbl}</span><span class="ref-name">${pickedReferee.name.toUpperCase()}</span></span></div>`;
     }
 
     const stipBanner = document.getElementById('mcStipulationBanner');
@@ -3074,6 +3098,7 @@ function launchMatchCardOverlay() {
         <div class="tot-fatal-four">
           <img src="${eventLogoSrc}" alt="" class="tot-quad-logo" onerror="this.style.display='none'">
           <div class="tot-center-emblem">4-WAY</div>
+          ${refHtml ? `<div class="tot-fatal-ref">${refHtml}</div>` : ''}
           ${p.slice(0, 4).map((w, idx) => `
             <div class="tot-cutout-stage-cell mc-reveal" id="mcReveal${idx+1}">
               <img src="${resolvePose(w)}" class="tot-hero-cutout" style="max-height:31vh;" alt="${w.name}" onerror="handleImgError(this, '${w.id}')">
@@ -3950,6 +3975,7 @@ function executePendingReturnAmbushIfArmed() {
 
   const wrestler = window.armedAmbushWrestler;
   window.armedAmbushWrestler = null;
+  window.__ewfOmgHint = { who: wrestler, at: Date.now() };   // BATCH 26
   localStorage.removeItem('ewf_pending_return_ambush');
 
   if (typeof getInjuries === 'function' && typeof saveInjuries === 'function') {
@@ -4102,6 +4128,7 @@ window.triggerManualLightsOutAmbush = function() {
 
 function executeLightsOutAmbush(attacker, isReturn = false, customMsg = null) {
   if (!attacker) return;
+  window.__ewfOmgHint = { who: attacker, at: Date.now() };   // BATCH 26: Stone Cold gets his own sound
   if (typeof stopMatchCrowd === 'function') stopMatchCrowd();
   if (typeof stopEntranceCrowd === 'function') stopEntranceCrowd();
   isRunInActive = true;
@@ -4764,7 +4791,39 @@ function evaluatePostMatchRivalry(participants) {
   const per24 = fk24 === 'survivor' ? Math.floor(participantIds.length / 2) : (fk24 === 'tag' ? 2 : 0);
   const side24 = id => per24 ? Math.floor(participantIds.indexOf(id) / per24) : participantIds.indexOf(id);
   const existing = rivalries.find(r => r && participantIds.includes(r.w1) && participantIds.includes(r.w2) && side24(r.w1) !== side24(r.w2));
+  // BATCH 26 (universe test): meeting in the ring keeps a feud (and any bad blood between opponents) alive.
+  // Quiet ones fizzle out after a few weeks (see the week hooks in js/17).
+  const wk26 = typeof window.ewfWeekNo === 'function' ? window.ewfWeekNo() : 0;
+  try {
+    if (window.EWFP) {
+      const st26 = EWFP.load(); let ch = false;
+      participantIds.forEach(a => participantIds.forEach(b => {
+        if (a >= b || side24(a) === side24(b)) return;
+        const r = st26.rel && st26.rel[[a, b].sort().join('|')];
+        if (r && r.t === 'badblood') { r.wk = wk26; ch = true; }
+      }));
+      if (ch) EWFP.save(st26);
+    }
+  } catch (e) {}
   if (existing) {
+    existing.wk = wk26;
+    // BATCH 26: a simmering feud can finally be settled in the ring (it used to need the SETTLE button)
+    if ((existing.heat || 1) === 1 && Math.random() < 0.35) {
+      const w1 = participants.find(p => p.id === existing.w1) || { name: 'Superstar' };
+      const w2 = participants.find(p => p.id === existing.w2) || { name: 'Superstar' };
+      if (typeof saveRivalries === 'function') saveRivalries(rivalries.filter(r => r !== existing));
+      const still = (typeof getRivalries === 'function' ? getRivalries() : []).some(r => r && r.id === existing.id);
+      if (!still) {   // a big milestone rivalry can only end at a PPV ("NOT OVER!")
+        const logMsg = `🔥 FEUD SETTLED: ${w1.name} and ${w2.name} settled it in the ring. It's over!`;
+        if (typeof saveHistoryLog === 'function') saveHistoryLog(logMsg, 'feud');
+        try { if (currentMatchSummary) currentMatchSummary.feudStatus = '🔥 RIVALRY SETTLED'; } catch (e) {}
+        try { setElDisplay('settleRivalryBtn', 'none'); } catch (e) {}
+        return logMsg;
+      }
+      return null;
+    }
+    if (typeof saveRivalries === 'function') saveRivalries(rivalries);
+    if ((existing.heat || 1) >= 3) return null;   // BATCH 26: already a Blood Feud (it used to say "is now BLOOD FEUD!" every time they met)
     if (Math.random() < 0.50) {
       const oldHeat = existing.heat || 1;
       existing.heat = Math.min(3, oldHeat + 1);
@@ -4802,7 +4861,8 @@ function evaluatePostMatchRivalry(participants) {
 
       if (pA && pB && pA.id !== pB.id && !(typeof areInSameAlliance === 'function' && areInSameAlliance(pA.id, pB.id))
           && !(typeof window.ewfCanFeud === 'function' && !window.ewfCanFeud(pA.id, pB.id))) { // BATCH 19: one feud at a time
-        if (typeof addOrUpdateRivalry === 'function') addOrUpdateRivalry(pA.id, pB.id, `${activeBookedMatch.matchType} Bad Blood`, 1);
+        // BATCH 26: only announce it if the feud really started (the feud list can be full of hotter feuds)
+        if (typeof addOrUpdateRivalry === 'function' && addOrUpdateRivalry(pA.id, pB.id, `${activeBookedMatch.matchType} Bad Blood`, 1) === false) return null;
         const logMsg = `🔥 RIVALRY IGNITED: Tensions boiled over between ${pA.name} and ${pB.name}!`;
         if (typeof saveHistoryLog === 'function') saveHistoryLog(logMsg, 'feud');
         return logMsg;
@@ -4869,16 +4929,29 @@ window.declareMatchWinner = function(resultData) {
       if (typeof unlockAchievement === 'function') unlockAchievement('double_trouble');
     }
 
-    if (activeBookedMatch.formatKey === 'tag' && l1 && l2 && !window.activeShowSession) {
+    // BATCH 26 (universe test): the press conference never happened. It only checked outside shows, but it only
+    // played after a show. Now an official TAG TEAM that loses two in a row (or whose partners are on fire / ice cold)
+    // faces the press after the show, or straight after a single match. Ellis decides if they stick together.
+    let lostRow26 = 0;
+    try {
+      const sk = (a, b) => [a, b].sort().join('|');
+      const streaks = JSON.parse(localStorage.getItem('ewf_tag_loss_streaks') || '{}');
+      if (w1 && w2 && typeof areInSameAlliance === 'function' && areInSameAlliance(w1.id, w2.id)) streaks[sk(w1.id, w2.id)] = 0;
+      if (l1 && l2 && typeof areInSameAlliance === 'function' && areInSameAlliance(l1.id, l2.id)) { lostRow26 = (streaks[sk(l1.id, l2.id)] || 0) + 1; streaks[sk(l1.id, l2.id)] = lostRow26; }
+      localStorage.setItem('ewf_tag_loss_streaks', JSON.stringify(streaks));
+    } catch (e) {}
+    if (activeBookedMatch.formatKey === 'tag' && l1 && l2 && typeof areInSameAlliance === 'function' && areInSameAlliance(l1.id, l2.id)) {
       const m1 = (typeof getWrestlerMomentum === 'function') ? getWrestlerMomentum(l1.id).status : 'neutral';
       const m2 = (typeof getWrestlerMomentum === 'function') ? getWrestlerMomentum(l2.id).status : 'neutral';
       const hasDisparity = (m1 === 'fire' && m2 === 'ice') || (m1 === 'ice' && m2 === 'fire') || (m1 === 'neutral' && m2 === 'ice') || (m1 === 'ice' && m2 === 'neutral');
       const lastScrum = parseInt(localStorage.getItem('ewf_last_media_scrum_match') || '-8', 10);
       
-      if (hasDisparity && ((profile.stats.matches || 0) - lastScrum >= 8)) {
+      if ((hasDisparity || lostRow26 >= 2) && ((profile.stats.matches || 0) - lastScrum >= 6)) {
+        try { const st26 = JSON.parse(localStorage.getItem('ewf_tag_loss_streaks') || '{}'); st26[[l1.id, l2.id].sort().join('|')] = 0; localStorage.setItem('ewf_tag_loss_streaks', JSON.stringify(st26)); } catch (e) {}
         let pA = l1; let pB = l2;
         if (m2 === 'fire' || (m2 === 'neutral' && m1 === 'ice')) { pA = l2; pB = l1; }
         window.pendingMediaScrum = { partnerA: pA, partnerB: pB };
+        window.__ewfScrum26 = window.pendingMediaScrum;   // BATCH 26: resetQuickMatch wipes pendingMediaScrum between bouts
       }
     }
 
@@ -4948,6 +5021,8 @@ window.declareMatchWinner = function(resultData) {
     if (typeof saveRivalries === 'function') saveRivalries(filteredRiv);
     if (typeof unlockAchievement === 'function') unlockAchievement('grudge_settler');
     logText += ` 💀 BLOOD FEUD SETTLED!`;
+    // BATCH 26: the History page never said the war was over
+    try { const lz = (p.find(w => w && w.id !== primaryWinnerObj.id) || lastMatchLoser); if (typeof saveHistoryLog === 'function' && lz) saveHistoryLog(`💀 BLOOD FEUD SETTLED: ${primaryWinnerName.toUpperCase()} won the war against ${lz.name.toUpperCase()}!`, 'feud'); } catch (e) {}
     if (typeof logShowFalloutEvent === 'function') {
       logShowFalloutEvent('feud', `💀 BLOOD FEUD SETTLED: ${primaryWinnerName} ended the war!`);
     }
@@ -4965,8 +5040,11 @@ window.declareMatchWinner = function(resultData) {
     if (pool.length > 1) injuryVictim = pool[Math.floor(Math.random() * pool.length)];
   } catch (e) {}
 
+  // BATCH 26 (injury test): Book a Show renames upgraded bouts "Triple Threat Ambulance Match" / "Fatal 4-Way
+  // Hardcore Match", so the checks below never matched and those bouts could never injure anyone. Use the base stip.
+  const baseStip26 = String(activeBookedMatch.matchType || '').replace(/^(Triple Threat|Fatal 4-Way)\s+/i, '');
   let slambulanceCasualty = null;
-  if (allowInjuries && activeBookedMatch.matchType === "Ambulance Match" && injuryVictim) {
+  if (allowInjuries && baseStip26 === "Ambulance Match" && injuryVictim) {
     if (typeof processSlambulanceCasualty === 'function') {
       slambulanceCasualty = processSlambulanceCasualty(injuryVictim.id);
     } else if (typeof inflictInjury === 'function') {
@@ -4975,11 +5053,11 @@ window.declareMatchWinner = function(resultData) {
   }
 
   let hardcoreInjury = null;
-  const currentStip = (activeBookedMatch.matchType || '').toLowerCase();
+  const currentStip = baseStip26.toLowerCase();
   if (allowInjuries && (currentStip === 'tlc match' || currentStip === 'hardcore match' || currentStip === 'no disqualification') && injuryVictim) {
     if (Math.random() < 0.50) {
       const isMajor = Math.random() < 0.50;
-      let injResult = { severity: isMajor ? 'major' : 'minor', matchesRemaining: isMajor ? 5 : 1 };
+      let injResult = { severity: isMajor ? 'major' : 'minor', matchesRemaining: isMajor ? 3 : 1 };
       if (typeof inflictInjury === 'function') {
         injResult = inflictInjury(injuryVictim.id, isMajor ? 'major' : 'minor');
       }
@@ -4987,7 +5065,7 @@ window.declareMatchWinner = function(resultData) {
         victim: injuryVictim,
         isMajor: isMajor,
         severity: injResult ? injResult.severity : (isMajor ? 'major' : 'minor'),
-        matches: injResult ? injResult.matchesRemaining : (isMajor ? 5 : 1),
+        matches: injResult ? injResult.matchesRemaining : (isMajor ? 3 : 1),
         isHardcore: true
       };
     }
@@ -5000,7 +5078,7 @@ window.declareMatchWinner = function(resultData) {
   freshProfile.stats = freshProfile.stats || { matches: 0, furnitureMatches: 0 };
   freshProfile.stats.matches = (freshProfile.stats.matches || 0) + 1;
   const furnitureTypes = ['Tables Match', 'Ladder Match', 'TLC Match'];
-  if (furnitureTypes.includes(activeBookedMatch.matchType)) {
+  if (furnitureTypes.includes(baseStip26)) {
     freshProfile.stats.furnitureMatches = (freshProfile.stats.furnitureMatches || 0) + 1;
   }
   profile.stats = freshProfile.stats;
@@ -5013,7 +5091,7 @@ window.declareMatchWinner = function(resultData) {
       if (profile.stats.matches >= 5) unlockAchievement('workhorse_promoter');
       if (profile.stats.matches >= 10) unlockAchievement('television_mogul');
       if (isMysteryMatchMode) unlockAchievement('roulette_gambler');
-      if (activeBookedMatch.matchType === 'Submission Match') unlockAchievement('tap_out');
+      if (baseStip26 === 'Submission Match') unlockAchievement('tap_out');
       if (profile.stats.furnitureMatches >= 3) unlockAchievement('broken_furniture');
     }
     processNextPostMatchEvent();
@@ -5079,7 +5157,8 @@ window.declareMatchWinner = function(resultData) {
     } catch (e) {}
   }, 1200);
 
-  const rivalryEscalationResult = evaluatePostMatchRivalry(activeBookedMatch.participants);
+  // BATCH 26 (universe test): a blood feud blowoff ends the war, so it can't start a brand new feud between the same two
+  const rivalryEscalationResult = isBloodFeudBlowoff ? null : evaluatePostMatchRivalry(activeBookedMatch.participants);
 
   let bloodFeudInjury = null;
   // BATCH 23 (Nicko): one injury per match. A Blood Feud Slambulance / Hardcore match used to roll twice, and the
@@ -5088,7 +5167,7 @@ window.declareMatchWinner = function(resultData) {
     const rollInjury = Math.random() < 0.75;
     if (rollInjury) {
       const isMajor = Math.random() < 0.20;
-      let injResult = { severity: 'critical', matchesRemaining: isMajor ? 5 : 1 };
+      let injResult = { severity: 'critical', matchesRemaining: isMajor ? 3 : 1 };
       if (typeof inflictInjury === 'function') {
         injResult = inflictInjury(lastMatchLoser.id, isMajor);
       }
@@ -5359,7 +5438,7 @@ window.skipToMatchSummary = function() {
   }
   if (s.referee) recapHTML += `<div>👔 <strong>SPECIAL GUEST REFEREE:</strong> ${s.referee}</div>`;
   if (s.interference) recapHTML += `<div style="color:#ff4444;">🚨 <strong>RINGSIDE INCIDENT:</strong> Ambush by ${s.interference.toUpperCase()}!</div>`;
-  if (s.injuryInflicted) recapHTML += `<div style="color:#ff3333;">🚑 <strong>MEDICAL BULLETIN:</strong> ${s.injuryInflicted.victim.name.toUpperCase()} suffered ${s.injuryInflicted.severity.toUpperCase()} trauma (${s.injuryInflicted.matches} match shelf)!</div>`;
+  if (s.injuryInflicted) recapHTML += `<div style="color:#ff3333;">🚑 <strong>MEDICAL BULLETIN:</strong> ${s.injuryInflicted.victim.name.toUpperCase()} suffered ${s.injuryInflicted.severity.toUpperCase()} trauma (out for ${s.injuryInflicted.matches} week${s.injuryInflicted.matches === 1 ? '' : 's'})!</div>`;
   if (s.feudStatus) recapHTML += `<div style="color:#ffd700;">🔥 <strong>FEUD UPDATE:</strong> ${s.feudStatus}</div>`;
   if (s.padDrama) recapHTML += `<div style="color:#00e5ff;">🎹 <strong>MATCH DRAMA:</strong> ${s.padDrama}</div>`; // BATCH 15 ITEM 2
   if (activeBookedMatch.isCareerMatch) recapHTML += `<div style="color:#ff3333;">💀 <strong>CAREER OVER:</strong> ${loserNames} has been terminated from EWF!</div>`;
@@ -5613,6 +5692,14 @@ window.confirmAndLogMatchSummary = function() {
       if (window.checkEightLossRedemptionTrigger(savedLosers)) {
         return;
       }
+    }
+
+    // BATCH 26: a tag team that keeps losing faces the press straight after a single match
+    if ((window.pendingMediaScrum || window.__ewfScrum26) && !window.activeShowSession && typeof openMediaScrumModal === 'function') {
+      const ms = window.pendingMediaScrum || window.__ewfScrum26; window.pendingMediaScrum = null; window.__ewfScrum26 = null;
+      if (typeof closeVideoModal === 'function') closeVideoModal();
+      setTimeout(() => { try { openMediaScrumModal(ms.partnerA, ms.partnerB, currentMatchSummary); } catch (e) {} }, 350);
+      return;
     }
 
     // BATCH 7 ITEM 19: Hospital Escape / MITB Stalking chance after a quick match
@@ -6018,6 +6105,8 @@ window.finishAndArchiveShowToHistory = function() {
   if (boutsContainer) boutsContainer.innerHTML = '';
 
   window.activeShowSession = null;
+  // BATCH 26: the show has signed off, so a week has passed in the Medical Ward
+  try { if (typeof ewfInjuryWeekEnd === 'function') ewfInjuryWeekEnd(); } catch (e) {}
   setElDisplay('bookShowFinaleOverlay', 'none');
   setElDisplay('bookShowCardModal', 'none');
 
@@ -6041,10 +6130,11 @@ window.finishAndArchiveShowToHistory = function() {
       }
     }
 
-    if (window.pendingMediaScrum) {
-      const pA = window.pendingMediaScrum.partnerA;
-      const pB = window.pendingMediaScrum.partnerB;
-      window.pendingMediaScrum = null;
+    if (window.pendingMediaScrum || window.__ewfScrum26) {
+      const ms26 = window.pendingMediaScrum || window.__ewfScrum26;
+      const pA = ms26.partnerA;
+      const pB = ms26.partnerB;
+      window.pendingMediaScrum = null; window.__ewfScrum26 = null;
       if (typeof openMediaScrumModal === 'function') {
         openMediaScrumModal(pA, pB, currentMatchSummary);
       }
@@ -6278,7 +6368,8 @@ window.loadAndPlayYouTube = function(url, isCashIn = false, hideMITB = false, is
 
   const mitbHolder = typeof getMitbHolder === 'function' ? getMitbHolder() : null;
   const titles = typeof getTitleHolders === 'function' ? getTitleHolders() : {};
-  const activeChampIds = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
+  // BATCH 26 (Nicko): no Money in the Bank cash-ins on the tag team belts (a tag-only champ was offered one, and it went for the World title)
+  const activeChampIds = [titles.whc, titles.ic, titles.hardcore, titles.us].filter(Boolean);
   const isPlayingActiveChamp = !!(currentPlayingWrestler && activeChampIds.includes(currentPlayingWrestler.id));
 
   const mitbUiBtn = document.getElementById('mitbBtn');
@@ -6286,7 +6377,9 @@ window.loadAndPlayYouTube = function(url, isCashIn = false, hideMITB = false, is
   const rushBtn = document.getElementById('rushRingOverlayBtn');
 
   if (mitbUiBtn) {
-    if (!hideMITB && mitbHolder && isPlayingActiveChamp && currentPlayingWrestler.id !== mitbHolder.id) {
+    // BATCH 26 (Nicko): no cash-in by a briefcase holder who is already IN this match (John Cena was offered one)
+    const holderInMatch = !!(mitbHolder && typeof activeBookedMatch !== 'undefined' && activeBookedMatch && (activeBookedMatch.participants || []).some(p => p && p.id === mitbHolder.id));
+    if (!hideMITB && mitbHolder && isPlayingActiveChamp && currentPlayingWrestler.id !== mitbHolder.id && !holderInMatch) {
       mitbUiBtn.style.display = 'block';
       mitbUiBtn.innerText = `💼 CASH IN (${mitbHolder.name.toUpperCase()})!`;
       mitbUiBtn.onclick = (e) => {
@@ -6564,7 +6657,8 @@ window.triggerSlambulanceEvacuation = function(loser, isMajor) {
   }
 
   if (diag) {
-    const duration = isMajor ? '5 MATCHES' : '1 MATCH';
+    let n26 = isMajor ? 3 : 1; try { const r = getInjuries().find(i => i.id === loser.id); if (r) n26 = r.remaining; } catch (e) {}
+    const duration = `${n26} WEEK${n26 === 1 ? '' : 'S'}`;   // BATCH 26: injuries are in weeks
     diag.innerHTML = `
       CLASSIFICATION: ${isMajor ? 'CRITICAL TRAUMA' : 'MINOR INJURY'}<br>
       OFFICIAL MEDICAL SHELF: HOSPITALIZED FOR ${duration}!
@@ -6612,7 +6706,7 @@ window.triggerUniversalInjuryBulletin = function(superstar, isMajor, customDetai
   if (details) {
     details.innerHTML = `
       ${customDetails ? customDetails + '<br>' : ''}
-      DIAGNOSIS: ${isMajor ? 'CRITICAL TRAUMA (5 MATCHES INACTIVE)' : 'MINOR INJURY (1 MATCH INACTIVE)'}
+      DIAGNOSIS: ${(() => { let n = isMajor ? 3 : 1; try { const r = getInjuries().find(i => i.id === superstar.id); if (r) n = r.remaining; } catch (e) {} return (isMajor ? 'CRITICAL TRAUMA' : 'MINOR INJURY') + ` (OUT FOR ${n} WEEK${n === 1 ? '' : 'S'})`; })()}
     `;
   }
 

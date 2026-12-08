@@ -611,10 +611,18 @@
           if (st) { st.used = true; st.table = (st.table || 0) + 1; }
           if (E15) {
             E15.banner("THROUGH THE TABLE! IT'S OVER!", 'linear-gradient(180deg,#ff6d00,#5a2600)');
-            setTimeout(() => {
-              if (m.formatKey === 'tag' || m.formatKey === 'handicap') E15.crownYourWinner('Through the Table');
-              else E15.crownYourWinner('Through the Table');
-            }, 1300);
+            // BATCH 26 (Nicko): CROWN YOUR WINNER waits until the table smash has finished playing (it came in too early)
+            let crowned = false;
+            const crown = () => { if (crowned) return; crowned = true; E15.crownYourWinner('Through the Table'); };
+            const au = window.__ewfPadLastAudio;
+            if (au && !au.ended && !au.paused) {
+              au.addEventListener('ended', () => setTimeout(crown, 300), { once: true });
+              au.addEventListener('error', () => setTimeout(crown, 300), { once: true });
+              const left = (isFinite(au.duration) && au.duration > 0) ? Math.max(0, au.duration - (au.currentTime || 0)) : 6;
+              setTimeout(crown, Math.min(12000, left * 1000 + 1500));   // safety net
+            } else {
+              setTimeout(crown, 1300);
+            }
           }
           return;
         }

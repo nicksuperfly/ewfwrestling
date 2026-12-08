@@ -685,6 +685,10 @@
     .telemetry-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: 'Russo One', sans-serif; text-transform: uppercase; }
     .telemetry-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; letter-spacing: 0.8px; color: #ffffff; }
     .telemetry-match-type { color: #00e5ff; text-shadow: 0 0 8px rgba(0, 229, 255, 0.6); }
+    /* BATCH 26 (Nicko): the match type jumped between one and two lines as the clock's width changed.
+       The clock and PADS button keep a fixed size, the match type stays on one line (js/17 shrinks long names to fit). */
+    .telemetry-row > * { flex: none; }
+    .telemetry-row > .telemetry-match-type { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; }
 
     /* RED NEON ORBITRON DIGITAL SCOREBOARD */
     .telemetry-clock, #telemetryMatchClock {
@@ -703,6 +707,9 @@
       align-items: center !important;
       justify-content: center !important;
       line-height: 1 !important;
+      font-variant-numeric: tabular-nums !important;
+      min-width: 8.2rem !important;
+      box-sizing: border-box !important;
     }
 
     .telemetry-title-strip { display: none; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(90deg, rgba(212, 175, 55, 0.15), rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0.15)); border: 1px solid #ffd700; padding: 4px 8px; box-shadow: 0 0 10px rgba(255, 215, 0, 0.35); font-family: 'Russo One', sans-serif; font-size: 0.74rem; color: #ffd700; text-shadow: 0 0 6px #000; letter-spacing: 1px; }
@@ -738,7 +745,13 @@
     .mc-title-box { display: flex; align-items: center; justify-content: center; }
     .mc-title-belt { max-height: 85px; max-width: 200px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(255, 215, 0, 0.85)); animation: popIn 0.6s ease forwards; }
     .mc-vs-badge { font-family: 'Russo One', sans-serif; font-size: clamp(2.8rem, 6vw, 4.4rem); color: #ffffff; letter-spacing: 2px; text-shadow: 0 0 15px #0066ff, 0 0 25px #ff3333, 0 6px 12px #000000; line-height: 1; position: relative; }
-    .mc-referee-badge { background: rgba(12, 12, 18, 0.9); border: 1.5px solid #ffd700; padding: 4px 12px; border-radius: 0; font-family: 'Russo One', sans-serif; font-size: 0.72rem; color: #ffd700; letter-spacing: 1px; text-transform: uppercase; box-shadow: 0 0 12px rgba(255, 215, 0, 0.4); }
+    /* BATCH 26 (Nicko): the referee badge, with the ref's face in a black-and-white stripe ring */
+    .mc-referee-badge { align-items: center; gap: 10px; background: linear-gradient(180deg, rgba(24, 24, 30, 0.96), rgba(6, 6, 10, 0.96)); border: 2px solid #ffd700; padding: 5px 18px 5px 5px; border-radius: 0; font-family: 'Russo One', sans-serif; color: #fff; text-transform: uppercase; box-shadow: 0 0 14px rgba(255, 215, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.6); }
+    .mc-referee-badge .ref-face { flex: none; width: 58px; height: 58px; border-radius: 50%; padding: 3px; box-sizing: border-box; background: repeating-linear-gradient(90deg, #ffffff 0 6px, #111111 6px 12px); box-shadow: 0 0 0 2px #ffd700; }
+    .mc-referee-badge .ref-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center top; display: block; border: 2px solid #000; box-sizing: border-box; }
+    .mc-referee-badge .ref-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+    .mc-referee-badge .ref-lbl { font-size: 0.62rem; letter-spacing: 2px; color: #ffd700; }
+    .mc-referee-badge .ref-name { font-size: 1.35rem; letter-spacing: 1.5px; color: #ffffff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 215, 0, 0.35); white-space: nowrap; }
     .mc-stipulation-banner { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 960px; background: linear-gradient(90deg, transparent 0%, rgba(18, 18, 26, 0.92) 20%, rgba(18, 18, 26, 0.92) 80%, transparent 100%); border-top: 1.5px solid rgba(255, 215, 0, 0.8); border-bottom: 1.5px solid rgba(255, 215, 0, 0.8); padding: 5px 20px; font-family: 'Russo One', sans-serif; font-size: clamp(0.72rem, 1.4vw, 0.95rem); color: #ffd700; letter-spacing: 2px; text-transform: uppercase; text-align: center; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); z-index: 12; }
     .mc-progress-track { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(255, 255, 255, 0.15); z-index: 20; }
     .mc-progress-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #0066ff 0%, #ffffff 50%, #ff3333 100%); box-shadow: 0 0 10px #ffffff; }

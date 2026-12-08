@@ -58,6 +58,7 @@
     if (since >= 4 || Math.random() < 1 / 3) runAttack(false);
   }
 
+  window.ewfSethAttackTest = () => runAttack(true);   // test hook (used by the automated checks)
   function runAttack(test) {
     const P = window.EWFP;
     if (!P || !P._scene) return;
@@ -98,7 +99,16 @@
     T(3700, () => {
       if (att) att.remove();
       let clueEl;
-      if (clue.key === 'graffiti') { clueEl = document.createElement('div'); clueEl.className = 'ewf20-graffiti'; clueEl.textContent = 'BURN IT DOWN'; sfx('spray_paint.mp3', 0.9); }
+      if (clue.key === 'graffiti') {
+        // BATCH 26 (Nicko): real spray paint (the DX spray font), with drips running down and paint flecks
+        try { if (window.ewfDxArt) window.ewfDxArt.styles(); } catch (e) {}   // loads the spray paint font
+        clueEl = document.createElement('div'); clueEl.className = 'ewf20-graffiti';
+        let extra = '';
+        for (let i = 0; i < 9; i++) extra += `<i class="drip" style="left:${6 + i * 10.5 + Math.random() * 6}%; height:${22 + Math.random() * 70}px; width:${4 + Math.random() * 4}px; animation-delay:${1 + Math.random() * 0.8}s; animation-duration:${1.8 + Math.random() * 1.6}s;"></i>`;
+        for (let i = 0; i < 26; i++) { const sz = 2 + Math.random() * 6; extra += `<i class="fleck" style="left:${-6 + Math.random() * 112}%; top:${-25 + Math.random() * 150}%; width:${sz}px; height:${sz}px; animation-delay:${0.2 + Math.random() * 0.9}s;"></i>`; }
+        clueEl.innerHTML = `<span class="txt">BURN IT DOWN</span>${extra}`;
+        sfx('spray_paint.mp3', 0.9);
+      }
       else if (clue.key === 'cctv') { clueEl = document.createElement('img'); clueEl.className = 'ewf20-cctv'; clueEl.src = 'clue_cctv.png'; sfx('cctv_static.mp3', 0.5); }
       else { clueEl = document.createElement('img'); clueEl.className = 'ewf20-clue'; clueEl.src = clue.key === 'vest' ? 'clue_vest.png' : 'clue_blueprint.png'; }
       clueEl.onerror = function () { this.remove(); };
@@ -115,7 +125,7 @@
       saveArc(s);
       U().histLog(`🕵️ MYSTERY ATTACK #${n}: ${victim.name.toUpperCase()} was found laid out backstage! Clue: ${clue.log}.`, 'interference');
       const askNow = s.attacks.length >= 3 && !s.guess && !s.asked;
-      P._update(`<b>${esc(victim.name)}</b> has been found laid out backstage. Nobody saw who did it!${hurt ? ' <span style="color:#ff8a80">🩼 Minor injury: out for 1 match.</span>' : ''}<br>${clue.text}` +
+      P._update(`<b>${esc(victim.name)}</b> has been found laid out backstage. Nobody saw who did it!${hurt ? ' <span style="color:#ff8a80">🩼 Minor injury: out for 1 week.</span>' : ''}<br>${clue.text}` +
         (suspect ? `<br><span style="color:#aaa"><i>Commentary: "My money's on <b>${esc(suspect.name)}</b>... but who knows?"</i></span>` : ''),
         [{ label: askNow ? '🕵️ WHO DO YOU THINK IT IS?' : '🔍 KEEP INVESTIGATING', cls: askNow ? 'gold' : 'red', fn: () => { try { P._closeScene(); } catch (e) {} if (askNow) askGuess(false, null); if (typeof renderGrid === 'function') renderGrid(); } }]);
       if (s.attacks.length === 1) U().bret('mysteryAttacker', `Something's not right backstage, GM... <b>someone</b> is attacking superstars, and they leave a <b>clue</b> every time. Keep your eyes open. Can you work out who it is before they're unmasked?`, 900);

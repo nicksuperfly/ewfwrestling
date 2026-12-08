@@ -178,7 +178,7 @@ const defaultWrestlers = [
   },
   { 
     id: 'default-mankind', 
-    heelTendency: 'unlikely', // BATCH 13: likely / neutral / unlikely to turn bad guy
+    heelTendency: 'neutral', // BATCH 13: likely / neutral / unlikely to turn bad guy
     name: "Mankind", 
     image: "mankind.png", 
     poseImage: "mankind_pose.png", 
@@ -952,9 +952,25 @@ window.playSlambulanceAudio = function() {
 
 // Batch 10: OH MY GOD! sting, boosted through Web Audio so it cuts through the entrance video
 window._omgBuffer = null;
-window.playOhMyGodSting = function() {
+// BATCH 26 (Nicko): when the moment is about a superstar with their OWN sting (they run in, make the save, return...),
+// that plays instead: Stone Cold = stonecold.mp3, Triple H = thegame.mp3. Add more here.
+// Pass who it's about, or set window.__ewfOmgHint = { who, at: Date.now() } just before.
+window.EWF_OWN_STINGS = { 'default-stonecold': 'stonecold.mp3', 'default-tripleh': 'thegame.mp3' };
+window._omgBuffers = {};
+const ewfStingEls = {};
+window.playOhMyGodSting = function(who) {
+  let ids = [];
+  try {
+    const h = window.__ewfOmgHint;
+    const src = who != null ? who : (h && Date.now() - h.at < 15000 ? h.who : null);
+    ids = [].concat(src || []).map(x => x && (x.id || x)).filter(Boolean);
+    window.__ewfOmgHint = null;
+  } catch (e) {}
+  const own = ids.map(id => window.EWF_OWN_STINGS[id]).find(Boolean);
+  const file = own || 'ohmygod.mp3';
+  const el = own ? (ewfStingEls[own] || (ewfStingEls[own] = new Audio(own))) : ohMyGodSound;
   const fallback = () => {
-    try { ohMyGodSound.volume = 1.0; ohMyGodSound.currentTime = 0; ohMyGodSound.play().catch(() => {}); } catch (e) {}
+    try { el.volume = 1.0; el.currentTime = 0; el.play().catch(() => {}); } catch (e) {}
   };
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -970,9 +986,9 @@ window.playOhMyGodSting = function() {
       src.connect(gain); gain.connect(comp); comp.connect(ctx.destination);
       src.start();
     };
-    if (window._omgBuffer) return fire(window._omgBuffer);
-    fetch('ohmygod.mp3').then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const pr = ctx.decodeAudioData(a, res, rej); if (pr && pr.catch) pr.catch(() => {}); }))
-      .then(buf => { window._omgBuffer = buf; fire(buf); }).catch(fallback);
+    if (window._omgBuffers[file]) return fire(window._omgBuffers[file]);
+    fetch(file).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const pr = ctx.decodeAudioData(a, res, rej); if (pr && pr.catch) pr.catch(() => {}); }))
+      .then(buf => { window._omgBuffers[file] = buf; if (file === 'ohmygod.mp3') window._omgBuffer = buf; fire(buf); }).catch(fallback);
   } catch (e) { fallback(); }
 };
 

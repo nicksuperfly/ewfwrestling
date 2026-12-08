@@ -486,12 +486,12 @@
         try { inj = getInjuries() || []; } catch (e) {}
         const cards = inj.map(i => {
           const wr = byId(i.id); if (!wr) return '';
-          const total = i.severity === 'major' ? Math.max(5, i.remaining) : Math.max(1, i.remaining);
+          const total = Math.max(i.total || (i.severity === 'major' ? 3 : 1), i.remaining);   // BATCH 26: weeks
           const done = Math.round(((total - i.remaining) / total) * 100);
           return `<div class="ewf18-inj">${head(wr)}<div class="info"><div class="nm">${esc(wr.name)}</div>
             <div class="sev">${i.severity === 'major' ? '🚑 MAJOR INJURY' : '🩹 MINOR INJURY'}</div>
             <div class="bar"><i style="width:${Math.max(6, done)}%"></i></div>
-            <div class="back">BACK IN ${i.remaining} MATCH${i.remaining === 1 ? '' : 'ES'}</div></div>
+            <div class="back">BACK IN ${i.remaining} WEEK${i.remaining === 1 ? '' : 'S'}${i.fresh ? ' (AFTER THIS SHOW)' : ''}</div></div>
             <button type="button" class="action-btn btn-red" onclick="clearInjury('${esc(wr.id)}')">CLEAR</button></div>`;
         }).join('');
         if (cards) { c.className = 'ewf18-ward'; c.innerHTML = cards; }

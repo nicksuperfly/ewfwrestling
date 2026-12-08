@@ -93,23 +93,29 @@ function inflictInjury(wrestlerId, forcedSeverity = null) {
   const gmLevel = typeof getGMLevel === 'function' ? getGMLevel() : 1;
   if (gmLevel < 3) return null;
 
+  // BATCH 26 (Nicko): injuries are counted in WEEKS. A week is one whole show, or one match played on its own
+  // (Choose Your Match, Mystery Match, Create a Match). Minor = 1 week, major = 3 weeks (now and then 4).
+  // Hurt during a show? The rest of that show doesn't count as one of their weeks ("fresh").
   let severity = 'minor';
   let matchesRemaining = 1;
+  const majorWeeks = () => (Math.random() < 0.25 ? 4 : 3);
 
   if (forcedSeverity === 'major' || forcedSeverity === true) {
     severity = 'major';
-    matchesRemaining = 5;
+    matchesRemaining = majorWeeks();
   } else if (forcedSeverity === 'minor' || forcedSeverity === false) {
     severity = 'minor';
     matchesRemaining = 1;
   } else {
     const isMinor = Math.random() < 0.75;
     severity = isMinor ? 'minor' : 'major';
-    matchesRemaining = isMinor ? 1 : 5;
+    matchesRemaining = isMinor ? 1 : majorWeeks();
   }
 
   let injuries = getInjuries().filter(i => i.id !== wrestlerId);
-  injuries.push({ id: wrestlerId, remaining: matchesRemaining, severity: severity });
+  const rec = { id: wrestlerId, remaining: matchesRemaining, total: matchesRemaining, severity: severity };
+  if (window.activeShowSession) rec.fresh = true;
+  injuries.push(rec);
   saveInjuries(injuries);
   if (typeof renderGrid === 'function') renderGrid();
   renderUniverseInjuriesTab();
@@ -134,7 +140,21 @@ function clearInjury(wrestlerId) {
   renderUniverseInjuriesTab();
 }
 
+// BATCH 26 (Nicko): injuries count down in weeks. Inside a show nothing changes until the show signs off
+// (ewfInjuryWeekEnd is called then); a match played on its own is a whole week.
 function tickDownInjuriesAfterMatch() {
+  if (window.activeShowSession) { window.activeShowSession.__injWeek = true; return; }
+  ewfInjuryWeekEnd();
+}
+
+function ewfInjuryWeekEnd() {
+  // BATCH 26: this is also THE end of the week for the whole universe (bad blood cooling, feuds fizzling,
+  // bad guys winning the fans back). Anything that wants to know registers in window.__ewfWeekHooks.
+  try {
+    const wk = (parseInt(localStorage.getItem('ewf_week_no') || '0', 10) || 0) + 1;
+    localStorage.setItem('ewf_week_no', String(wk));
+    (window.__ewfWeekHooks || []).forEach(f => { try { f(wk); } catch (e) { console.warn('week hook', e); } });
+  } catch (e) {}
   let injuries = getInjuries();
   if (injuries.length === 0) return;
 
@@ -142,11 +162,8 @@ function tickDownInjuriesAfterMatch() {
   const allWrestlers = getUnlockedWrestlers();
 
   injuries.forEach(inj => {
-    if (!activeBookedMatch.participants.some(c => c.id === inj.id)) {
-      inj.remaining -= 1;
-    }
-
-    // BATCH 15 ITEM 27: the old shock return is replaced by the injury revenge interference (js/11)
+    if (inj.fresh) { delete inj.fresh; updated.push(inj); return; }   // hurt this week: their weeks start now
+    inj.remaining -= 1;
 
     if (inj.remaining <= 0) {
       const w = allWrestlers.find(item => item.id === inj.id);
@@ -163,6 +180,10 @@ function tickDownInjuriesAfterMatch() {
   if (typeof renderGrid === 'function') renderGrid();
   renderUniverseInjuriesTab();
 }
+window.ewfInjuryWeekEnd = ewfInjuryWeekEnd;
+window.ewfWeekNo = () => parseInt(localStorage.getItem('ewf_week_no') || '0', 10) || 0;
+// a friendly "N week(s)" for the screens
+window.ewfWeeks = n => `${n} WEEK${n === 1 ? '' : 'S'}`;
 
 // --- BATCH 6 ITEM 5: EXILED SUPERSTARS LIGHTS-OUT COMEBACK & TOP-LAYER VIDEO MOUNT ---
 function getBanishedWrestlerIds() {
@@ -196,6 +217,7 @@ window.cleanupReinstatementOverlays = function() {
 
 window.reinstateBanishedWrestler = function(wrestlerId) {
   if (!wrestlerId) return;
+  window.__ewfOmgHint = { who: wrestlerId, at: Date.now() };   // BATCH 26
 
   let banished = getBanishedWrestlerIds().filter(id => id !== wrestlerId);
   localStorage.setItem('ewf_vault_banished', JSON.stringify(banished));
@@ -701,13 +723,21 @@ function addOrUpdateRivalry(w1Id, w2Id, origin, heat = 1) {
   if (existingIdx >= 0) {
     const oldHeat = rivalries[existingIdx].heat || 1;
     rivalries[existingIdx].heat = Math.min(3, oldHeat + 1);
+    try { rivalries[existingIdx].wk = window.ewfWeekNo ? window.ewfWeekNo() : 0; } catch (e) {}   // BATCH 26: it flared up, so it's alive
     if (rivalries[existingIdx].heat === 3 && oldHeat < 3) {
       reachedTier3 = true;
       targetFeud = rivalries[existingIdx];
     }
   } else {
-    if (rivalries.length >= 3) { rivalries.shift(); }
-    const newRiv = { id: 'riv-' + Date.now(), w1: w1Id, w2: w2Id, origin: origin, heat: heat };
+    // BATCH 26 (universe test): the oldest feud used to be dropped silently when a 4th started, even a BLOOD FEUD
+    // that was booked for the next show. Now only a simmering (heat 1) feud can make way; if all three are hotter,
+    // the new one doesn't start.
+    if (rivalries.length >= 3) {
+      const cold = rivalries.findIndex(r => r && (r.heat || 1) <= 1);
+      if (cold < 0) return false;
+      rivalries.splice(cold, 1);
+    }
+    const newRiv = { id: 'riv-' + Date.now(), w1: w1Id, w2: w2Id, origin: origin, heat: heat, wk: (window.ewfWeekNo ? window.ewfWeekNo() : 0) };
     rivalries.push(newRiv);
     if (heat === 3) {
       reachedTier3 = true;
@@ -781,7 +811,7 @@ function promptResetUniverse() {
   try {
     const keysToRemove = [
       'championship_holders', 'championship_defenses', 'custom_alliances', 'ewf_rivalries',
-      'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
+      'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_week_no', 'ewf_legends_reunited', 'ewf_walkdown_xp',
       'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
       'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'ewf_vault_banished',
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
@@ -1033,7 +1063,7 @@ function logPromoPlay(wrestlerId) {
    -------------------------------------------------------------------------- */
 const EWF_BACKUP_KEYS = [
   'championship_holders', 'championship_defenses', 'custom_alliances', 'ewf_rivalries',
-  'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_legends_reunited', 'ewf_walkdown_xp',
+  'mitb_holder', 'kotr_holder', 'ewf_kotr_winner_id', 'ewf_injuries', 'ewf_pending_return_ambush', 'ewf_injury_attackers', 'ewf_week_no', 'ewf_legends_reunited', 'ewf_walkdown_xp',
   'kotr_ic_mandatory', 'rumble_whc_mandatory', 'main_event_history', 'ewf_show_history', 'ewf_milestones',
   'ewf_hof_inductees', 'ewf_gm_profile', 'ewf_unlocked_vault_ids', 'custom_wrestlers',
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
@@ -1315,7 +1345,11 @@ function igniteManualFeud() {
     alert(`🔥 ONE FEUD AT A TIME!\n\n${nm(busy)} is already feuding with ${nm(with19)}. Settle that one first (tap SETTLE on their feud).`);
     return;
   }
-  addOrUpdateRivalry(a, b, "Manual Roster Feud", heat);
+  if (addOrUpdateRivalry(a, b, "Manual Roster Feud", heat) === false) {
+    // BATCH 26: three hot feuds already going (the oldest simmering one makes way, but none is simmering)
+    alert("🔥 THREE BIG FEUDS ARE ALREADY RAGING!\n\nSettle one of them first (tap SETTLE on a feud), then start this one.");
+    return;
+  }
   renderFeudsListUI();
 }
 
@@ -1340,7 +1374,7 @@ function renderUniverseInjuriesTab() {
           <img src="${w.image}" style="width:36px; height:36px; border:1px solid #fff; object-fit:cover;" onerror="handleImgError(this, '${w.id}')">
           <div>
             <div style="font-family:'Russo One'; font-size:0.88rem; color:#fff;">${w.name}</div>
-            <div style="font-size:0.75rem; color:#ff6666;">${inj.severity.toUpperCase()} INJURY: ${inj.remaining} match(es) remaining</div>
+            <div style="font-size:0.75rem; color:#ff6666;">${inj.severity.toUpperCase()} INJURY: out for ${inj.remaining} week${inj.remaining === 1 ? '' : 's'}</div>
           </div>
         </div>
         <button class="action-btn btn-red" style="padding:4px 8px; font-size:0.65rem;" onclick="clearInjury('${w.id}')">CLEAR ➔</button>
@@ -2195,7 +2229,7 @@ function checkEmergencyBoardroomBanner() {
     if (t.id) {
       const inj = injuries.find(i => i.id === t.id && i.severity === 'major');
       if (inj) {
-        showBoardroomDecreePrompt(t.id, t.code, t.name, t.img, `Major Medical Trauma (${inj.remaining} Matches)`);
+        showBoardroomDecreePrompt(t.id, t.code, t.name, t.img, `Major Medical Trauma (${inj.remaining} Week${inj.remaining === 1 ? '' : 's'})`);
         return;
       }
     }
@@ -2768,7 +2802,8 @@ window.checkEightLossRedemptionTrigger = function(loserList) {
     if (activeChamps.includes(loser.id)) continue;
 
     const streak = getSuperstarConsecutiveLosses(loser.id);
-    if (streak < 8) {
+    // BATCH 26 (Nicko): 8 losses in a row almost never happened. 5 is plenty.
+    if (streak < 5) {
       if (seenMap[loser.id]) {
         delete seenMap[loser.id];
         localStorage.setItem('ewf_eight_loss_redemption_seen', JSON.stringify(seenMap));
@@ -2776,13 +2811,13 @@ window.checkEightLossRedemptionTrigger = function(loserList) {
       continue;
     }
 
-    if (streak === 8 && !seenMap[loser.id]) {
+    if (streak === 5 && !seenMap[loser.id]) {
       seenMap[loser.id] = true;
       localStorage.setItem('ewf_eight_loss_redemption_seen', JSON.stringify(seenMap));
 
       if (window.activeShowSession) {
         window.pendingEightLossRedemption = loser;
-        logShowFalloutEvent('cutscene', `🎙️ BROADCAST DESK APPEAL: Bret Hart & Happy Corbin debated ${loser.name.toUpperCase()}'s 0-8 slump — GM Ellis granted a #1 Contender Title Shot Lock!`);
+        logShowFalloutEvent('cutscene', `🎙️ BROADCAST DESK APPEAL: Bret Hart & Happy Corbin debated ${loser.name.toUpperCase()}'s 0-5 slump — GM Ellis granted a #1 Contender Title Shot Lock!`);
         return true;
       }
 
@@ -2852,7 +2887,7 @@ window.openCommentaryRedemptionModal = function(superstar) {
         🎙️ EWF BROADCAST DESK // BRET HART & HAPPY CORBIN 🎙️
       </div>
       <div style="font-family:'Russo One', sans-serif; font-size:0.78rem; color:#ff4d4d; letter-spacing:1px; margin-top:3px; text-shadow:0 2px 6px #000;">
-        ⚠️ 8-MATCH LOSING STREAK ALERT: ${starNameUpper} (0–8 SLUMP)
+        ⚠️ 5-MATCH LOSING STREAK ALERT: ${starNameUpper} (0–5 SLUMP)
       </div>
     </div>
 
@@ -3270,6 +3305,9 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
     }
 
     if (story.type === 'injury_feud' && gmLevel < 3) return false;
+    // BATCH 26 (Nicko): straight after two superstars fight each other, a story about one of them COSTING the other
+    // a win makes no sense (Mankind lost to Stone Cold, then "costed Stone Cold a crucial win"). Not for that pair.
+    if (forcedA && forcedB && /COSTING \{Superstar [AB]\}/i.test(story.text || '')) return false;
     if (EWF_CHAMP_B_STORIES.includes(story.id)) {
       if (forcedA && forcedB) { if (!ewfBeltOf(forcedA.id) && !ewfBeltOf(forcedB.id)) return false; }
       else if (!allWrestlers.some(w => ewfBeltOf(w.id))) return false;
@@ -3506,7 +3544,7 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
     if (result) {
       addOrUpdateRivalry(activeStoryWrestlerA.id, activeStoryWrestlerB.id, activeStoryline.matchMatch, 2);
       if (typeof saveHistoryLog === 'function') {
-        saveHistoryLog(`🚑 HOSPITAL ADMISSION: ${activeStoryWrestlerB.name.toUpperCase()} suffered a ${result.severity.toUpperCase()} injury (${result.matchesRemaining} match out)!`, 'medical');
+        saveHistoryLog(`🚑 HOSPITAL ADMISSION: ${activeStoryWrestlerB.name.toUpperCase()} suffered a ${result.severity.toUpperCase()} injury (out for ${result.matchesRemaining} week${result.matchesRemaining === 1 ? '' : 's'})!`, 'medical');
       }
     }
   } else if (activeStoryline.type === 'feud') {
@@ -3856,7 +3894,7 @@ function handleCardClick(wrestler) {
   } else {
     const injury = getInjuryRecord(wrestler.id);
     if (injury) {
-      if (confirm(`🚑 ${wrestler.name} is in hospital with a ${injury.severity.toUpperCase()} injury (${injury.remaining} match sitting out)!\n\nGrant immediate medical clearance?`)) {
+      if (confirm(`🚑 ${wrestler.name} is in hospital with a ${injury.severity.toUpperCase()} injury (out for ${injury.remaining} week${injury.remaining === 1 ? '' : 's'})!\n\nGrant immediate medical clearance?`)) {
         clearInjury(wrestler.id);
       }
       return;
@@ -3931,7 +3969,7 @@ function renderGrid() {
                                  (locks.rumbleWhc && titles.whc === wrestler.id && locks.rumbleWhc !== wrestler.id);
       if (isMandatoryPending && !isInjured) card.classList.add('mandatory-pending');
 
-      let injuryBadgeHTML = isInjured ? `<div class="injury-badge">${injury.severity === 'major' ? '💊' : '🩹'} ${injury.severity.toUpperCase()} (${injury.remaining}M)</div>` : '';
+      let injuryBadgeHTML = isInjured ? `<div class="injury-badge">${injury.severity === 'major' ? '💊' : '🩹'} ${injury.severity.toUpperCase()} (${injury.remaining}W)</div>` : '';
 
       let rivalBadgeHTML = '';
       if (!isInjured) {
@@ -4296,7 +4334,7 @@ window.renderGrid = renderGrid;
   openCareerContractModal = career;          // the blood feud showdown calls it by name
   window.openCareerContractModal = career;
 
-  // 5. AT THE COMMENTARY DESK (8 losses in a row)
+  // 5. AT THE COMMENTARY DESK (5 losses in a row, was 8)
   const oldComm = window.openCommentaryRedemptionModal;
   window.openCommentaryRedemptionModal = function (star) {
     if (!P() || !star) return oldComm.apply(this, arguments);
@@ -4312,7 +4350,7 @@ window.renderGrid = renderGrid;
     show({
       bg: 'commentary_desk_bg.png', title: '🎙️ AT THE COMMENTARY DESK', titleBg: 'linear-gradient(180deg,#1565c0,#0d2a5c)', comm: false,
       objects: [{ src: star.image, style: 'right:5%; top:13%; width:15%; border:4px solid #ffd700; border-radius:6px; box-shadow:0 0 24px rgba(0,0,0,.9);', cls: 'pop', delay: 300 }],
-      text: `Happy Corbin can't stop laughing: <b>${star.name}</b> has lost <b>8 in a row</b>! But Bret has news... GM Ellis is giving ${star.name} a shot at the <b>${tName}</b>!`,
+      text: `Happy Corbin can't stop laughing: <b>${star.name}</b> has lost <b>5 in a row</b>! But Bret has news... GM Ellis is giving ${star.name} a shot at the <b>${tName}</b>!`,
       buttons: [
         { label: '⚔️ TITLE MATCH NOW', cls: 'red', fn: pick('now') },
         { label: '📋 NEXT SHOW', cls: 'gold', fn: pick('next_card') },

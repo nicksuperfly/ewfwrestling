@@ -802,6 +802,67 @@
     'vault-johncena': { y: 0.68 }, 'default-mankind': { y: 0.68 }, 'default-sethrollins': { y: 0.68 }, 'vault-cmpunk': { y: 0.72 }, 'default-shawnmichaels': { y: 0.70 }
   };
   window.ewfBeltFit = id => BELT_FIT[id] || { y: WAIST24 };
+
+  /* BATCH 26 (Nicko): BELT DESIGNS. Some titles come in more than one design (the WWF World title that came with
+     Kane's figure, Cena's US spinner). Ellis picks which one the new champion wears on the celebration screen, and it
+     stays for that whole reign, everywhere the belt shows. A new reign starts from the standard belt again. */
+  const DESIGN_KEY = 'ewf_belt_choice';
+  const DESIGNS = {
+    whc: [{ src: 'whc.png', name: 'EWF' }, { src: 'whc_wwf.png', name: 'WWF', when: () => { try { return getUnlockedWrestlers().some(w => w.id === 'default-kane'); } catch (e) { return false; } } }],
+    us: [{ src: 'us_title.png', name: 'CLASSIC' }, { src: 'us_title_cena.png', name: 'SPINNER' }]
+  };
+  const designsFor = code => (DESIGNS[code] || []).filter(d => !d.when || d.when());
+  function chosenDesign(code) {   // the design for the CURRENT reign, or null for the standard look
+    try {
+      const c = (LS.get(DESIGN_KEY, {}) || {})[code];
+      const h = getTitleHolders() || {};
+      if (c && c.holder && c.holder === h[code]) return c.src;
+    } catch (e) {}
+    return null;
+  }
+  function chooseDesign(code, holder, src) { const all = LS.get(DESIGN_KEY, {}) || {}; all[code] = { holder, src }; LS.set(DESIGN_KEY, all); swapBeltImages(); }
+  window.ewfBeltDesign = chosenDesign;
+  // the US belt already goes through one function: use the reign's choice first
+  function wrapUsImg() {
+    const orig = window.ewfUsImg;
+    if (typeof orig !== 'function' || orig.__b26) return;
+    const w = function (holderId) { const h = (getTitleHolders() || {}); const c = chosenDesign('us'); if (c && holderId && holderId === h.us) return c; return orig.apply(this, arguments); };
+    w.__b26 = true; window.ewfUsImg = w; try { ewfUsImg = w; } catch (e) {}
+  }
+  // the World title picture is used all over the app: swap it wherever it shows while this reign's design is set
+  function swapBeltImages() {
+    const c = chosenDesign('whc');
+    document.querySelectorAll('img').forEach(img => {
+      if (img.closest && img.closest('.ewf26-designs')) return;
+      const src = img.getAttribute('src') || '';
+      if (img.dataset.ewfWhc && src === img.dataset.ewfWhcTo && (!c || c !== src)) { img.setAttribute('src', img.dataset.ewfWhc); delete img.dataset.ewfWhc; delete img.dataset.ewfWhcTo; return; }
+      if (c && c !== 'whc.png' && /(^|\/)whc\.png$/.test(src)) { img.dataset.ewfWhc = src; img.dataset.ewfWhcTo = c; img.setAttribute('src', c); }
+    });
+  }
+  // the picker on the celebration screen
+  function addDesignPicker(el, code, holder) {
+    const opts = designsFor(code);
+    if (opts.length < 2 || !el) return;
+    const belt = el.querySelector('.belt');
+    const cur = chosenDesign(code) || (code === 'us' && typeof window.ewfUsImg === 'function' ? window.ewfUsImg(String(holder)) : opts[0].src);
+    const row = document.createElement('div');
+    row.className = 'ewf26-designs';
+    row.innerHTML = `<div class="lbl">WHICH BELT IS THE CHAMP WEARING?</div><div class="opts">${opts.map(o => `<button type="button" data-src="${esc(o.src)}" class="${o.src === cur ? 'on' : ''}"><img src="${esc(o.src)}" alt=""><span>${esc(o.name)}</span></button>`).join('')}</div>`;
+    row.querySelectorAll('button').forEach(b => {
+      b.querySelector('img').onerror = () => b.remove();   // the picture isn't in the folder yet
+      b.onclick = () => {
+        row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        const src = b.getAttribute('data-src');
+        chooseDesign(code, holder, src);
+        if (belt) { belt.src = src; try { belt.animate([{ transform: 'translateX(-50%) scale(.6)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 350, easing: 'cubic-bezier(.2,1.4,.4,1)' }); } catch (e) {} }
+        try { const a = new Audio('title_clink.mp3'); a.volume = .8; a.play().catch(() => {}); } catch (e) {}
+      };
+    });
+    if (belt && cur) belt.src = cur;
+    el.appendChild(row);
+    setTimeout(() => { if (row.querySelectorAll('button').length < 2) row.remove(); }, 1500);
+  }
+
   const CH_BELTS = {
     whc: ['World Heavyweight Championship', () => 'whc.png'],
     ic: ['Intercontinental Championship', () => 'ic_title.png'],
@@ -831,6 +892,35 @@
     LS.set(CH_KEY, { h, log: lastTitleLog() });
   };
   let chShowKey = 'none', chPending = null;
+  const chQueue = [];
+  const chLastPrev = {};
+  // BATCH 26: queue a celebration for every NEW CHAMPION result (the only place a title is won in a match)
+  function wrapChampLog() {
+    const orig = window.saveHistoryLog;
+    if (typeof orig !== 'function' || orig.__b26) return;
+    const w = function (text) {
+      const r = orig.apply(this, arguments);
+      try {
+        if (/^🏆 NEW CHAMPION:/.test(String(text || ''))) {
+          const fc = LS.get('ewf_first_champ', null);
+          const NAMES = { whc: /World Heavyweight/i, ic: /Intercontinental/i, us: /United States/i, hardcore: /Hardcore Championship/i, tag: /Tag Team/i };
+          const code = Object.keys(NAMES).find(k => NAMES[k].test(text));
+          if (code && !(fc && fc.state !== 'done')) {
+            const seen = LS.get(CH_KEY, null) || {};
+            let sk = 'none';
+            try { sk = (window.activeShowSession && window.activeShowSession.showKey) || (typeof activeBookedMatch !== 'undefined' && activeBookedMatch && activeBookedMatch.showKey) || chShowKey || 'none'; } catch (e) {}
+            const holder = chHolders()[code];
+            const lp = chLastPrev[code];
+            let prevVal = (lp && lp.to === holder) ? lp.prev : (seen.h || {})[code];
+            if (prevVal && prevVal === holder) prevVal = '?';   // don't know who they took it from: just say they won it
+            chQueue.push({ code, holder, prev: Object.assign({}, seen.h || {}, { [code]: prevVal }), sk, at: Date.now() });
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+    w.__b26 = true; window.saveHistoryLog = w; try { saveHistoryLog = w; } catch (e) {}
+  }
   function champTick() {
     // remember which show the last match was on, for the styling
     try {
@@ -842,7 +932,20 @@
     const h = chHolders();
     if (!seen) { Object.keys(h).forEach(k => { if (h[k]) addReign(k, h[k]); }); LS.set(CH_KEY, { h, log: lastTitleLog() }); return; }
     const fc = LS.get('ewf_first_champ', null);
+    // BATCH 26: celebrations come from the NEW CHAMPION results queued below, one per title win, in order.
+    // Anything else (stories, Dad's tools, belts handed out quietly) just updates the records silently.
+    if (!chPending && chQueue.length) {
+      const q = chQueue[0];
+      if (Date.now() - q.at < 600 && !window.__ewfChampNow) return;   // let the result screen go first
+      chPending = { codes: [q.code], prev: q.prev, sk: q.sk, holder: q.holder };
+    }
     if (!chPending) {
+      const changed = Object.keys(h).filter(k => h[k] && h[k] !== (seen.h || {})[k]);
+      changed.forEach(k => { chLastPrev[k] = { prev: (seen.h || {})[k] || null, to: h[k] }; });   // who had it before
+      if (changed.length || JSON.stringify(h) !== JSON.stringify(seen.h)) window.ewfChampSeenSync();
+      return;
+    }
+    if (false) {
       const changed = Object.keys(h).filter(k => h[k] && h[k] !== (seen.h || {})[k]);
       const log = lastTitleLog();
       if (!changed.length) {   // belts vacated or nothing new: just keep track
@@ -866,10 +969,13 @@
     if (window.ewfVideoPlaying && window.ewfVideoPlaying()) return;
     if (['universalSummaryOverlay', 'levelUpOverlay', 'unlockShowcaseOverlay', 'welcomeInductionModal'].some(vis)) return;
     if (document.querySelector('.ewf-tut-bubble, .ewfp-scene, #ewf22Rules, #ewf24Champ')) return;
-    const p = chPending; chPending = null;
+    if (vis('simMatchModal') || vis('eventHighlightsModal') || vis('bookShowFinaleOverlay')) return;
+    const p = chPending; chPending = null; chQueue.shift();
     window.ewfChampSeenSync();
+    const holder = p.holder || chHolders()[p.codes[0]];
+    if (!holder) return;
     const reigns = LS.get(REIGN_KEY, {}) || {};
-    showChamp(p.codes[0], chHolders()[p.codes[0]], p.prev[p.codes[0]], p.sk, (reigns[p.codes[0]] || {})[chHolders()[p.codes[0]]] || 1);
+    showChamp(p.codes[0], holder, p.prev[p.codes[0]], p.sk, (reigns[p.codes[0]] || {})[holder] || 1);
   }
   function showChamp(code, holder, prevHolder, sk, reign) {
     styles(); champStyles();
@@ -886,7 +992,7 @@
     const names = ws.map(w => w.name).join(' & ');
     const title = belt[0].replace(/ship$/, '');
     const reignTxt = reign > 1 ? `${reign}-TIME ${ws.length > 1 ? 'CHAMPIONS' : 'CHAMPION'}` : 'FIRST TITLE REIGN';
-    const beat = prevWs.length ? `beat ${prevWs.map(w => w.name).join(' & ')} for the gold` : 'captured the vacant gold';
+    const beat = prevHolder === '?' ? 'won the gold' : (prevWs.length ? `beat ${prevWs.map(w => w.name).join(' & ')} for the gold` : 'captured the vacant gold');
     const marks = [['left:4vw; top:11vh;', '3'], ['left:4vw; top:45vh;', '555'], ['left:4vw; bottom:11vh;', '7'], ['right:4vw; top:11vh;', '7'], ['right:4vw; top:45vh;', '555'], ['right:4vw; bottom:11vh;', '3']]
       .map(([pos, n]) => `<div class="mk" style="${pos} color:${p.mark};"><i style="background:${p.mark}"></i>${n}<i style="background:${p.mark}"></i></div>`).join('');
     const el = document.createElement('div');
@@ -947,6 +1053,7 @@
     slam();
     try { if (typeof triggerCameraFlash === 'function') triggerCameraFlash(); } catch (e) {}
     el.querySelector('.go').onclick = () => el.remove();
+    try { if (DESIGNS[code]) { const c = chosenDesign(code); if (c) el.querySelector('.belt').src = c; addDesignPicker(el, code, holder); } } catch (e) { console.warn('belt designs', e); }
   }
   function champStyles() {
     if ($('ewf24ChampCss')) return;
@@ -974,6 +1081,12 @@
       #ewf24Champ .plate { position: relative; z-index: 4; margin: -1vh 0 11vh; padding: 1.2vh 3vw; background: rgba(8,8,12,.92); border: 3px solid; text-align: center; transform: skewX(-6deg); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
       #ewf24Champ .plate .nm { color: #fff; font-size: clamp(1.4rem, 5vh, 3.2rem); line-height: 1; }
       #ewf24Champ .plate .sub { font-family: 'Inter', sans-serif; font-weight: 800; font-size: clamp(.8rem, 2.2vh, 1.2rem); margin-top: .7vh; text-transform: uppercase; letter-spacing: .5px; }
+      #ewf24Champ .ewf26-designs { position: absolute; z-index: 6; left: 3.4vw; bottom: 4vh; display: flex; flex-direction: column; gap: .8vh; }
+      #ewf24Champ .ewf26-designs .lbl { font-family: 'Russo One', sans-serif; font-size: clamp(.65rem, 1.7vh, .9rem); color: #fff; text-shadow: 0 2px 4px #000; letter-spacing: 1px; }
+      #ewf24Champ .ewf26-designs .opts { display: flex; gap: 1vw; }
+      #ewf24Champ .ewf26-designs button { display: flex; flex-direction: column; align-items: center; gap: .4vh; padding: .8vh 1vw; background: rgba(8,8,12,.85); border: 3px solid rgba(255,255,255,.35); cursor: pointer; font-family: 'Russo One', sans-serif; color: #fff; font-size: clamp(.6rem, 1.5vh, .8rem); }
+      #ewf24Champ .ewf26-designs button img { height: 6vh; max-width: 12vw; object-fit: contain; }
+      #ewf24Champ .ewf26-designs button.on { border-color: #ffd700; box-shadow: 0 0 16px rgba(255,215,0,.7); }
       #ewf24Champ .go { position: absolute; z-index: 5; right: 3.4vw; bottom: 5vh; font-family: 'Russo One', sans-serif; font-size: clamp(.9rem, 2.6vh, 1.3rem); padding: 1.3vh 2.4vw; border: 3px solid #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
       #ewf24Champ .cf { position: absolute; top: -5%; z-index: 6; pointer-events: none; opacity: .9; border-radius: 2px; }
       @keyframes ewf24Rise { from { opacity: 0; transform: translateY(6vh); } to { opacity: 1; transform: none; } }
@@ -1049,6 +1162,120 @@
       #hofCeremonyOverlay .hof-proclamation-text { color: #ffffff !important; font-style: normal !important; font-weight: 600; font-size: clamp(.9rem, 2.2vh, 1.15rem) !important; line-height: 1.45; text-shadow: none !important; filter: none !important; }
       #hofCeremonyOverlay .hof-proclamation-name { text-shadow: none !important; }`;
     document.head.appendChild(st);
+  }
+
+  /* BATCH 26 (Nicko: "it reset to the main screen"): celebrations and cutscenes are placed inside the full-screen
+     match window during a match. If that window closes or leaves full screen while one is still up, it was left
+     invisible inside it, blocking everything while only the main screen showed. Move any stranded one back. */
+  function rescueStranded() {
+    document.querySelectorAll('#ewf24Champ, .ewfp-scene, #ewfTrophy16, #ewfDxReady, .ewf-tut-bubble').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return;
+      if (el.parentElement === document.body) return;
+      document.body.appendChild(el);
+    });
+  }
+
+  // BATCH 26: a waiting champion celebration plays before the next bout can start (tap START again after it)
+  function wrapChampFirst() {
+    ['launchActiveShowBout', 'openSimMatchChoice'].forEach(name => {
+      const orig = window[name];
+      if (typeof orig !== 'function' || orig.__b26c) return;
+      const w = function () {
+        if (chQueue.length && !document.getElementById('ewf24Champ')) {
+          // the tap itself shows that the show card is up, so play it now, whatever small pop-up is about
+          try {
+            const q = chQueue.shift(); chPending = null;
+            window.ewfChampSeenSync();
+            const holder = q.holder || chHolders()[q.code];
+            const reigns = LS.get(REIGN_KEY, {}) || {};
+            if (holder) { showChamp(q.code, holder, q.prev[q.code], q.sk, (reigns[q.code] || {})[holder] || 1); }
+          } catch (e) { console.warn('champ first', e); }
+          if (document.getElementById('ewf24Champ')) return;   // it's on screen now: tap START again after it
+        }
+        return orig.apply(this, arguments);
+      };
+      w.__b26c = true; window[name] = w;
+    });
+    // a title won in the MAIN EVENT is celebrated before the post-show recap, not after it
+    const oh = window.openEventHighlightsModal;
+    if (typeof oh === 'function' && !oh.__b26c) {
+      const w = function () {
+        const args = arguments, self = this;
+        if (chQueue.length && !document.getElementById('ewf24Champ')) {
+          try {
+            const q = chQueue.shift(); chPending = null;
+            window.ewfChampSeenSync();
+            const holder = q.holder || chHolders()[q.code];
+            const reigns = LS.get(REIGN_KEY, {}) || {};
+            if (holder) showChamp(q.code, holder, q.prev[q.code], q.sk, (reigns[q.code] || {})[holder] || 1);
+          } catch (e) { console.warn('champ before recap', e); }
+          const el = document.getElementById('ewf24Champ');
+          if (el) {
+            const go = el.querySelector('.go');
+            if (go) go.onclick = () => { el.remove(); try { oh.apply(self, args); } catch (e) { console.warn(e); } };
+            return;
+          }
+        }
+        return oh.apply(this, arguments);
+      };
+      w.__b26c = true; window.openEventHighlightsModal = w; try { openEventHighlightsModal = w; } catch (e) {}
+    }
+  }
+
+  /* BATCH 26 (Nicko): no rematches on the same night. If a BREAKING NEWS match would put two superstars against each
+     other who have already met tonight (or are booked to meet later on the card), it goes to the NEXT SHOW instead. */
+  function sidesOf(b) {
+    const ids = ((b && b.participants) || []).map(p => p && p.id).filter(Boolean);
+    const fk = b && b.formatKey;
+    if (fk === 'tag' && ids.length === 4) return [[ids[0], ids[1]], [ids[2], ids[3]]];
+    if (fk === 'handicap' && ids.length === 3) return [[ids[0]], [ids[1], ids[2]]];
+    if (fk === 'survivor' && ids.length >= 4) { const h = ids.length / 2; return [ids.slice(0, h), ids.slice(h)]; }
+    return ids.map(id => [id]);
+  }
+  function opposedPairs(b) {
+    const sides = sidesOf(b), out = [];
+    sides.forEach((s1, i) => sides.slice(i + 1).forEach(s2 => s1.forEach(x => s2.forEach(y => out.push([x, y].sort().join('|'))))));
+    return out;
+  }
+  window.ewfTonightRematch = function (cfg) {
+    const sess = window.activeShowSession;
+    if (!sess || !Array.isArray(sess.bouts) || !cfg) return null;
+    // Money in the Bank cash-ins can always happen, even on a night they've already fought (Nicko)
+    if (cfg.formatKey === 'mitb' || /Cash-In|Money in the Bank/i.test(cfg.matchType || '') || /BRIEFCASE|CASH.?IN|MONEY IN THE BANK|MITB/i.test(cfg.feudStake || '')) return null;
+    const mine = opposedPairs(cfg);
+    for (const b of sess.bouts) {
+      if (!b || b.formatKey === 'rumble' || b === cfg) continue;
+      const theirs = opposedPairs(b);
+      const hit = mine.find(k => theirs.includes(k));
+      if (hit) return hit.split('|');
+    }
+    return null;
+  };
+  function wrapNoRematch() {
+    const q = window.queueCutsceneBoutIntoShow;
+    if (typeof q !== 'function' || q.__b26) return;
+    const w = function (cfg) {
+      try {
+        const clash = window.ewfTonightRematch(cfg);
+        if (clash) {
+          const nm = id => { const x = typeof getWrestlerById === 'function' ? getWrestlerById(id) : null; return x ? x.name : id; };
+          const booking = Object.assign({}, cfg, { participants: [...cfg.participants], originText: cfg.feudStake || 'Booked by GM Ellis' });
+          const ok = typeof window.ewfQueueBooking === 'function' ? window.ewfQueueBooking(booking) !== false : false;
+          const names = cfg.participants.map(p => p.name).join(' vs ');
+          if (ok) {
+            try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`📋 BOOKED FOR THE NEXT SHOW: ${names.toUpperCase()} (${nm(clash[0])} and ${nm(clash[1])} already fought tonight)`, 'match'); } catch (e) {}
+            try { window.ewfToast && window.ewfToast(`📋 ${nm(clash[0])} and ${nm(clash[1])} have already fought tonight, so ${names} is booked for the NEXT SHOW!`, 6000); } catch (e) {}
+          }
+          // carry on with tonight's show exactly as if the match had been added
+          try { if (typeof closeVideoModal === 'function') closeVideoModal(); } catch (e) {}
+          try { setElDisplay('quickMatchBox', 'none'); setElDisplay('bookShowCardModal', 'flex'); renderBookShowCardModal(); } catch (e) {}
+          return true;
+        }
+      } catch (e) { console.warn('no rematch', e); }
+      return q.apply(this, arguments);
+    };
+    w.__b26 = true; window.queueCutsceneBoutIntoShow = w;
   }
 
   /* BATCH 25 (Nicko): a superstar holding more than one belt shows ALL of them in the entrance badge, side by side,
@@ -1166,11 +1393,23 @@
   }
 
   function init() {
-    try { wrapHofClose(); wrapCabinet(); wrapBeltBadge(); } catch (e) {}
+    try { wrapHofClose(); wrapCabinet(); wrapBeltBadge(); wrapChampLog(); } catch (e) {}
+    try { wrapUsImg(); } catch (e) {}
+    setInterval(() => { try { swapBeltImages(); } catch (e) {} }, 1500);
+    try {   // swap a World title picture the moment it appears, so the standard belt never flashes up first
+      let queued = false;
+      new MutationObserver(muts => {
+        if (queued || !chosenDesign('whc')) return;
+        if (!muts.some(m => m.type === 'childList' ? m.addedNodes.length : (m.attributeName === 'src' && /whc\.png$/.test(m.target.getAttribute('src') || '')))) return;
+        queued = true; requestAnimationFrame(() => { queued = false; try { swapBeltImages(); } catch (e) {} });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    } catch (e) {}
+    setTimeout(() => { try { wrapNoRematch(); wrapChampFirst(); } catch (e) {} }, 600);   // after the other wrappers
+    setInterval(() => { try { rescueStranded(); } catch (e) {} }, 700);
     try { hofStyles(); } catch (e) {}
     setInterval(() => { try { feudHoldTick(); } catch (e) { console.warn('feud hold', e); } }, 4000);
     setInterval(() => { try { dxReunionTick(); } catch (e) { console.warn('dx reunion', e); } }, 2500);
-    setInterval(() => { try { champTick(); } catch (e) { console.warn('new champ', e); } }, 1200);
+    setInterval(() => { try { champTick(); } catch (e) { console.warn('new champ', e); } }, 500);
     wrapRumbleHud();
     wrapTeamThemes();   // must be inside the rules-card gate below, so it runs when the entrance actually plays
     wrapNoDoubles();
@@ -1189,4 +1428,153 @@
   else setTimeout(init, 400);
   window.EWF22dbg = () => matchInfoLines();
   window.EWF22 = { showRules, typeKey, paletteFor, RULES };
+})();
+
+/* ==========================================================================
+   BATCH 26 (Nicko, universe test): THE UNIVERSE MOVES ON EACH WEEK
+   A week = one show, or one match played on its own (see ewfInjuryWeekEnd in js/3).
+   1. BAD BLOOD COOLS OFF: 4 weeks without it flaring up (a fight between them, a new attack...) and it's gone.
+   2. QUIET FEUDS FIZZLE: a feud (not a Blood Feud) where they haven't met for 4 weeks is over.
+   3. BAD GUYS WIN THE FANS BACK: after 4 weeks as a bad guy, every week takes a bit of the boos away
+      and adds a cheer, so villains don't stay villains for ever (they still turn the normal way, with the cutscene).
+   ========================================================================== */
+(function () {
+  const COOL_WEEKS = 4, FIZZLE_WEEKS = 4, HEEL_WEEKS = 4;
+  const nm = id => { try { const w = getWrestlerById(id); return w ? w.name.toUpperCase() : null; } catch (e) { return null; } };
+  const log = (t, type) => { try { if (typeof saveHistoryLog === 'function') saveHistoryLog(t, type || 'feud'); } catch (e) {} };
+  const feuding = (a, b) => { try { return (getRivalries() || []).some(r => r && ((r.w1 === a && r.w2 === b) || (r.w1 === b && r.w2 === a))); } catch (e) { return false; } };
+
+  function weekHook(wk) {
+    // a single match ends its week as the result comes in: the superstars in it are "in contact" right now
+    let inRing = [];
+    try { if (!window.activeShowSession && typeof activeBookedMatch !== 'undefined' && activeBookedMatch) inRing = (activeBookedMatch.participants || []).filter(Boolean).map(w => w.id); } catch (e) {}
+    const meeting = (a, b) => inRing.includes(a) && inRing.includes(b);
+    // 1 + 3: the personality state
+    if (window.EWFP) {
+      const st = EWFP.load();
+      const cooled = [];
+      Object.keys(st.rel || {}).forEach(k => {
+        const r = st.rel[k];
+        if (!r || r.t !== 'badblood') return;
+        if (r.wk == null) { r.wk = wk; return; }      // start the clock
+        const [a, b] = k.split('|');
+        if (feuding(a, b) || meeting(a, b)) { r.wk = wk; return; }      // still at war / facing each other now
+        if (wk - r.wk >= COOL_WEEKS) {
+          delete st.rel[k];
+          const A = nm(a), B = nm(b);
+          if (A && B) cooled.push(`${A} & ${B}`);
+        }
+      });
+      st.badSince = st.badSince || {};
+      Object.keys(st.align || {}).forEach(id => {
+        if (st.align[id] !== 'bad') return;
+        if (st.badSince[id] == null) { st.badSince[id] = wk; return; }
+        // Natural bad guys (Triple H, Kane, Seth, Roman: heelTendency 'likely') stay bad much longer and the fans
+        // warm to them slowly; natural good guys (Rock, Austin, Mankind, Cena) get cheered back quickly.
+        const tend = (typeof window.ewfTendencyOf === 'function' ? window.ewfTendencyOf(id) : 'neutral') || 'neutral';
+        const startAfter = tend === 'likely' ? 8 : tend === 'unlikely' ? 2 : HEEL_WEEKS;
+        const every = tend === 'likely' ? 2 : 1;
+        const bad = wk - st.badSince[id];
+        if (bad < startAfter || (bad - startAfter) % every) return;
+        const d = st.deeds[id] || (st.deeds[id] = { b: 0, g: 0 });
+        d.b = Math.max(0, (d.b || 0) - 1);
+        try { EWFP.deed(id, 1, 'The fans have started cheering them again', st); } catch (e) {}
+      });
+      Object.keys(st.badSince).forEach(id => { if (st.align[id] !== 'bad') delete st.badSince[id]; });   // a new villain run starts fresh
+      EWFP.save(st);
+      if (cooled.length) log(`🧊 COOLED OFF: ${cooled.slice(0, 4).join(', ')}${cooled.length > 4 ? ` and ${cooled.length - 4} more` : ''} have put their bad blood behind them.`);
+    }
+    // 2: quiet feuds fizzle (written straight to storage, so it doesn't count as "settling" a rivalry for the milestones)
+    try {
+      const list = getRivalries() || [];
+      let changed = false;
+      const keep = list.filter(r => {
+        if (!r) return false;
+        if (r.wk == null) { r.wk = wk; changed = true; return true; }
+        if ((r.heat || 1) >= 3) {                      // Blood Feuds are settled in the ring...
+          // ...but if Ellis tapped LATER on the alert, nothing ever asked again. Ask again every 2 weeks while
+          // no blowoff is booked (and neither of them is hurt: that case has its own "on hold" handling).
+          try {
+            const booked = (JSON.parse(localStorage.getItem('ewf_booked_matches') || '[]') || []).some(m => {
+              const ids = m.ids || (m.participants || []).map(p => p && (p.id || p));
+              return ids.includes(r.w1) && ids.includes(r.w2);
+            });
+            const hurt = typeof getInjuryRecord === 'function' && (getInjuryRecord(r.w1) || getInjuryRecord(r.w2));
+            if (r.bfAsk == null) { r.bfAsk = wk; changed = true; }
+            else if (!booked && !hurt && wk - r.bfAsk >= 2 && typeof checkBloodFeudActivation === 'function') {
+              r.bfAsk = wk; changed = true;
+              const again = Object.assign({}, r);
+              setTimeout(() => { try { checkBloodFeudActivation(again); } catch (e) {} }, 1500);
+            }
+          } catch (e) {}
+          return true;
+        }
+        if (meeting(r.w1, r.w2)) { r.wk = wk; changed = true; return true; }
+        if (wk - r.wk >= FIZZLE_WEEKS) {
+          const A = nm(r.w1), B = nm(r.w2);
+          if (A && B) log(`🔥 FEUD FIZZLED: ${A} and ${B} haven't crossed paths in weeks. It's over... for now.`);
+          changed = true; return false;
+        }
+        return true;
+      });
+      if (changed) { localStorage.setItem('ewf_rivalries', JSON.stringify(keep)); if (typeof renderGrid === 'function') renderGrid(); }
+    } catch (e) {}
+  }
+  window.__ewfWeekHooks = window.__ewfWeekHooks || [];
+  window.__ewfWeekHooks.push(weekHook);
+  window.ewfWeekHookTest = weekHook;
+})();
+
+/* ==========================================================================
+   BATCH 26 (universe test): SHOW SAFETY NET
+   Now and then (about 1 show in 20 in the tests, after a SIM match followed by a turn or champion screen)
+   the show card never came back: the main screen showed with the show still running, and picking a show
+   again threw the rest of the card away. If a show is running and NOTHING is on screen for 3 seconds,
+   bring the card back (or the highlights if every match is done).
+   ========================================================================== */
+(function () {
+  let since = 0;
+  const shown = el => { if (!el) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 150; };
+  function anythingUp() {
+    if (document.querySelector('.ewfp-scene, #ewf24Champ, #ewfTrophy16, #ewfDxReady, .ewf-tut-bubble, #ewfPopup')) return true;
+    if (typeof isAchievementShowing !== 'undefined' && isAchievementShowing) return true;
+    return [...document.querySelectorAll('[id$="Modal"], [id$="Overlay"], [id$="modal"], [id$="overlay"]')].some(shown);
+  }
+  setInterval(() => {
+    try {
+      const s = window.activeShowSession;
+      if (!s || !Array.isArray(s.bouts) || anythingUp()) { since = 0; return; }
+      if (!since) { since = Date.now(); return; }
+      if (Date.now() - since < 3000) return;
+      since = 0;
+      console.warn('EWF safety net: show was stranded on the main screen, bringing it back');
+      if (s.currentBoutIdx < s.bouts.length) {
+        if (typeof setElDisplay === 'function') setElDisplay('bookShowCardModal', 'flex');
+        if (typeof renderBookShowCardModal === 'function') renderBookShowCardModal();
+      } else if (typeof openEventHighlightsModal === 'function') {
+        openEventHighlightsModal();
+      }
+    } catch (e) {}
+  }, 1000);
+})();
+
+/* BATCH 26 (Nicko): the match type in MATCH IN PROGRESS stays on ONE line. Long ones (SPECIAL GUEST REFEREE,
+   LOSER LEAVES EWF: ...) shrink a little to fit, instead of jumping to two lines as the clock changes. */
+(function () {
+  let lastKey = '';
+  function fit() {
+    const el = document.getElementById('telemetryMatchType');
+    if (!el || !el.clientWidth) return;            // hidden: try again when it's on screen
+    const key = el.textContent + '|' + el.clientWidth;
+    if (key === lastKey) return;
+    el.style.fontSize = ''; el.style.whiteSpace = ''; el.style.lineHeight = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize) || 12;
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 9.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    // a really long one (LOSER LEAVES EWF: TRIPLE THREAT ...) goes onto two steady lines instead
+    if (el.scrollWidth > el.clientWidth + 1) { el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.15'; el.style.fontSize = '11px'; }
+    lastKey = el.textContent + '|' + el.clientWidth;
+  }
+  setInterval(fit, 400);
+  window.addEventListener('resize', () => { lastKey = ''; fit(); });
+  window.ewfFitMatchType = () => { lastKey = ''; fit(); };
 })();

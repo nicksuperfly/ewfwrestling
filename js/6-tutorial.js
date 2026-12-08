@@ -511,7 +511,7 @@
       { target: () => $('#tabBtnTitles'), text: `<b>TITLES</b> lets you choose who holds each championship.` },
       { target: () => $('#tabBtnAlliances'), text: `<b>ALLIANCES</b>: team two superstars up as a tag team with their own name and colour.` },
       { target: () => $('#tabBtnFeuds'), text: `<b>FEUDS</b>: start a rivalry! The hotter it gets, the closer they get to a Blood Feud.` },
-      { target: () => $('#tabBtnInjuries'), text: `<b>INJURIES</b> is the Medical Ward: see who's hurt and how many matches until they're back.` }
+      { target: () => $('#tabBtnInjuries'), text: `<b>INJURIES</b> is the Medical Ward: see who's hurt and how many weeks until they're back. A week is one show, or one match on its own.` }
     ]
   };
 

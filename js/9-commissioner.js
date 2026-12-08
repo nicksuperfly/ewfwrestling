@@ -15,6 +15,7 @@
   };
   window.EWF_STEPHANIE = STEPH;
   const HHH = 'default-tripleh';
+  const STEPH_TIP = `Uh oh, GM... <b>the boss's daughter is here!</b> Stephanie is the new <b>COMMISSIONER</b>. She'll turn up with orders now and then, and she'll ALWAYS look after <b>Triple H</b>. Put her figure on the stage when she comes out!`;
 
   const level = () => (typeof getGMLevel === 'function' ? getGMLevel() : 1);
   const unlocked = () => level() >= ((window.EWF_UNLOCK_LEVELS || {}).stephanie || 13);
@@ -75,10 +76,44 @@
     window.closeUnlockShowcase = function (...a) {
       const tier = window.activeShowcaseTier;
       const r = origCloseShowcase.apply(this, a);
-      if (tier && tier.unlockType === 'commissioner') setTimeout(stephanieArrives, 400);
+      if (tier && tier.unlockType === 'commissioner') {
+        // BATCH 26: her entrance already played before the card, so just the news and Bret's tip now
+        if (window.__ewfStephDebut) { window.__ewfStephDebut = false; setTimeout(stephanieAnnounced, 400); }
+        else setTimeout(stephanieArrives, 400);
+      }
       return r;
     };
     try { closeUnlockShowcase = window.closeUnlockShowcase; } catch (e) {}
+  }
+  // BATCH 26 (Nicko): like a superstar's debut, her entrance video plays FIRST (lights out, strobe, her video and
+  // the "NEW EWF COMMISSIONER" banner), then the unlock card. More dramatic.
+  const origReveal = window.revealStage2Showcase;
+  if (typeof origReveal === 'function') {
+    window.revealStage2Showcase = function (...a) {
+      const tier = window.activeShowcaseTier;
+      if (tier && tier.unlockType === 'commissioner' && typeof window.executeSuperstarBlackoutDebut === 'function') {
+        const lu = document.getElementById('levelUpOverlay'); if (lu) lu.style.display = 'none';
+        window.__ewfStephDebut = true;
+        window.executeSuperstarBlackoutDebut(tier, Object.assign({}, STEPH, {
+          debutBanner: '👑 STEPHANIE McMAHON IS THE NEW EWF COMMISSIONER! 👑',
+          bannerBg: 'linear-gradient(180deg, #8e24aa 0%, #1a0026 100%)',
+          bannerShadow: '0 0 50px #e040fb, 0 0 20px #ffd700'
+        }));
+        return;
+      }
+      return origReveal.apply(this, a);
+    };
+    try { revealStage2Showcase = window.revealStage2Showcase; } catch (e) {}
+  }
+  // she's the boss, not a superstar: no "welcome to the roster" screen after her card
+  const origWelcome = window.openWelcomeInductionModal;
+  if (typeof origWelcome === 'function') {
+    window.openWelcomeInductionModal = function (w, ...rest) { if (w && w.isCommissioner) return; return origWelcome.call(this, w, ...rest); };
+    try { openWelcomeInductionModal = window.openWelcomeInductionModal; } catch (e) {}
+  }
+  function stephanieAnnounced() {
+    log(`👑 NEW COMMISSIONER: STEPHANIE McMAHON has taken charge of the EWF!`, 'match');
+    bret('stephArrives', STEPH_TIP, 600);
   }
   function stephanieArrives() {
     const go = () => {
@@ -100,7 +135,7 @@
         setTimeout(() => { banner.style.display = 'none'; }, 7000);
       }, 4000);
       log(`👑 NEW COMMISSIONER: STEPHANIE McMAHON has taken charge of the EWF!`, 'match');
-      setTimeout(() => bret('stephArrives', `Uh oh, GM... <b>the boss's daughter is here!</b> Stephanie is the new <b>COMMISSIONER</b>. She'll turn up with orders now and then, and she'll ALWAYS look after <b>Triple H</b>. Put her figure on the stage when she comes out!`, 0), 12000);
+      setTimeout(() => bret('stephArrives', STEPH_TIP, 0), 12000);
     };
     if (P()._blackout) P()._blackout(go, '#e040fb'); else go();
   }
@@ -256,9 +291,11 @@
         const st = P().load(); const k = Object.keys(st.rel).filter(k => st.rel[k].t === 'badblood').map(k => k.split('|').map(byId)).filter(p => p[0] && p[1] && !injured(p[0].id) && !injured(p[1].id));
         if (k.length) [a, b] = pick(k);
       } catch (e) {}
-      if (!a) { const s = ws.slice().sort(() => Math.random() - 0.5); a = s[0]; b = s[1]; }
-      const opp = ws.filter(w => w.id !== a.id && w.id !== b.id).sort(() => Math.random() - 0.5).slice(0, 2);
-      if (opp.length === 2) orders.push({ type: 'teamup', a, b, opp, w: 2 });
+      // BATCH 26: only for two superstars who really have bad blood (it used to pick a random pair, even best mates)
+      if (a && b) {
+        const opp = ws.filter(w => w.id !== a.id && w.id !== b.id).sort(() => Math.random() - 0.5).slice(0, 2);
+        if (opp.length === 2) orders.push({ type: 'teamup', a, b, opp, w: 2 });
+      }
     }
     // the slap (never Triple H)
     const slapPool = ws.filter(w => w.id !== HHH);
@@ -289,19 +326,20 @@
           p._bookMatch(o.challenger, o.champ, { titleCode: o.code, stake: "👑 STEPHANIE'S ORDERS" }, when === 'no' ? 'next' : when, done);
         }, { ongoing: ctx.ongoing }), { left: o.champ, right: o.challenger, center: null, leftStyle: 'left: 1%; height: 76%;', rightStyle: 'right: 1%; height: 76%;', objects: [{ src: 'stephanie_pose.png', style: 'left: 50%; bottom: 0; height: 80%; transform: translateX(-50%); z-index: 3;', cls: 'pop' }] });
     } else if (o.type === 'handicap') {
-      scene(`<i>"<b>${o.target.name}</b>, you've been a real pain in my backside. So tonight, it's a <b>HANDICAP MATCH</b>: you against <b>${o.pair[0].name} AND ${o.pair[1].name}</b>!"</i>${o.pair[0].id === HHH ? '<br>She gives Triple H a wink...' : ''}`,
+      scene(`<i>"<b>${o.target.name}</b>, you've been a real pain in my backside. So at the <b>NEXT SHOW</b>, it's a <b>HANDICAP MATCH</b>: you against <b>${o.pair[0].name} AND ${o.pair[1].name}</b>!"</i>${o.pair[0].id === HHH ? '<br>She gives Triple H a wink...' : ''}`,
         cont(() => {
-          log(`👑 STEPHANIE'S ORDERS: ${NM(o.target)} faces ${NM(o.pair[0])} & ${NM(o.pair[1])} in a handicap match!`, 'match');
-          if (typeof window.queueCutsceneBoutIntoShow === 'function' && window.activeShowSession) {
-            window.queueCutsceneBoutIntoShow({ participants: [o.target, o.pair[0], o.pair[1]], formatKey: 'handicap', matchType: 'Hardcore Match', storyBypass: true, feudStake: "👑 STEPHANIE'S ORDERS: 1 VS 2 HANDICAP MATCH" }); // BATCH 15 ITEM 22: a real handicap match
-          } else done();
+          log(`👑 STEPHANIE'S ORDERS: ${NM(o.target)} faces ${NM(o.pair[0])} & ${NM(o.pair[1])} in a handicap match at the next show!`, 'match');
+          // BATCH 26 (Nicko): Stephanie's orders during a show are for the NEXT SHOW (no second match tonight)
+          try { if (typeof window.ewfQueueBooking === 'function') window.ewfQueueBooking({ participants: [o.target, o.pair[0], o.pair[1]], formatKey: 'handicap', matchType: 'Hardcore Match', isTitleMatch: false, feudStake: "👑 STEPHANIE'S ORDERS: 1 VS 2 HANDICAP MATCH", originText: "👑 STEPHANIE'S ORDERS" }); } catch (e) {}
+          done();
         }));
     } else if (o.type === 'teamup') {
-      scene(`<i>"I'm sick of <b>${o.a.name}</b> and <b>${o.b.name}</b> fighting. So tonight you're <b>TAG TEAM PARTNERS</b>, against <b>${o.opp[0].name} & ${o.opp[1].name}</b>. And if you can't get along... you're both fired!"</i>`,
+      scene(`<i>"I'm sick of <b>${o.a.name}</b> and <b>${o.b.name}</b> fighting. So ${inShow ? 'at the <b>NEXT SHOW</b>' : 'tonight'} you're <b>TAG TEAM PARTNERS</b>, against <b>${o.opp[0].name} & ${o.opp[1].name}</b>. And if you can't get along... you're both fired!"</i>`,
         cont(() => {
-          log(`👑 STEPHANIE'S ORDERS: Bitter rivals ${NM(o.a)} & ${NM(o.b)} were forced to team up!`, 'match');
-          if (window.activeShowSession && typeof window.queueCutsceneBoutIntoShow === 'function') {
-            window.queueCutsceneBoutIntoShow({ participants: [o.a, o.b, o.opp[0], o.opp[1]], formatKey: 'tag', matchType: 'Normal Match', storyBypass: true, feudStake: "👑 STEPHANIE'S ORDERS: ENEMIES TEAM UP" });
+          log(`👑 STEPHANIE'S ORDERS: Bitter rivals ${NM(o.a)} & ${NM(o.b)} were forced to team up${window.activeShowSession ? ' at the next show' : ''}!`, 'match');
+          if (window.activeShowSession) {   // BATCH 26: for the NEXT SHOW
+            try { if (typeof window.ewfQueueBooking === 'function') window.ewfQueueBooking({ participants: [o.a, o.b, o.opp[0], o.opp[1]], formatKey: 'tag', matchType: 'Normal Match', isTitleMatch: false, feudStake: "👑 STEPHANIE'S ORDERS: ENEMIES TEAM UP", originText: "👑 STEPHANIE'S ORDERS" }); } catch (e) {}
+            done();
           } else {
             try {
               activeStoryline = { id: 0, type: 'feud', matchMatch: 'Normal Match', formatKey: 'tag', logText: '' };
