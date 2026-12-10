@@ -320,11 +320,12 @@
       const tn = { whc: 'World Heavyweight Championship', ic: 'Intercontinental Championship', hardcore: 'Hardcore Championship', us: 'United States Championship' }[o.code];
       const fav = o.challenger.id === HHH;
       scene(`<b>Stephanie McMahon</b> walks out to the stage: <i>"As your Commissioner, I've decided that <b>${o.champ.name}</b> will defend the <b>${tn}</b> against <b>${o.challenger.name}</b>!${fav ? ' And I think we ALL know who deserves it most..."' : '"'}</i>`,
+        // BATCH 27: one match a night, so if either is already on tonight's card it's NEXT SHOW only
         p._whenButtons(when => {
           p._closeScene2();
           log(`👑 STEPHANIE'S ORDERS: ${NM(o.champ)} must defend the ${tn} against ${NM(o.challenger)}!`, 'match');
           p._bookMatch(o.challenger, o.champ, { titleCode: o.code, stake: "👑 STEPHANIE'S ORDERS" }, when === 'no' ? 'next' : when, done);
-        }, { ongoing: ctx.ongoing }), { left: o.champ, right: o.challenger, center: null, leftStyle: 'left: 1%; height: 76%;', rightStyle: 'right: 1%; height: 76%;', objects: [{ src: 'stephanie_pose.png', style: 'left: 50%; bottom: 0; height: 80%; transform: translateX(-50%); z-index: 3;', cls: 'pop' }] });
+        }, { ongoing: ctx.ongoing && !(window.ewfOnTonightsCard && (window.ewfOnTonightsCard(o.champ.id) || window.ewfOnTonightsCard(o.challenger.id))) }), { left: o.champ, right: o.challenger, center: null, leftStyle: 'left: 1%; height: 76%;', rightStyle: 'right: 1%; height: 76%;', objects: [{ src: 'stephanie_pose.png', style: 'left: 50%; bottom: 0; height: 80%; transform: translateX(-50%); z-index: 3;', cls: 'pop' }] });
     } else if (o.type === 'handicap') {
       scene(`<i>"<b>${o.target.name}</b>, you've been a real pain in my backside. So at the <b>NEXT SHOW</b>, it's a <b>HANDICAP MATCH</b>: you against <b>${o.pair[0].name} AND ${o.pair[1].name}</b>!"</i>${o.pair[0].id === HHH ? '<br>She gives Triple H a wink...' : ''}`,
         cont(() => {

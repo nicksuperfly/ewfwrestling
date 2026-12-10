@@ -19,16 +19,16 @@ const LEVEL_LADDER = [
   { level: 8,  xpReq: 5600,  title: "Main Event Chairman",       unlockType: "show",     unlockKey: "rumble",                unlockName: "The 30-Man Royal Rumble Match",        unlockImg: "rumble_logo.png" },
   { level: 9,  xpReq: 6800,  title: "Director of Chaos",         unlockType: "wrestler", unlockKey: "default-kane",          unlockName: "Kane",                                 unlockImg: "kanepose_2.png" },
   { level: 10, xpReq: 8200,  title: "Senior Vice President",     unlockType: "show",     unlockKey: "badblood",              unlockName: "Bad Blood: Grudge Night",              unlockImg: "badblood_logo.png" },
-  { level: 11, xpReq: 9800,  title: "Cage Master",               unlockType: "match",    unlockKey: "Steel Cage Match",      unlockName: "Steel Cage Match",                     unlockImg: "cagematch.png" }, // BATCH 15 ITEM 24 (swapped with Create Your Own Show)
-  { level: 12, xpReq: 11600, title: "Managing Director",         unlockType: "show",     unlockKey: "judgmentday",           unlockName: "Judgment Day: Good vs Bad",            unlockImg: "judgmentday_logo.png" },
-  { level: 13, xpReq: 13600, title: "Head of Creative",          unlockType: "commissioner", unlockKey: "stephanie",         unlockName: "Stephanie McMahon, EWF Commissioner",  unlockImg: "stephanie_pose.png" },
-  { level: 14, xpReq: 15800, title: "Corporate Titan",           unlockType: "match",    unlockKey: "survivor",              unlockName: "Survivor Series Elimination Match",    unlockImg: "survivor_logo.png" }, // BATCH 24 (Nicko): Survivor Series match type (No Mercy moved to 17)
-  { level: 15, xpReq: 18200, title: "The Architect",             unlockType: "wrestler", unlockKey: "default-sethrollins",   unlockName: "Seth Rollins",                         unlockImg: "sethrollins_pose.png" },
-  { level: 16, xpReq: 20800, title: "Executive Producer",        unlockType: "show",     unlockKey: "custom",                unlockName: "Create Your Own Show",                 unlockImg: "logo_notext.png" },
-  { level: 17, xpReq: 23600, title: "Board of Directors",        unlockType: "show",     unlockKey: "nomercy",               unlockName: "No Mercy: Anything Goes",              unlockImg: "nomercy_logo.png" }, // BATCH 24: was Level 14
-  { level: 18, xpReq: 26600, title: "Hall of Fame Booker",       unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 18 GM",         unlockImg: "logo_notext.png" },
-  { level: 19, xpReq: 29800, title: "Chairman of the Board",     unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 19 GM",         unlockImg: "logo_notext.png" },
-  { level: 20, xpReq: 33200, title: "Ultimate Federation Mogul", unlockType: "wrestler", unlockKey: "default-shawnmichaels", unlockName: "Shawn Michaels",                       unlockImg: "shaun_pose.png" } // BATCH 24: was Bragging Rights
+  { level: 11, xpReq: 9700,  title: "Cage Master",               unlockType: "match",    unlockKey: "Steel Cage Match",      unlockName: "Steel Cage Match",                     unlockImg: "cagematch.png" }, // BATCH 15 ITEM 24 (swapped with Create Your Own Show)
+  { level: 12, xpReq: 11200, title: "Managing Director",         unlockType: "show",     unlockKey: "judgmentday",           unlockName: "Judgment Day: Good vs Bad",            unlockImg: "judgmentday_logo.png" },
+  { level: 13, xpReq: 12700, title: "Head of Creative",          unlockType: "commissioner", unlockKey: "stephanie",         unlockName: "Stephanie McMahon, EWF Commissioner",  unlockImg: "stephanie_pose.png" },
+  { level: 14, xpReq: 14200, title: "Corporate Titan",           unlockType: "match",    unlockKey: "survivor",              unlockName: "Survivor Series: Show & Elimination Match", unlockImg: "survivor_logo.png" }, // BATCH 24 (Nicko): Survivor Series match type (No Mercy moved to 17)
+  { level: 15, xpReq: 15700, title: "Head of Security",          unlockType: "wrestler", unlockKey: "default-sethrollins",   unlockName: "Seth Rollins",                         unlockImg: "sethrollins_pose.png" },
+  { level: 16, xpReq: 17200, title: "Executive Producer",        unlockType: "show",     unlockKey: "custom",                unlockName: "Create Your Own Show",                 unlockImg: "logo_notext.png" },
+  { level: 17, xpReq: 18700, title: "Board of Directors",        unlockType: "show",     unlockKey: "nomercy",               unlockName: "No Mercy: Anything Goes",              unlockImg: "nomercy_logo.png" }, // BATCH 24: was Level 14
+  { level: 18, xpReq: 20200, title: "Hall of Fame Booker",       unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 18 GM",         unlockImg: "logo_notext.png" },
+  { level: 19, xpReq: 21700, title: "Chairman of the Board",     unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 19 GM",         unlockImg: "logo_notext.png" },
+  { level: 20, xpReq: 23200, title: "Ultimate Federation Mogul", unlockType: "wrestler", unlockKey: "default-shawnmichaels", unlockName: "Shawn Michaels",                       unlockImg: "shaun_pose.png" } // BATCH 24: was Bragging Rights
 ];
 
 window.LEVEL_LADDER = LEVEL_LADDER;
@@ -46,7 +46,7 @@ const SECRET_ACHIEVEMENTS = [
   { id: 'first_bell',          tier: 'tier-cyan',    icon: '⚡', title: "First Bell",         xp: 100, desc: "Book and complete your very first match in EWF." },
   { id: 'five_star_standard',  tier: 'tier-cyan',    icon: '⭐', title: "Five-Star Standard", xp: 75,  desc: "Award any match 5 stars on the official summary screen." },
   { id: 'five_star_general',   tier: 'tier-cyan',    icon: '🌟', title: "Five-Star General",  xp: 300, desc: "Produce ten 5-star match classics." },
-  { id: 'tap_out',             tier: 'tier-cyan',    icon: '🥋', title: "Tap Out!",             xp: 125, desc: "Crown a victor in a Submission Match." },
+  { id: 'tap_out',             tier: 'tier-cyan',    icon: '🥋', title: "Tap Out!",             xp: 125, desc: "Make a superstar TAP OUT with the pads, or win a Submission Match." },
   { id: 'roulette_gambler',    tier: 'tier-cyan',    icon: '🎰', title: "Roulette Gambler",   xp: 100, desc: "Book and finish a bout created via the Mystery Match slot machine." },
 
   // 🎙️ BRONZE: FRONT OFFICE & PRODUCTION
@@ -75,7 +75,7 @@ const SECRET_ACHIEVEMENTS = [
   { id: 'hardcore_havoc',      tier: 'tier-crimson', icon: '🩸', title: "Hardcore Havoc",     xp: 125, desc: "Crown a new Hardcore Champion." },
   { id: 'broken_furniture',    tier: 'tier-crimson', icon: '🪵', title: "Broken Furniture",   xp: 150, desc: "Complete 3 weapon-destruction bouts (Tables, Ladder, or TLC matches)." },
   { id: 'calling_backup',      tier: 'tier-crimson', icon: '🚨', title: "Calling for Backup", xp: 125, desc: "Trigger a manual run-in or call for a Slambulance during a match." },
-  { id: 'back_from_dead',      tier: 'tier-crimson', icon: '🚑', title: "Back from the Dead", xp: 200, desc: "Witness a superstar return from a Major Injury via a surprise lights-out ambush." },
+  { id: 'back_from_dead',      tier: 'tier-crimson', icon: '🚑', title: "Back from the Dead", xp: 200, desc: "Witness an injured superstar break out of the Medical Ward to get revenge mid-match." },
 
   // 💎 AMETHYST PURPLE: IMMORTAL HALL OF FAME
   { id: 'iron_gauntlet',       tier: 'tier-purple',  icon: '🥊', title: "The Iron Gauntlet",  xp: 500, desc: "Win the 30-Man Royal Rumble." },
@@ -138,6 +138,7 @@ function getGMLevel() {
 
 // BATCH 22: matches needed before each level (Nicko, 2 Dec): Belts after 3, Medical Ward 5, Tables 7, The Undertaker 10.
 // After that, at least 3 matches between level-ups.
+// BATCH 27 (Nicko): Levels 11-20 now cost a flat 1,500 XP each (about 3 shows). They used to keep climbing to 3,400.
 const EWF_LEVEL_MATCH_GATES = { 2: 3, 3: 5, 4: 7, 5: 10 };
 function ewfMatchesPlayed(profile) {
   const p = profile || getGMProfile();
@@ -175,7 +176,12 @@ function addXP(amount, reason = "") {
   let currentLevel = xpLevel;
   if (xpLevel > oldLevel && reason !== 'Dad Tools level up') {
     currentLevel = oldLevel;
-    while (currentLevel < xpLevel && ewfMatchesPlayed(profile) >= ewfLevelMatchGate(currentLevel + 1, profile)) currentLevel++;
+    // BATCH 27: one level at a time. Each new level is stamped as it arrives, so the "3 matches since the last
+    // level-up" rule also applies to the next one (two owed levels used to land together).
+    while (currentLevel < xpLevel && ewfMatchesPlayed(profile) >= ewfLevelMatchGate(currentLevel + 1, profile)) {
+      currentLevel++;
+      (profile.levelAt = profile.levelAt || {})[currentLevel] = ewfMatchesPlayed(profile);
+    }
   }
   if (currentLevel > oldLevel) {
     profile.levelAt = profile.levelAt || {};

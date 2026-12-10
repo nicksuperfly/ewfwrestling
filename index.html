@@ -711,6 +711,9 @@
       min-width: 8.2rem !important;
       box-sizing: border-box !important;
     }
+    /* BATCH 27 (Nicko): fixed-width slots for each digit, so the clock stays exactly the same size every second */
+    #telemetryMatchClock .ewf-clk-d { display: inline-block; width: 0.8em; text-align: center; letter-spacing: 0; }
+    #telemetryMatchClock .ewf-clk-c { display: inline-block; width: 0.38em; text-align: center; letter-spacing: 0; }
 
     .telemetry-title-strip { display: none; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(90deg, rgba(212, 175, 55, 0.15), rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0.15)); border: 1px solid #ffd700; padding: 4px 8px; box-shadow: 0 0 10px rgba(255, 215, 0, 0.35); font-family: 'Russo One', sans-serif; font-size: 0.74rem; color: #ffd700; text-shadow: 0 0 6px #000; letter-spacing: 1px; }
     .telemetry-title-strip img { max-height: 24px; width: auto; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.8)); }

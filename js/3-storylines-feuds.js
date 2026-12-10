@@ -1377,7 +1377,7 @@ function renderUniverseInjuriesTab() {
             <div style="font-size:0.75rem; color:#ff6666;">${inj.severity.toUpperCase()} INJURY: out for ${inj.remaining} week${inj.remaining === 1 ? '' : 's'}</div>
           </div>
         </div>
-        <button class="action-btn btn-red" style="padding:4px 8px; font-size:0.65rem;" onclick="clearInjury('${w.id}')">CLEAR ➔</button>
+        <button class="action-btn btn-red" style="padding:4px 8px; font-size:0.65rem;" onclick="clearInjury('${w.id}'); if (typeof unlockAchievement === 'function') unlockAchievement('medical_ward');">CLEAR ➔</button>
       `;
       container.appendChild(card);
     });
@@ -1730,7 +1730,16 @@ function checkBloodFeudActivation(feud) {
 
   logShowFalloutEvent('feud', `💀 BLOOD FEUD ERUPTED: ${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} can't stand each other any more!`);
 
+  let waited27 = 0;
   const showModal = () => {
+    // BATCH 27 (Nicko): never during a live match or an entrance (it popped up, with its sound, under a title match)
+    try {
+      const vm = document.getElementById('videoModal');
+      const card = document.getElementById('bookShowCardModal');
+      const videoUp = vm && getComputedStyle(vm).display !== 'none' && !(card && getComputedStyle(card).display !== 'none');
+      const live = (typeof isMatchInProgressLooping !== 'undefined' && isMatchInProgressLooping) || (videoUp && !window.isMatchPostScreenActive);
+      if (live && waited27 < 900) { waited27++; setTimeout(showModal, 2000); return; }
+    } catch (e) {}
     // BATCH 24 (Nicko): if one of them got hurt, the blowoff waits until they're both fit again (js/17 brings it back)
     if (ewfFeudOnHold(wA, wB, feud)) {
       if (typeof window.processNextPostMatchEvent === 'function' && window.postMatchEventQueue) window.processNextPostMatchEvent();   // carry on with anything else after the match
@@ -4285,7 +4294,18 @@ window.renderGrid = renderGrid;
       left: wA, right: wB,
       text: `2:40 in the morning at Loading Dock 4. <b>${wA.name}</b> and <b>${wB.name}</b> are both on a winning streak... and they want to join forces! Should they become a tag team?`,
       buttons: [
-        { label: '🤝 YES! MAKE THEM A TEAM', cls: 'green', fn: () => { close(); window.confirmLimoSummitAlliance(wA.id, wB.id); } },
+        { label: '🤝 YES! MAKE THEM A TEAM', cls: 'green', fn: () => { close(); window.confirmLimoSummitAlliance(wA.id, wB.id);
+          // BATCH 27 (Nicko): about half the time the new partners become proper MATES too (unless they've got bad blood)
+          try {
+            const E = window.EWFP;
+            if (E && Math.random() < 0.5) {
+              const st = E.load(), r = E.getRel(wA.id, wB.id, st);
+              if (!r || !['badblood', 'jealous', 'mates'].includes(r.t)) {
+                E.setRel(wA.id, wB.id, 'mates', 'teamed up after the secret limo meeting', null, st); E.save(st);
+                if (typeof saveHistoryLog === 'function') saveHistoryLog(`🤝 BEST MATES: ${wA.name.toUpperCase()} & ${wB.name.toUpperCase()} aren't just partners, they're proper MATES now!`, 'match');
+              }
+            }
+          } catch (e) {} } },
         { label: '❌ NO DEAL', cls: '', fn: () => { close(); window.ewfSummitNoDeal(wA.id, wB.id); } }
       ]
     });

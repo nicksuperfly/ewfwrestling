@@ -728,6 +728,12 @@
     } catch (e) { console.warn(e); done && done(); }
   }
   // which "when" buttons make sense right now
+  // BATCH 27: is this superstar on tonight's card at all (already wrestled, or still to come)? One match a night.
+  function bookedTonight(id) {
+    const s = window.activeShowSession; if (!s || !Array.isArray(s.bouts)) return false;
+    return s.bouts.some(b => b && (b.participants || []).some(p => p && p.id === id));
+  }
+  window.ewfOnTonightsCard = bookedTonight;
   function whenButtons(onPick, opts) {
     opts = opts || {};
     const inShow = !!window.activeShowSession;
@@ -848,6 +854,10 @@
       fallout('cutscene', `🎤 ${okText}`);
       bookMatch(w, vs, cfg, when, done);
     };
+    // BATCH 27: nobody gets a second match tonight. If either superstar is already on tonight's card,
+    // the callout can only be booked for the NEXT SHOW.
+    const tonight = bookedTonight;
+    const optsFor = vs => (tonight(c.w.id) || (vs && tonight(vs.id))) ? Object.assign({}, opts, { ongoing: false }) : opts;
     const refuse = (text, sound, after) => {
       if (sound) sfx(sound, 0.9);
       shake();
@@ -862,11 +872,11 @@
         buttons: whenButtons(when => {
           if (when === 'no') return refuse(`<b>${w.name}</b> can't believe it! <i>"You'll regret this, GM!"</i> They storm out and slam the door.`, 'door_slam.mp3', () => { const s2 = load(); setRel(w.id, t.champ.id, 'jealous', 'was refused a title shot', w.id, s2); save(s2); });
           bookFlow(t.champ, { titleCode: t.code, stake: '🎤 TITLE SHOT EARNED' }, when, `${NM(w)} gets a title shot at ${NM(t.champ)}!`);
-        }, Object.assign({ noLabel: '❌ NOT YET' }, opts))
+        }, Object.assign({ noLabel: '❌ NOT YET' }, optsFor(t.champ)))
       });
       bret('callout_shot', `<b>CALLOUT!</b> When a superstar is <b>💪 HUNGRY</b> they'll demand a title shot. Give it to them, or say not yet... but they might not like it!`);
     } else if (c.type === 'catering') {
-      const vs = pick(fit().filter(x => x.id !== w.id));
+      const vs = pick(fit().filter(x => x.id !== w.id && !tonight(x.id))) || pick(fit().filter(x => x.id !== w.id));
       scene({
         bg: 'catering_bg.png', title: `💤 ${NM(w)}: "I'M SICK OF SITTING IN CATERING!"`, titleBg: 'linear-gradient(180deg,#616161,#212121)',
         center: w,
@@ -874,7 +884,7 @@
         buttons: whenButtons(when => {
           if (when === 'no') return refuse(`<b>${w.name}</b> kicks over the snack table and storms off. Someone's in a mood...`, 'bin_crash.mp3', () => deed(w.id, -1, 'Threw a tantrum in catering'));
           bookFlow(vs, { stake: '💤 OUT OF CATERING' }, when, `${NM(w)} is out of catering to face ${NM(vs)}!`);
-        }, Object.assign({ noLabel: '⏳ WAIT YOUR TURN' }, opts))
+        }, Object.assign({ noLabel: '⏳ WAIT YOUR TURN' }, optsFor(vs)))
       });
       bret('callout_catering', `This superstar is <b>💤 FED UP</b> because they haven't had a match in ages. Keep everyone busy, GM, or they get grumpy!`);
     } else if (c.type === 'walking') {
@@ -887,11 +897,11 @@
         buttons: whenButtons(when => {
           if (when === 'no') return refuse(`<b>${w.name}</b> storms out and <b>SLAMS</b> the door so hard the GM's trophies rattle!`, 'door_slam.mp3', () => { const s2 = load(); s2.lastMatch[w.id] = s2.matchNo - 8; save(s2); });
           bookFlow(top, { matchType: 'Hardcore Match', stake: '❄️ BIG MATCH OR WALK' }, when, `${NM(w)} gets the big match against ${NM(top)}!`);
-        }, Object.assign({ noLabel: '🚪 LET THEM STORM OFF' }, opts))
+        }, Object.assign({ noLabel: '🚪 LET THEM STORM OFF' }, optsFor(top)))
       });
       bret('callout_walking', `This superstar is <b>❄️ ICE COLD</b>, they keep losing! They want one big match to turn things around. Will you give them the chance?`);
     } else if (c.type === 'open') {
-      const takers = fit().filter(x => x.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const takers = fit().filter(x => x.id !== w.id).sort(() => Math.random() - 0.5).sort((a, b) => tonight(a.id) - tonight(b.id)).slice(0, 3);
       if (!takers.length) return done();
       scene({
         bg: 'open_challenge_bg.png', title: `👑 ${NM(w)}: "ANYONE, ANY TIME!"`, titleBg: 'linear-gradient(180deg,#b8860b,#3d2c00)',
@@ -900,7 +910,7 @@
         buttons: [...takers.map(t => ({ label: `🎵 ${t.name}`, cls: 'red', fn: () => {
           if (typeof playOhMyGodSting === 'function') playOhMyGodSting(t);
           flash();
-          update(`<b>${t.name}</b>'s music hits! The challenge is <b>ACCEPTED</b>!`, whenButtons(when => bookFlow(t, { stake: '👑 OPEN CHALLENGE' }, when, `${NM(t)} answered ${NM(w)}'s open challenge!`), opts));
+          update(`<b>${t.name}</b>'s music hits! The challenge is <b>ACCEPTED</b>!`, whenButtons(when => bookFlow(t, { stake: '👑 OPEN CHALLENGE' }, when, `${NM(t)} answered ${NM(w)}'s open challenge!`), optsFor(t)));
         } })), { label: 'NOBODY ANSWERS', cls: '', fn: () => { closeScene(); done(); } }]
       });
       bret('callout_open', `This superstar is <b>👑 COCKY</b>! They think they're unbeatable, so they've laid down an <b>OPEN CHALLENGE</b>. You pick who answers it!`);
@@ -912,7 +922,7 @@
         buttons: whenButtons(when => {
           if (when === 'no') return refuse(`Not yet! But <b>${w.name}</b> won't forget...`, null, () => { const s2 = load(); makeFurious(w.id, c.vs.id, `Wants payback on ${c.vs.name}`, s2); save(s2); });
           bookFlow(c.vs, { matchType: 'Hardcore Match', stake: '🌋 PAYBACK MATCH' }, when, `${NM(w)} gets payback on ${NM(c.vs)}!`);
-        }, Object.assign({ noLabel: '⏳ NOT YET' }, opts))
+        }, Object.assign({ noLabel: '⏳ NOT YET' }, optsFor(c.vs)))
       });
       bret('callout_return', `They're <b>BACK</b> from injury, GM, and they want the superstar who put them there! Revenge matches are the best kind.`);
     } else return done();
@@ -1024,7 +1034,7 @@
           const s2 = load(); setRel(ch.id, champ.id, 'badblood', 'interrupted the title celebration', null, s2); save(s2);
           log(`🏆 TITLE CHALLENGE: ${NM(ch)} interrupted ${NM(champ)}'s celebration and demanded a title match!`, 'match');
           bookMatch(ch, champ, { titleCode: code, stake: '🏆 CELEBRATION CRASHED' }, when, done);
-        }, Object.assign({ noLabel: '❌ NOT TONIGHT' }, { ongoing: ctx.ongoing }))
+        }, Object.assign({ noLabel: '❌ NOT TONIGHT' }, { ongoing: ctx.ongoing && !bookedTonight(ch.id) && !bookedTonight(champ.id) }))
       });
       if (typeof playOhMyGodSting === 'function') playOhMyGodSting(ch);
       bret('interrupt', `A <b>CELEBRATION INTERRUPTED</b>! Someone wants the champion's title. Book the rematch and see if they can back it up!`);
@@ -1220,11 +1230,18 @@
     const spare = () => freed.shift() || (activeW || []).find(w => !used.has(w.id) && (used.add(w.id) || true));
     bouts.slice(0, -1).forEach(bt => {
       if (bt.referee && (bt.referee.id === a.id || bt.referee.id === b.id)) bt.referee = null;
+      let swapped = false;
       bt.participants = (bt.participants || []).map(p => {
-        if (p && (p.id === a.id || p.id === b.id)) { const r = spare(); if (r) used.add(r.id); return r || null; }
+        if (p && (p.id === a.id || p.id === b.id)) { swapped = true; const r = spare(); if (r) used.add(r.id); return r || null; }
         return p;
       });
       if (bt.participants.some(p => !p)) bt._drop = true;
+      // BATCH 27: if the champion was moved up to the main event, this belt can't be on the line without them
+      if (swapped && bt.isTitleMatch) {
+        const h = typeof getTitleHolders === 'function' ? (getTitleHolders() || {}) : {};
+        const holder = bt.titleCode === 'tag' ? null : h[bt.titleCode];
+        if (bt.titleCode === 'tag' || (holder && !bt.participants.some(p => p && p.id === holder))) { bt.isTitleMatch = false; bt.titleCode = null; bt.titleName = null; bt.titleImg = null; }
+      }
     });
     for (let i = bouts.length - 2; i >= 0; i--) if (bouts[i]._drop) bouts.splice(i, 1);
   }
@@ -1238,7 +1255,7 @@
     const st = load();
     const ok = (w) => w && activeW.some(x => x.id === w.id);
     if (showKey === 'nomercy') {
-      const solo = ['Hardcore Match', 'Falls Count Anywhere', 'Tables Match', 'Last Man Standing', 'Ambulance Match'];
+      const solo = ['Hardcore Match', 'Falls Count Anywhere', 'Tables Match', 'Last Man Standing', 'Ambulance Match', 'Steel Cage Match'];   // BATCH 27: + the cage
       const tag = ['Hardcore Match', 'Tables Match', 'Ladder Match'];
       bouts.forEach(b => {
         if (special.includes(b.formatKey) || b.isSanctionedContract) return;
@@ -1415,7 +1432,8 @@
       if (rowPair.length || outs.length >= 2) segs.push('row');
       if (W && mateOf(W.id, st, [L && L.id])) segs.push('mates');
       if (!segs.length) return false;
-      const seg = pick(segs);
+      // BATCH 27 (Nicko): a winner with a mate usually gets the locker room celebration
+      const seg = segs.includes('mates') && Math.random() < 0.6 ? 'mates' : pick(segs);
       whenFree(() => { try { runBackstage(seg, W, L, outs, rowPair, done); } catch (e) { console.warn(e); closeScene(); done(); } });
       return true;
     } catch (e) { return false; }
@@ -1604,7 +1622,7 @@
     // The weapon ones use sounds already in the folder; tights, dust and distracting the ref just get the boos.
     const S = f => 'sounds/' + encodeURIComponent(f);
     const MOVES = [
-      { t: `GRABBED A STEEL CHAIR BEHIND THE REF'S BACK!`, img: 'steel_chair.png', snd: [S('fx - chair shot.mp3'), S('fx - chair shot 2.mp3')] },
+      { t: `GRABBED A STEEL CHAIR BEHIND THE REF'S BACK!`, img: 'steel_chair.png', snd: [S('fx - chair shot.mp3'), S('fx - chair shot 2.mp3'), S('fx - chair shot 3.mp3')] },
       { t: `RAMMED THEIR OPPONENT INTO THE STEEL STEPS!`, snd: [S('fx - steel steps.mp3')] },
       { t: `GRABBED A TRASH CAN AND SWUNG IT!`, snd: ['bin_crash.mp3'] },
       { t: `IS PULLING THE TIGHTS! THE REF DIDN'T SEE IT!` },

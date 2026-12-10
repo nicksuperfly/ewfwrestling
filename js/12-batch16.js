@@ -142,6 +142,7 @@
       // BATCH 16 ITEM 20: an ICE COLD challenger can't take a belt someone else holds
       if (isTitle && typeof window.ewfIceColdBlocksTitle === 'function' && window.ewfIceColdBlocksTitle(ws.map(w => w.id), b.titleCode, b)) isTitle = false;
       out.push({
+        bkBid: b.bid,   // BATCH 27: so it can go back on the list if the show never gets to it
         order: 'MAIN EVENT',
         matchType: b.matchType || 'Normal Match',
         formatKey: b.formatKey || (ws.length === 2 ? '1v1' : b.formatKey),
@@ -158,9 +159,42 @@
         rating: 0
       });
     }
-    if (usedBids.length) save(load().filter(x => !usedBids.includes(x.bid)));
+    if (usedBids.length) {
+      const all = load();
+      // BATCH 27 (Nicko): keep a copy until the match is actually played. If the show is abandoned (or the app is
+      // closed mid-show) before it, the booking goes back on the list for the next show instead of vanishing.
+      try { const held = inShow().concat(all.filter(x => usedBids.includes(x.bid))); localStorage.setItem(INSHOW_KEY, JSON.stringify(held)); } catch (e) {}
+      save(all.filter(x => !usedBids.includes(x.bid)));
+    }
     return out;
   };
+  const INSHOW_KEY = 'ewf_bookings_in_show';
+  function inShow() { try { const l = JSON.parse(localStorage.getItem(INSHOW_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  let bkLastSess = null;
+  function bookingsBackPoll() {
+    const sess = window.activeShowSession;
+    const held = inShow();
+    if (sess) {
+      bkLastSess = sess;
+      // a booked match that's been played is done with
+      const played = (sess.bouts || []).filter(bt => bt && bt.bkBid && bt.status === 'completed').map(bt => bt.bkBid);
+      if (played.length && held.some(h => played.includes(h.bid))) localStorage.setItem(INSHOW_KEY, JSON.stringify(held.filter(h => !played.includes(h.bid))));
+      return;
+    }
+    if (!held.length) { bkLastSess = null; return; }
+    // the show has ended (signed off, abandoned, or the app was closed): anything not played goes back on the list
+    const done = bkLastSess ? (bkLastSess.bouts || []).filter(bt => bt && bt.bkBid && bt.status === 'completed').map(bt => bt.bkBid) : [];
+    bkLastSess = null;
+    const back = held.filter(h => !done.includes(h.bid));
+    localStorage.removeItem(INSHOW_KEY);
+    if (!back.length) return;
+    const list = load();
+    back.reverse().forEach(h => { if (!list.some(x => x.bid === h.bid)) list.unshift(h); });
+    save(list);
+    try { histLog(`📋 STILL BOOKED: ${back.map(h => namesOf(h).join(' vs ').toUpperCase()).join(', ')} didn't happen, so ${back.length === 1 ? "it's" : "they're"} back on the list for the next show.`); } catch (e) {}
+    try { renderBookedPanel(); } catch (e) {}
+  }
+  window.ewfBookingsBackPoll = bookingsBackPoll;
 
   function renderBookedPanel() {
     ensureStyles();
@@ -259,8 +293,10 @@
   function noTitleSwap(t, showKey) {
     const pre = (String(t).match(/^(Triple Threat |Fatal 4-Way )/) || [''])[0];
     const b = baseType(t);
-    const opts = b === 'TLC Match' ? ['Tables Match', 'Hardcore Match', 'Falls Count Anywhere'] : ['Steel Cage Match', 'Hardcore Match', 'Falls Count Anywhere'];
-    const ok = opts.find(x => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(x).locked)) || 'Normal Match';
+    // BATCH 27: pick one at random (it always used to be the first, so TLC piled up as Tables Matches)
+    const opts = b === 'TLC Match' ? ['Tables Match', 'Hardcore Match', 'Falls Count Anywhere', 'Last Man Standing'] : ['Steel Cage Match', 'Last Man Standing', 'Falls Count Anywhere', '2 out of 3 Falls'];
+    const open = opts.filter(x => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(x).locked));
+    const ok = open.length ? open[Math.floor(Math.random() * open.length)] : 'Normal Match';
     return pre + ok;
   }
   // BATCH 19 (Nicko): the HARDCORE title is only defended in hardcore-style matches
@@ -273,7 +309,8 @@
     if (HC_TYPES.includes(baseType(bout.matchType))) return;
     const pre = (String(bout.matchType || '').match(/^(Triple Threat |Fatal 4-Way )/) || [''])[0];
     const open = HC_TYPES.filter(hcOpen);
-    const pickT = open.includes('Hardcore Match') ? 'Hardcore Match' : (open.length ? open[Math.floor(Math.random() * open.length)] : 'Ladder Match');
+    // BATCH 27: not always a Hardcore Match (it was taking over every card): any hardcore-style match, Hardcore a bit more often
+    const pickT = open.includes('Hardcore Match') && Math.random() < 0.35 ? 'Hardcore Match' : (open.length ? open[Math.floor(Math.random() * open.length)] : 'Ladder Match');
     bout.matchType = pre + pickT;
     bout.referee = bout.referee || null;
   }
@@ -411,12 +448,56 @@
     return bouts;
   }
 
+  /* BATCH 27 (Nicko): LEGENDS REUNITED was nearly impossible (tag matches are rare and the pairs were random).
+     Now and then (about 2 shows in 5) the show card puts a legendary team that hasn't reunited yet together in an
+     undercard tag match, as long as both are fit and not already on the card. The reunion moment still only
+     plays when the match is played live. */
+  function legendsTag(showKey, bouts, activeW) {
+    if (['rumble', 'kotr', 'mitb', 'survivor'].includes(showKey) || bouts.length < 2 || Math.random() >= 0.4) return bouts;
+    const LEG = window.EWF_LEGENDS || [];
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('ewf_legends_reunited') || '[]'); } catch (e) {}
+    const fit = id => activeW.find(w => w && w.id === id);
+    const sameSide = (b, ids) => b.formatKey === 'tag' && (b.participants || []).length >= 4 &&
+      [[0, 1], [2, 3]].some(([i, j]) => ids.includes(b.participants[i] && b.participants[i].id) && ids.includes(b.participants[j] && b.participants[j].id));
+    const cands = LEG.filter(l => !seen.includes(l.key) && l.ids.every(fit)).sort(() => Math.random() - 0.5);
+    if (!cands.length || bouts.some(b => cands.some(l => sameSide(b, l.ids)))) return bouts;
+    const free = b => b && !b.isSanctionedContract && !b.isCareerMatch && !b.isTitleMatch && !b.feudStake && !b.isBloodFeudBlowoff && !b.ewfMilestone &&
+      ['1v1', 'triple', 'fatal', 'tag'].includes(b.formatKey);
+    for (const l of cands) {
+      for (let i = 0; i < bouts.length - 1; i++) {
+        const t = bouts[i];
+        if (!free(t)) continue;
+        const used = new Set();
+        bouts.forEach((b, k) => { if (b.referee && b.referee.id) used.add(b.referee.id); if (k !== i) (b.participants || []).forEach(p => p && used.add(p.id)); });
+        if (l.ids.some(id => used.has(id))) continue;
+        const pool = (t.participants || []).filter(p => p && !l.ids.includes(p.id))
+          .concat(activeW.filter(w => w && !used.has(w.id) && !l.ids.includes(w.id) && !(t.participants || []).some(p => p && p.id === w.id)).sort(() => Math.random() - 0.5));
+        if (pool.length < 2) continue;
+        t.participants = [fit(l.ids[0]), fit(l.ids[1]), pool[0], pool[1]];
+        t.formatKey = 'tag';
+        t.matchType = 'Normal Tag Match';
+        t.referee = null;
+        return bouts;
+      }
+    }
+    return bouts;
+  }
+
   function wrapPostProcess() {
     const orig = window.ewfPostProcessShowCard;
     window.ewfPostProcessShowCard = function (showKey, bouts, activeW) {
       bouts = orig ? orig(showKey, bouts, activeW) : bouts;
       try {
         bouts = survivorSeries(showKey, (bouts || []).filter(Boolean), activeW || []);
+        try { bouts = legendsTag(showKey, bouts, activeW || []); } catch (e) { console.warn('legends tag', e); }
+        // BATCH 27 (Nicko): TLC is THE tag team title match. Half the tag title matches become TLC once it's unlocked.
+        try {
+          if (!(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked('TLC Match').locked)) bouts.forEach(b => {
+            if (b && b.formatKey === 'tag' && b.isTitleMatch && /^tag/.test(b.titleCode || '') && /^Normal( Tag)? Match$/.test(b.matchType || '') && !b.isSanctionedContract && Math.random() < 0.5) {
+              b.matchType = 'TLC Match'; b.referee = null;
+            }
+          });
+        } catch (e) {}
         bouts.forEach(fixTitleOnly);
         bouts.forEach(b => { if (b && b.matchType && typeof window.ewfSafeMatchType === 'function') b.matchType = window.ewfSafeMatchType(b.matchType); });
       } catch (e) { console.warn('b16 post', e); }
@@ -887,15 +968,16 @@
     let v = c.volume;
     const iv = setInterval(() => { v -= 0.08; if (v <= 0) { clearInterval(iv); try { c.pause(); } catch (e) {} } else { try { c.volume = v; } catch (e) {} } }, 80);
   }
-  function blackOverlay() {
+  function blackOverlay(sim) {
     let ov = document.getElementById('ewfTease16');
     if (!ov) { ov = document.createElement('div'); ov.id = 'ewfTease16'; }
     ov.style.cssText = 'position:fixed; inset:0; z-index:2147483645; background:#000; pointer-events:none; transition: background .12s;';
-    hostEl().appendChild(ov);
+    // BATCH 27: on the SIM screen the match video box is hidden, so the tease goes over the whole page
+    (sim ? (document.fullscreenElement || document.webkitFullscreenElement || document.body) : hostEl()).appendChild(ov);
     return ov;
   }
-  function gongTease(done) {
-    const ov = blackOverlay();
+  function gongTease(done, sim) {
+    const ov = blackOverlay(sim);
     try { if (typeof stopMatchCrowd === 'function') stopMatchCrowd(); } catch (e) {}
     const crowd = teaseCrowd();
     const gong = () => {
@@ -910,7 +992,7 @@
     setTimeout(() => {
       ov.remove();
       stopCrowd(crowd);
-      try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.25); } catch (e) {}
+      if (!sim) try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.25); } catch (e) {}
       done();
     }, 11300);
   }
@@ -1034,8 +1116,8 @@
   };
   window.ewfDxArt = DXART;
 
-  function dxTease(done, long) {
-    const ov = blackOverlay();
+  function dxTease(done, long, sim) {
+    const ov = blackOverlay(sim);
     try { if (typeof stopMatchCrowd === 'function') stopMatchCrowd(); } catch (e) {}
     DXART.styles();
     // BATCH 24 (Nicko): synced to areyouready.mp3 (the DX theme). SHORT = just "Are you ready?" and the first hit.
@@ -1060,7 +1142,7 @@
       setTimeout(() => {
         ov.remove();
         stopCrowd(crowd);
-        try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.25); } catch (e) {}
+        if (!sim) try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.25); } catch (e) {}
         done();
       }, 3600);
     };
@@ -1101,6 +1183,52 @@
     (t.kind === 'gong' ? gongTease : kaneTease)(() => { t.active = false; });
   }
   window.ewfTeaseTest = kind => fireTease({ kind, torment: false });
+
+  /* BATCH 27 (Nicko): the unlock teases (gong on Level 4, Kane on Level 8, DX on Level 19) also play when a match
+     is SIMMED, so Ellis can't miss them by simming every match on that level. They play over the SIM screen
+     as soon as he taps PICK THE WINNER or LET FATE DECIDE, then the result carries on as normal. */
+  function kaneSimTease(done) {
+    const ov = blackOverlay(true);
+    let crowd = null;
+    setTimeout(() => { ov.style.background = '#d50000'; }, 350);
+    setTimeout(() => { ov.style.background = '#000'; }, 1300);
+    const fire = () => {
+      try { const a = new Audio('pyro_blast.mp3'); a.volume = 1; a.play().catch(() => {}); } catch (e) {}
+      ov.style.background = 'radial-gradient(ellipse at 50% 100%, #ffea00 0%, #ff6d00 30%, #d50000 60%, #000 100%)';
+      setTimeout(() => { ov.style.background = '#000'; }, 450);
+    };
+    setTimeout(() => { crowd = teaseCrowd(); fire(); }, 4300);
+    setTimeout(fire, 5600);
+    setTimeout(fire, 6500);
+    setTimeout(() => { ov.remove(); stopCrowd(crowd); done(); }, 9500);
+  }
+  function wrapSimTease() {
+    const orig = window.runSimMatch;
+    if (typeof orig !== 'function' || orig.__b27t) return;
+    let playing = false;
+    const w = function (idx, picked) {
+      if (playing) return;
+      try {
+        const sess = window.activeShowSession, bt = sess && sess.bouts[idx];
+        if (bt && bt.status !== 'completed' && idx === sess.currentBoutIdx && !document.getElementById('ewfTease16')) {
+          const t = teaseFor(bt);
+          if (t && (t.unlock || t.test)) {
+            if (t.unlock) { try { localStorage.setItem('ewf_unlock_tease_' + t.kind, '1'); } catch (e) {} }
+            if (t.kind === 'dx' || t.kind === 'dx2') histLog(`💚 ARE YOU READY? The lights went green backstage... someone is coming back to the EWF!`, 'interference');
+            playing = true;
+            const go = () => { playing = false; orig.call(this, idx, picked); };
+            if (t.kind === 'gong') gongTease(go, true);
+            else if (t.kind === 'kane') kaneSimTease(go);
+            else dxTease(go, t.kind === 'dx2', true);
+            return;
+          }
+        }
+      } catch (e) { console.warn('sim tease', e); playing = false; }
+      return orig.apply(this, arguments);
+    };
+    w.__b27t = true;
+    window.runSimMatch = w;
+  }
 
   function wrapLive() {
     const orig = window.showMatchInProgressWinnerScreen;
@@ -1256,7 +1384,7 @@
       bg: 'show_bg.png', title: '👑 YOUR FIRST EVER EWF CHAMPION!', titleBg: 'linear-gradient(180deg,#ffd700,#7a5a00)',
       center: w,
       // the belt held up proudly in front of the new champ (Batch 17: the pedestal background looked odd)
-      objects: [{ src: img, style: 'left: 50%; bottom: 14%; height: 18%; transform: translateX(-50%); z-index: 6; filter: drop-shadow(0 0 26px rgba(255,215,0,.85));', cls: 'still' }],
+      objects: [{ src: img, style: 'left: 50%; bottom: 14%; height: 21%; transform: translateX(-50%); z-index: 6; filter: drop-shadow(0 0 26px rgba(255,215,0,.85));', cls: 'still' }],
       text: `<b>Bret:</b> "History, GM! <b>${w.name}</b> is the first ever <b>${belt.replace(/ship$/, '').toUpperCase()}</b>! Remember this day... and get that belt on the figure!" <b style="color:#00e676;">+200 XP</b>`,
       buttons: [{ label: 'WHAT A MOMENT! ➔', cls: 'gold', fn: () => { try { P._closeScene(); } catch (e) {} } }]
     });
@@ -1271,6 +1399,7 @@
         const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
         const h = Math.min(r.height, r.width * pz.naturalHeight / pz.naturalWidth), pw = h * pz.naturalWidth / pz.naturalHeight;
         const waist = (r.bottom - sr.top) - h * (1 - fit.y);
+        if (fit.s) bt.style.height = (21 * fit.s) + '%';   // BATCH 27: some superstars get a bigger belt
         bt.style.bottom = Math.max(0, sr.height - waist - bt.getBoundingClientRect().height / 2) + 'px';
         bt.style.marginLeft = ((fit.x || 0) * pw) + 'px';
       };
@@ -1720,9 +1849,11 @@
     wrapOfficeTease();
     setInterval(() => { try { groundPoses(); } catch (e) {} }, 400);
     setInterval(() => { try { trophyPoll(); } catch (e) {} }, 2000);
+    setInterval(() => { try { bookingsBackPoll(); } catch (e) {} }, 1000);   // BATCH 27
     try { tidyCardIcons(); } catch (e) {}
     wrapStopwatch();
     wrapLive();
+    wrapSimTease();
     wrapTick16();
     try { scenePolish(); } catch (e) {}
     try { introBusyHook(); } catch (e) {}

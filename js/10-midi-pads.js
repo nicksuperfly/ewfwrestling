@@ -51,8 +51,8 @@ const RUMBLE_OUT   = sounds("rumble - over top rope", 1);
 const RUMBLE_SAVED = sounds("rumble - saved", 1);         // BATCH 22: Nicko added "rumble - saved 1" (bump if you add more)
 const CAGE_ESCAPE  = sounds("cage - escape", 1);          // BATCH 20: Nicko added "cage - escape 1" (bump if you add more)
 const CAGE_DRAGGED = sounds("cage - dragged back", 1);    // BATCH 17: Nicko added "cage - dragged back 1" (bump if you add more)
-const CAGE_SLAM    = sounds("cage - slam", 1);            // BATCH 16: Nicko added "cage - slam 1" (bump if you add more)
-const TABLE_SMASH  = sounds("fx - table smash", 4);       // BATCH 19: Nicko added a 4th
+const CAGE_SLAM    = sounds("cage - slam", 3);            // BATCH 16: Nicko added "cage - slam 1" (bump if you add more)   // BATCH 27: 2nd and 3rd added
+const TABLE_SMASH  = sounds("fx - table smash", 6);       // BATCH 19: Nicko added a 4th, BATCH 27: a 5th and a 6th
 const CROWD_CHEERS = sounds("fx - crowd cheer", 10);  // BATCH 26: Nicko added 8, 9 and 10 (was 7)       // BATCH 18: pad 4. Nicko added 7 (bump if you add more)
 
 // ---------- PADS ----------
@@ -76,7 +76,7 @@ const PADS = {
       ]},
   6:  { type: "outcome", name: "submission", outcomes: [{ result: "tapout", weight: 1, files: TAP_OUTS }] },
   7:  { type: "outcome", name: "submission", outcomes: [{ result: "ropes",  weight: 1, files: ROPE_BREAKS }] },
-  8:  { type: "sound", fx: "omg", files: ["fx - oh my god.mp3", "fx - oh my god 2.mp3"] },   // BATCH 20: 2nd one added
+  8:  { type: "sound", fx: "omg", files: ["fx - oh my god.mp3", "fx - oh my god 2.mp3", "fx - oh my god 3.mp3", "fx - oh my god 4.mp3"] },   // BATCH 20: 2nd one added, BATCH 27: 3rd and 4th
 
   // Row 3: Royal Rumble and Money in the Bank / ladder
   9:  { type: "outcome", name: "rumble", outcomes: [
@@ -92,7 +92,7 @@ const PADS = {
 
   // Row 4: effects and the steel cage
   13: { type: "sound", fx: "table", files: TABLE_SMASH },
-  14: { type: "sound", fx: "chair", files: ["fx - chair shot.mp3", "fx - chair shot 2.mp3", "fx - steel steps.mp3"] },
+  14: { type: "sound", fx: "chair", files: ["fx - chair shot.mp3", "fx - chair shot 2.mp3", "fx - chair shot 3.mp3", "fx - steel steps.mp3"] },   // BATCH 27: 3rd chair shot
   15: { type: "outcome", name: "cage", outcomes: [
         { result: "dragged", weight: CAGE_CHANCES.dragged, files: CAGE_DRAGGED },
         { result: "escape",  weight: CAGE_CHANCES.escape,  files: CAGE_ESCAPE },
@@ -202,12 +202,27 @@ const PADS = {
     } catch (e) { return false; }
   }
 
+  let lastLmsToast = 0;
   function handlePad(padNumber, source) {
     const pad = PADS[padNumber];
     if (!pad) return;
     const live = source === 'test' ? true : isLive();
     if (!live) {
       record({ pad: padNumber, note: FIRST_NOTE + padNumber - 1, live: false, result: 'ignored (no live match)' });
+      return;
+    }
+    // BATCH 27: any pad press during a COUNT OUT / 10 count means they beat the count
+    try {
+      if (window.ewfCountOutActive && window.ewfCountOutActive()) {   // the press is used up stopping the count
+        window.ewfCountOutStop('pad');
+        record({ pad: padNumber, live, result: 'beat the count' });
+        return;
+      }
+    } catch (e) {}
+    // BATCH 27: no pins or submissions in a Last Man Standing match (pads 1-3 and 5-7)
+    if ([1, 2, 3, 5, 6, 7].includes(padNumber) && window.ewfIsLMS && window.ewfIsLMS()) {
+      record({ pad: padNumber, live, result: 'ignored (Last Man Standing)' });
+      if (Date.now() - lastLmsToast > 6000) { lastLmsToast = Date.now(); toast("🔟 No pins or submissions in a LAST MAN STANDING match! Use START THE 10 COUNT."); }
       return;
     }
 

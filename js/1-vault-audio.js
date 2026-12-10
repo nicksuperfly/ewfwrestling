@@ -954,8 +954,13 @@ window.playSlambulanceAudio = function() {
 window._omgBuffer = null;
 // BATCH 26 (Nicko): when the moment is about a superstar with their OWN sting (they run in, make the save, return...),
 // that plays instead: Stone Cold = stonecold.mp3, Triple H = thegame.mp3. Add more here.
+// BATCH 27 (Nicko): The Undertaker, Kane, The Rock and Roman Reigns have their own too (takerreturns.mp3 etc).
 // Pass who it's about, or set window.__ewfOmgHint = { who, at: Date.now() } just before.
-window.EWF_OWN_STINGS = { 'default-stonecold': 'stonecold.mp3', 'default-tripleh': 'thegame.mp3' };
+window.EWF_OWN_STINGS = {
+  'default-stonecold': 'stonecold.mp3', 'default-tripleh': 'thegame.mp3',
+  'default-theundertaker': 'takerreturns.mp3', 'default-kane': 'kanereturns.mp3',
+  'default-therock': 'rockreturns.mp3', 'vault-romanreigns': 'romanreturns.mp3', 'default-romanreigns': 'romanreturns.mp3'
+};
 window._omgBuffers = {};
 const ewfStingEls = {};
 window.playOhMyGodSting = function(who) {

@@ -1,7 +1,7 @@
 /* ==========================================================================
    BATCH 20 (part 2)
    3. SETH ROLLINS: THE MYSTERY ATTACKER (Levels 12-14, guessing game, reveal at Level 15)
-   4. RIVALRY MILESTONES (3 / 5 / 10 settled feuds, then again forever; PPV / WrestleMania only)
+   4. RIVALRY MILESTONES (2 / 4 / 6 settled feuds since Batch 27, was 3 / 5 / 10; then again forever; PPV / WrestleMania only)
    ========================================================================== */
 (function () {
   'use strict';
@@ -164,7 +164,12 @@
       try {
         const a = arc();
         if (wrestler && wrestler.id === SETH && a.attacks.length && !a.revealed) {
-          const go = () => reveal(() => orig.apply(self, args));
+          // BATCH 27 (Nicko): more drama. 1) the hooded attacker appears, still a mystery  2) the lights go out and
+          // his entrance plays (the banner doesn't say his name)  3) back to the graphic: the hood comes off, it's
+          // SETH ROLLINS, and Ellis finds out if he was right  4) then the normal unlock screens.
+          const masked = Object.assign({}, wrestler, { debutBanner: '🔥 THE MYSTERY ATTACKER IS HERE! WHO IS UNDER THE HOOD?! 🔥',
+            bannerBg: 'linear-gradient(180deg, #4a0000 0%, #120000 100%)', bannerShadow: '0 0 50px #ff1744, 0 0 25px #000' });
+          const go = () => hoodedArrival(() => { window.__ewfSethUnmaskNext = true; orig.call(self, args[0] === wrestler ? masked : args[0], args[1] === wrestler ? masked : args[1]); });
           if (!a.guess && !a.asked) askGuess(true, go); else go();
           return;
         }
@@ -175,14 +180,47 @@
     window.executeSuperstarBlackoutDebut = w;
     try { executeSuperstarBlackoutDebut = w; } catch (e) {}
   }
+  function hoodedArrival(next) {
+    const P = window.EWFP;
+    if (!P || !P._scene) return next();
+    try { if (typeof stopBGMForAction === 'function') stopBGMForAction(); } catch (e) {}
+    const el = P._scene({ bg: 'seth_attack_bg.png', title: '🚨 THE MYSTERY ATTACKER IS HERE!', titleBg: 'linear-gradient(180deg,#4a0000,#120000)', comm: false,
+      center: MYSTERY, text: `The hooded figure who's been laying out superstars is walking down to the ring...<br><b>Who is under that hood?!</b>`,
+      buttons: [{ label: '🚨 HERE HE COMES...', cls: 'red', fn: () => { try { P._closeScene(); } catch (e) {} next(); } }] });
+    try {
+      const stage = el.querySelector('.ewfp-stage'), fig = stage && stage.querySelector('.ewfp-pose.center');
+      if (fig) fig.classList.add('ewf20-dark');
+      if (stage) stage.classList.add('ewf20-flick');
+    } catch (e) {}
+    sfx('lights_flicker.mp3', 0.9);
+  }
+  // after his entrance, the unlock screen waits until the hood has come off
+  function wrapUnmaskShowcase() {
+    const orig = window.showUnlockShowcase;
+    if (typeof orig !== 'function' || orig.__b27) return;
+    const w = function (tier, wrestler) {
+      const args = arguments, self = this;
+      try {
+        if (window.__ewfSethUnmaskNext && wrestler && wrestler.id === SETH) {
+          window.__ewfSethUnmaskNext = false;
+          reveal(() => orig.apply(self, args));
+          return;
+        }
+      } catch (e) { console.warn(e); }
+      return orig.apply(this, arguments);
+    };
+    w.__b27 = true;
+    window.showUnlockShowcase = w;
+    try { showUnlockShowcase = w; } catch (e) {}
+  }
   function reveal(next) {
     const P = window.EWFP;
     const a = arc();
     const seth = { id: SETH, name: 'Seth Rollins', poseImage: 'sethrollins_pose.png', image: 'sethrollins.png' };
     if (!P || !P._scene) { finishReveal(a); return next(); }
     try { if (typeof stopBGMForAction === 'function') stopBGMForAction(); } catch (e) {}
-    const el = P._scene({ bg: 'seth_attack_bg.png', title: '🚨 THE ATTACKER STRIKES AGAIN...', titleBg: 'linear-gradient(180deg,#4a0000,#120000)', comm: false,
-      center: MYSTERY, text: `He's back... but this time, <b>security has the lights on a timer</b>...`, buttons: [] });
+    const el = P._scene({ bg: 'seth_attack_bg.png', title: '🎭 THE HOOD COMES OFF...', titleBg: 'linear-gradient(180deg,#4a0000,#120000)', comm: false,
+      center: MYSTERY, text: `He's in the ring... he grabs the hood... <b>he's taking it off</b>...`, buttons: [] });
     const stage = el.querySelector('.ewfp-stage');
     const fig = stage.querySelector('.ewfp-pose.center');
     if (fig) fig.classList.add('ewf20-dark');
@@ -200,9 +238,9 @@
         try { if (typeof unlockAchievement === 'function') unlockAchievement('mystery_solved'); } catch (e) {}
       }
       finishReveal(a);
-      P._update(`The lights come up... it's <b>SETH ROLLINS</b>! "The Architect" has been attacking superstars all along${victims.length ? ` (${victims.map(v => esc(v.name)).join(', ')})` : ''}!<br>` +
-        (right ? `<b style="color:#69f0ae">🕵️ YOU CALLED IT, DETECTIVE!</b> You guessed it was Seth.` : (a.guess ? `<span style="color:#ffd700">Your guess was wrong... Seth fooled everyone!</span>` : `Did you see that coming?`)),
-        [{ label: '▶ HERE HE COMES', cls: 'gold', fn: () => { try { P._closeScene(); } catch (e) {} next(); } }]);
+      P._update(`The hood is off... it's <b>SETH ROLLINS</b>! "The Architect" has been attacking superstars all along${victims.length ? ` (${victims.map(v => esc(v.name)).join(', ')})` : ''}!<br>` +
+        (right ? `<b style="color:#69f0ae">🕵️ YOU CALLED IT, DETECTIVE!</b> You guessed it was Seth.` : (a.guess ? `<span style="color:#ffd700">You guessed <b>${esc(((U().byId(a.guess) || {}).name || 'someone else').toUpperCase())}</b>... WRONG! Seth fooled everyone!</span>` : `Did you see that coming?`)),
+        [{ label: '▶ CONTINUE', cls: 'gold', fn: () => { try { P._closeScene(); } catch (e) {} next(); } }]);
     }, 2600);
   }
   function finishReveal(a) {
@@ -275,13 +313,13 @@
   const counts = () => LS.get(COUNT_KEY, {}) || {};
   function pendingType(a, b) {
     const n = (counts()[pk(a, b)] || 0) + 1;
-    const r = n % 10;
-    return r === 3 ? 'classic' : r === 5 ? 'legendary' : r === 0 ? 'greatest' : null;
+    const r = n % 6;   // BATCH 27 (Nicko): Classic at 2 wars, Legendary at 4, Greatest of All Time at 6 (was 3 / 5 / 10)
+    return r === 2 ? 'classic' : r === 4 ? 'legendary' : r === 0 ? 'greatest' : null;
   }
   window.ewfRivalryPending = pendingType;
   const STAKE = { classic: '🔥 CLASSIC RIVALRY: THE FINAL SHOWDOWN', legendary: '🏆 LEGENDARY RIVALRY: THE FINAL SHOWDOWN', greatest: '👑 GREATEST RIVALRY OF ALL TIME: THE FINAL SHOWDOWN' };
   function stipFor(type, a, b) {
-    const legendary = (counts()[pk(a, b)] || 0) >= 5 || type !== 'classic';
+    const legendary = (counts()[pk(a, b)] || 0) >= 4 || type !== 'classic';
     if (type === 'greatest' && !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked('Steel Cage Match').locked)) return 'Steel Cage Match';
     return legendary ? 'Last Man Standing' : 'Falls Count Anywhere';
   }
@@ -334,7 +372,7 @@
               LS.set(COUNT_KEY, c);
               if (type) {
                 const pend = LS.get(PEND_KEY, []) || [];
-                pend.push({ a: r.w1, b: r.w2, type, n: c[key], chapter: Math.floor((c[key] - 1) / 10) + 1, at: Date.now() });
+                pend.push({ a: r.w1, b: r.w2, type, n: c[key], chapter: Math.floor((c[key] - 1) / 6) + 1, at: Date.now() });
                 LS.set(PEND_KEY, pend);
               }
             });
@@ -405,7 +443,7 @@
         const d = $('feudDescText');
         if (type && d) {
           const n = (counts()[pk(A.id, B.id)] || 0) + 1;
-          d.innerHTML += `<div style="margin-top:8px; color:#ffd700;">🔥 This is their <b>${n}${n % 10 === 3 ? 'rd' : 'th'} war</b>! A rivalry this big can only end at <b>${type === 'greatest' ? 'WRESTLEMANIA' : 'a PPV'}</b>.</div>`;
+          d.innerHTML += `<div style="margin-top:8px; color:#ffd700;">🔥 This is their <b>${n}${(n % 100 > 10 && n % 100 < 14) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')} war</b>! A rivalry this big can only end at <b>${type === 'greatest' ? 'WRESTLEMANIA' : 'a PPV'}</b>.</div>`;
         }
       } catch (e) {}
       return r;
@@ -551,8 +589,8 @@
         if (!sh) { sh = document.createElement('div'); sh.id = 'ewf20Shelves'; box.appendChild(sh); }
         const tro = LS.get(TROPHY_KEY, []) || [], hof = LS.get(HOF_KEY, []) || [];
         const face = (id, cls) => { const x = U().byId(id); return x ? `<img class="f ${cls}" src="${esc(x.image)}" alt="">` : ''; };
-        sh.innerHTML = `<div class="ewf20-shelf"><h4>🏆 LEGENDARY RIVALRY SHELF</h4><div class="row">${tro.length ? tro.map(t => `<div class="ewf20-tro"><div class="imgs"><img class="t" src="trophy_rivalry.png" alt="">${face(t.a, 'a')}${face(t.b, 'b')}</div><b>${esc(t.name)}</b>${t.n} wars</div>`).join('') : '<span style="color:#888; font-size:.8rem;">Win 5 wars between the same two superstars to earn one.</span>'}</div></div>
-          <div class="ewf20-shelf"><h4>👑 HALL OF FAME: RIVALRY WING</h4><div class="row">${hof.length ? hof.map(t => { const A = U().byId(t.a), B = U().byId(t.b); return `<div class="ewf20-tro" style="width:220px"><div class="ewf20-plaque" style="width:210px; margin:0 auto;"><img class="face" src="${esc(A ? A.image : '')}" style="left:15.6%; top:16%; width:30.4%; height:61.5%;"><img class="face" src="${esc(B ? B.image : '')}" style="left:54%; top:16%; width:30.4%; height:61.5%;"><img class="frame" src="hof_rivalry_plaque.png" alt=""></div><b>${esc(t.name)}</b>${t.n} wars</div>`; }).join('') : '<span style="color:#888; font-size:.8rem;">10 wars between the same two, settled at WrestleMania, puts them here.</span>'}</div></div>`;
+        sh.innerHTML = `<div class="ewf20-shelf"><h4>🏆 LEGENDARY RIVALRY SHELF</h4><div class="row">${tro.length ? tro.map(t => `<div class="ewf20-tro"><div class="imgs"><img class="t" src="trophy_rivalry.png" alt="">${face(t.a, 'a')}${face(t.b, 'b')}</div><b>${esc(t.name)}</b>${t.n} wars</div>`).join('') : '<span style="color:#888; font-size:.8rem;">Win 4 wars between the same two superstars to earn one.</span>'}</div></div>
+          <div class="ewf20-shelf"><h4>👑 HALL OF FAME: RIVALRY WING</h4><div class="row">${hof.length ? hof.map(t => { const A = U().byId(t.a), B = U().byId(t.b); return `<div class="ewf20-tro" style="width:220px"><div class="ewf20-plaque" style="width:210px; margin:0 auto;"><img class="face" src="${esc(A ? A.image : '')}" style="left:15.6%; top:16%; width:30.4%; height:61.5%;"><img class="face" src="${esc(B ? B.image : '')}" style="left:54%; top:16%; width:30.4%; height:61.5%;"><img class="frame" src="hof_rivalry_plaque.png" alt=""></div><b>${esc(t.name)}</b>${t.n} wars</div>`; }).join('') : '<span style="color:#888; font-size:.8rem;">6 wars between the same two, settled at WrestleMania, puts them here.</span>'}</div></div>`;
       } catch (e) {}
       return r;
     };
@@ -568,7 +606,7 @@
     try {
       if (typeof SECRET_ACHIEVEMENTS === 'undefined') return;
       if (!SECRET_ACHIEVEMENTS.some(a => a.id === 'mystery_solved')) SECRET_ACHIEVEMENTS.push({ id: 'mystery_solved', tier: 'tier-gold', icon: '🕵️', title: 'Detective', xp: 400, desc: 'Work out who the mystery attacker was before the big reveal.' });
-      if (!SECRET_ACHIEVEMENTS.some(a => a.id === 'rivalry_goat')) SECRET_ACHIEVEMENTS.push({ id: 'rivalry_goat', tier: 'tier-gold', icon: '👑', title: 'Greatest of All Time', xp: 500, desc: 'Settle the 10th war between the same two superstars at WrestleMania.' });
+      if (!SECRET_ACHIEVEMENTS.some(a => a.id === 'rivalry_goat')) SECRET_ACHIEVEMENTS.push({ id: 'rivalry_goat', tier: 'tier-gold', icon: '👑', title: 'Greatest of All Time', xp: 500, desc: 'Settle the 6th war between the same two superstars at WrestleMania.' });
     } catch (e) {}
   }
   function addDadButtons() {
@@ -589,7 +627,7 @@
       const i = (parseInt(sessionStorage.getItem('ewf20TestRiv') || '0', 10)) % 3;
       sessionStorage.setItem('ewf20TestRiv', String(i + 1));
       const keep = ['ewf_rivalry_names', TROPHY_KEY, HOF_KEY, 'main_event_history'].map(k => [k, localStorage.getItem(k)]);
-      playCeremony({ a: ws[0].id, b: ws[1].id, type: types[i], n: [3, 5, 10][i], chapter: 1 });
+      playCeremony({ a: ws[0].id, b: ws[1].id, type: types[i], n: [2, 4, 6][i], chapter: 1 });
       // test only: put everything back once it's on screen
       setTimeout(() => keep.forEach(([k, v]) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }), 400);
     });
@@ -607,6 +645,7 @@
     if (!window.ewf20Util) return setTimeout(init, 100);
     addAchievements();
     wrapDebut();
+    wrapUnmaskShowcase();
     wrapProfileExtra();
     wrapRivalryStore();
     wrapBookings();

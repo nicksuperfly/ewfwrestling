@@ -218,28 +218,23 @@ window.generateShowCard = function(showKey) {
   const titles = (typeof getTitleHolders === 'function') ? getTitleHolders() : {};
   const alliances = (typeof getAlliances === 'function') ? getAlliances() : [];
 
+  // BATCH 27 (Nicko): a fairer spread. Every match type gets a run out (Steel Cage and Lumberjack never used to be
+  // picked; Hardcore and Tables came up far too often). Locked types are skipped and the rest share their chance.
+  // Ladder / TLC only stay when a belt hangs above the ring (otherwise they're swapped, see js/12 noTitleSwap).
+  const STIP_MIX = {
+    tv:  [['Normal Match', 50], ['Submission Match', 10], ['Special Guest Referee', 10], ['Lumberjack Match', 8], ['Tables Match', 7], ['Steel Cage Match', 6], ['2 out of 3 Falls', 5], ['Ladder Match', 4]],
+    big: [['Ladder Match', 10], ['TLC Match', 10], ['Last Man Standing', 10], ['Ambulance Match', 9], ['Hardcore Match', 7], ['Falls Count Anywhere', 9], ['2 out of 3 Falls', 9], ['Steel Cage Match', 9],
+          ['Special Guest Referee', 8], ['Lumberjack Match', 8], ['Submission Match', 5], ['Tables Match', 4]],
+    mid: [['Normal Match', 14], ['Hardcore Match', 8], ['Falls Count Anywhere', 12], ['Special Guest Referee', 10], ['Tables Match', 10], ['Last Man Standing', 10], ['Steel Cage Match', 10],
+          ['Lumberjack Match', 8], ['Submission Match', 7], ['2 out of 3 Falls', 7]]
+  };
   const getStip = (isTvFlag, isMainEventFlag) => {
-    let roll = Math.random();
-    if (isTvFlag) {
-      // BATCH 24 (Nicko): Special Guest Referee comes up much more often (was 1 in 20 on TV and never on other shows)
-      if (roll < 0.70) return 'Normal Match';
-      if (roll < 0.76) return 'Submission Match';
-      if (roll < 0.88) return 'Special Guest Referee';
-      if (roll < 0.94) return 'Ladder Match';
-      return 'Tables Match';
-    } else if (isBig) {
-      if (roll < 0.10) return 'Special Guest Referee';
-      if (roll < 0.30) return Math.random() < 0.5 ? 'TLC Match' : 'Ladder Match';
-      if (roll < 0.60) return Math.random() < 0.5 ? 'Ambulance Match' : 'Last Man Standing';
-      if (roll < 0.85) return Math.random() < 0.5 ? 'Hardcore Match' : 'Falls Count Anywhere';
-      return '2 out of 3 Falls';
-    } else {
-      if (roll < 0.12) return 'Special Guest Referee';
-      if (roll < 0.30) return 'Normal Match';
-      if (roll < 0.55) return 'Hardcore Match';
-      if (roll < 0.75) return 'Falls Count Anywhere';
-      return 'Tables Match';
-    }
+    const mix = (isTvFlag ? STIP_MIX.tv : isBig ? STIP_MIX.big : STIP_MIX.mid)
+      .filter(([t]) => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(t).locked));
+    const tot = mix.reduce((a, [, w]) => a + w, 0);
+    let roll = Math.random() * tot;
+    for (const [t, w] of mix) { roll -= w; if (roll <= 0) return t; }
+    return 'Normal Match';
   };
 
   // BATCH 16 ITEM 18: a LIST of matches booked for the next show (used to be one slot that each new
@@ -709,11 +704,12 @@ window.generateShowCard = function(showKey) {
   try {
     const busy = new Set();
     bouts.forEach(b => (b && b.participants || []).forEach(w => w && busy.add(w.id)));
+    const wrestling = new Set(busy);   // BATCH 27: a referee can't also be wrestling anywhere on the card
     bouts.forEach(b => { if (b && b.referee && b.referee.id) busy.add(b.referee.id); });
     bouts.forEach(b => {
       if (!b || !/Special Guest Referee/.test(b.matchType || '')) return;
       const ref = b.referee;
-      const inMatch = ref && (b.participants || []).some(w => w && w.id === ref.id);
+      const inMatch = ref && wrestling.has(ref.id);
       if (ref && !inMatch) return;
       const free = activeW.filter(w => !busy.has(w.id));
       if (free.length) { b.referee = free[Math.floor(Math.random() * free.length)]; busy.add(b.referee.id); }
@@ -1678,6 +1674,7 @@ function isShowLocked(showKey) {
   if (showKey === 'rumble') return ewfLevelLock('rumble', "Royal Rumble");
   if (showKey === 'badblood') return ewfLevelLock('badblood', "Bad Blood");
   if (showKey === 'judgmentday') return ewfLevelLock('judgmentday', "Judgment Day");
+  if (showKey === 'survivor') return ewfLevelLock('survivor', "Survivor Series"); // BATCH 27 (Nicko): the show opens with the match type at Level 14
   if (showKey === 'nomercy') return ewfLevelLock('nomercy', "No Mercy");
   return { locked: false };
 }
@@ -1687,7 +1684,7 @@ function isFormatLocked(formatKey) {
   if (formatKey === 'mitb') return ewfGiftLock('mitb');
   if (formatKey === 'kotr') return ewfLevelLock('kotr', "King of the Ring");
   if (formatKey === 'rumble') return ewfLevelLock('rumble', "Royal Rumble");
-  if (formatKey === 'survivor') return ewfLevelLock('survivor', "Survivor Series"); // BATCH 24: Level 14 (the Book a Show event stays open)
+  if (formatKey === 'survivor') return ewfLevelLock('survivor', "Survivor Series"); // BATCH 24: Level 14 (BATCH 27: the show is locked until then too)
   return { locked: false };
 }
 
@@ -3793,7 +3790,10 @@ function updateLiveMatchClockUI() {
   if (!clockEl) return;
   const mins = Math.floor(liveMatchElapsedSeconds / 60);
   const secs = liveMatchElapsedSeconds % 60;
-  clockEl.innerText = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  // BATCH 27 (Nicko): every digit sits in its own fixed-width slot, so the clock never changes width as it ticks
+  // (a narrow "1" used to shrink it and push the match type about)
+  const clk = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  clockEl.innerHTML = clk.split('').map(c => `<span class="${c === ':' ? 'ewf-clk-c' : 'ewf-clk-d'}">${c}</span>`).join('');
 
   clockEl.style.setProperty('font-family', "'Orbitron', 'Share Tech Mono', monospace, sans-serif", 'important');
   clockEl.style.setProperty('font-size', "2.2rem", 'important');

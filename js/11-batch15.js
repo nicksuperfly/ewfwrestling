@@ -162,10 +162,11 @@
 
     let method = null;
     if (key === 'pinfall:win') method = 'Pinfall';
-    else if (key === 'submission:tapout') method = 'Submission';
+    else if (key === 'submission:tapout') { method = 'Submission'; try { if (typeof unlockAchievement === 'function') unlockAchievement('tap_out'); } catch (e) {} }   // BATCH 27: any tap out counts
     else if (key === 'ladder:win' && isLadderish()) method = fmt() === 'mitb' || /Money in the Bank/i.test(type()) ? 'Grabbing the Briefcase' : 'Climbing the Ladder';
     else if (key === 'cage:escape' && isCage()) method = 'Escaping the Cage';
     if (!method || isRumble()) return;               // the Rumble has its own elimination screen
+    if (isLMS() && (method === 'Pinfall' || method === 'Submission')) return;   // BATCH 27: only the 10 count wins a Last Man Standing
 
     setTimeout(() => {
       if (isFallsMatch()) whoWonTheFall(method);
@@ -249,6 +250,146 @@
     }
   }
   window.ewfAddFall = addFall;
+
+  /* ==========================================================================
+     BATCH 27 (Nicko): COUNT OUT. A button on the MATCH IN PROGRESS screen (away from the pad) for matches that
+     have count outs in real life: Normal, Tag, Special Guest Referee, 2 out of 3 Falls (a count out is a fall)
+     and Handicap. The ref counts to 10 (countout.mp3); ANY pad press means they beat the count. At 10 the bell
+     rings and Ellis picks the winner. A champion who is counted out KEEPS the belt, like real life.
+     LAST MAN STANDING gets the same thing as THE 10 COUNT: no pins or submissions there, the 10 count is the
+     only way to win.
+     ========================================================================== */
+  const CO_HITS = [0.26, 4.42, 8.48, 12.52, 16.62, 20.82, 25.1, 29.06, 33.38, 37.54];   // when the ref says each number in countout.mp3
+  const coBase = () => type().replace(/^(Triple Threat|Fatal 4-Way)\s+/i, '');
+  const isLMS = () => /Last Man Standing/i.test(type()) && !['rumble', 'mitb', 'survivor', 'kotr'].includes(fmt());
+  window.ewfIsLMS = isLMS;
+  function countOutAllowed() {
+    if (typeof activeBookedMatch === 'undefined' || !activeBookedMatch) return false;
+    if (isLMS()) return true;
+    if (/^(Triple Threat|Fatal 4-Way)/i.test(type())) return false;
+    return ['Normal Match', 'Normal Tag Match', 'Special Guest Referee', '2 out of 3 Falls'].includes(coBase()) && ['1v1', 'tag', 'handicap'].includes(fmt());
+  }
+  let co = null;   // the count in progress
+  window.ewfCountOutActive = () => !!co;
+  function coStyles() {
+    if (document.getElementById('ewf27CoCss')) return;
+    const st = document.createElement('style'); st.id = 'ewf27CoCss';
+    st.textContent = `
+      #ewf27CountOut { position: fixed; inset: 0; z-index: 2147483500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+        background: radial-gradient(ellipse at center, rgba(0,0,0,.55) 0%, rgba(0,0,0,.85) 75%); font-family: 'Russo One', sans-serif; color: #fff; text-align: center; pointer-events: auto; }
+      #ewf27CountOut .t { font-size: clamp(1.3rem, 4vw, 2.6rem); letter-spacing: 4px; color: #ff3b3b; text-shadow: 0 0 18px rgba(255,0,0,.6); }
+      #ewf27CountOut .n { font-size: clamp(7rem, 34vh, 20rem); line-height: 1; text-shadow: 0 0 40px rgba(255,255,255,.45), 0 8px 0 #000; }
+      #ewf27CountOut .n.hit { animation: ewf27Hit .45s cubic-bezier(.2,1.6,.4,1); }
+      @keyframes ewf27Hit { from { transform: scale(1.7); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+      #ewf27CountOut .h { font-size: clamp(.9rem, 2.2vw, 1.3rem); color: #ffd700; letter-spacing: 1.5px; }
+      #ewf27CountOut button { font-family: 'Russo One', sans-serif; font-size: clamp(1rem, 2.4vw, 1.4rem); padding: 12px 30px; border: 3px solid #fff; background: #0a7d2c; color: #fff; cursor: pointer; letter-spacing: 1px; }
+`;
+    document.head.appendChild(st);
+  }
+  function startCountOut() {
+    if (co || !countOutAllowed()) return;
+    if (typeof isMatchInProgressLooping !== 'undefined' && !isMatchInProgressLooping) return;
+    coStyles();
+    const lms = isLMS();
+    const ov = document.createElement('div'); ov.id = 'ewf27CountOut';
+    ov.innerHTML = `<div class="t">${lms ? '🔟 THE 10 COUNT!' : '⏱️ THE REF IS COUNTING!'}</div><div class="n">1</div>
+      <div class="h">${lms ? 'Can he get back on his feet? Press ANY PAD if he gets up!' : 'Get back in the ring! Press ANY PAD if they beat the count!'}</div>
+      <button type="button">${lms ? "✋ HE'S UP!" : "✋ BACK IN THE RING!"}</button>`;
+    host().appendChild(ov);
+    const num = ov.querySelector('.n');
+    let audio = null, shown = 0, t0 = Date.now(), usingAudio = false;
+    try { audio = new Audio('countout.mp3'); audio.volume = 1; audio.play().then(() => { usingAudio = true; }).catch(() => {}); } catch (e) {}
+    const show = n => { if (n === shown) return; shown = n; num.textContent = n; num.classList.remove('hit'); void num.offsetWidth; num.classList.add('hit'); };
+    co = { lms, ov, audio, timer: null };
+    ov.querySelector('button').onclick = () => stopCountOut('button');
+    co.timer = setInterval(() => {
+      try {
+        if (!co) return;
+        // the match ended or a run-in took over: quietly stop
+        if ((typeof isMatchInProgressLooping !== 'undefined' && !isMatchInProgressLooping) || (typeof isRunInActive !== 'undefined' && isRunInActive)) { stopCountOut('quiet'); return; }
+        const t = usingAudio && audio ? audio.currentTime : (Date.now() - t0) / 1000;
+        let n = 0; CO_HITS.forEach((h, i) => { if (t >= h) n = i + 1; });
+        if (n > 0) show(n);
+        if (t >= CO_HITS[9] + 1.6) countedOut();
+      } catch (e) {}
+    }, 100);
+  }
+  function endCount() {
+    if (!co) return null;
+    const c = co; co = null;
+    clearInterval(c.timer);
+    try { if (c.audio) { c.audio.pause(); c.audio.currentTime = 0; } } catch (e) {}
+    c.ov.remove();
+    return c;
+  }
+  // any pad press (js/10) or the button: they beat the count
+  window.ewfCountOutStop = function (why) {
+    const n = co ? Number(co.ov.querySelector('.n').textContent) || 1 : 0;
+    const c = endCount();
+    if (!c || why === 'quiet') return;
+    banner(c.lms ? `HE'S UP AT ${n}!` : `BEATS THE COUNT AT ${n}!`, 'linear-gradient(180deg,#0070f3,#002a66)');
+    try { if (typeof playRandomMatchCrowd === 'function') playRandomMatchCrowd(0.5); } catch (e) {}
+  };
+  function stopCountOut(why) { window.ewfCountOutStop(why); }
+  function countedOut() {
+    const c = endCount(); if (!c) return;
+    const st = matchState();
+    if (st) st.used = true;
+    if (c.lms) { crownYourWinner('the 10 Count'); return; }
+    activeBookedMatch.__coWin = true;   // the champion keeps the belt if this result takes it off him (see below)
+    setTimeout(() => { try { if (activeBookedMatch) activeBookedMatch.__coWin = false; } catch (e) {} }, 120000);
+    if (isFallsMatch()) { playSfx('bell.mp3', 0.9); whoWonTheFall('Count Out'); }
+    else crownYourWinner('Count Out');
+  }
+  // the COUNT OUT button, next to RUN-IN on the MATCH IN PROGRESS screen
+  function updateCountBtn() {
+    const runIn = document.querySelector('#qmStepWinner button[onclick="showInterferenceMenu()"]');
+    if (!runIn) return;
+    let b = document.getElementById('ewf27CountBtn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'ewf27CountBtn'; b.type = 'button'; b.className = 'action-btn btn-red';
+      b.onclick = () => startCountOut();
+      runIn.parentNode.insertBefore(b, runIn);
+    }
+    const ok = countOutAllowed();
+    b.style.display = ok ? '' : 'none';
+    b.textContent = isLMS() ? '🔟 START THE 10 COUNT' : '⏱️ COUNT OUT!';
+    // dressed exactly like RUN-IN, which is in the show's colours
+    const copy = () => { try { b.style.cssText = runIn.style.cssText; b.style.display = ok ? '' : 'none'; } catch (e) {} };
+    copy(); setTimeout(copy, 60); setTimeout(copy, 400);
+  }
+  window.ewfUpdateCountBtn = updateCountBtn;
+  // a title can't change hands on a count out
+  function wrapCountOutTitles() {
+    const orig = window.declareMatchWinner;
+    if (typeof orig !== 'function' || orig.__b27co) return;
+    const w = function (res) {
+      try {
+        const m = activeBookedMatch;
+        if (m && m.__coWin && m.isTitleMatch && res) {
+          m.__coWin = false;
+          const h = (typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {};
+          const code = /^tag/.test(m.titleCode || '') ? 'tag' : m.titleCode;
+          const champs = (code === 'tag' ? [h.tag1, h.tag2] : [h[code]]).filter(Boolean);
+          const ids = a => (a || []).flat().filter(Boolean).map(x => x.id || x);
+          const winIds = ids(res.winners || [res.winner]), loseIds = ids(res.losers);
+          if (champs.length && champs.some(id => loseIds.includes(id)) && !champs.some(id => winIds.includes(id))) {
+            m.isTitleMatch = false;   // the belt stays where it is
+            const champNames = champs.map(id => { const x = (m.participants || []).find(p => p && p.id === id); return x ? x.name.toUpperCase() : '?'; }).join(' & ');
+            const tn = m.titleName || 'title';
+            try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 TITLE RETAINED BY COUNT OUT: ${champNames} lost the match but kept the ${tn}. A title can't change hands on a count out!`, 'title-change'); } catch (e) {}
+            setTimeout(() => banner(`${champNames} KEEPS THE BELT! NO TITLE CHANGE ON A COUNT OUT!`, 'linear-gradient(180deg,#ffd700,#7a5a00)'), 300);
+          }
+        }
+      } catch (e) { console.warn('count out title', e); }
+      return orig.apply(this, arguments);
+    };
+    w.__b27co = true;
+    window.declareMatchWinner = w;
+    try { declareMatchWinner = w; } catch (e) {}
+  }
+  window.ewfWrapCountOutTitles = wrapCountOutTitles;
   // BATCH 16: shared with js/12 (elimination matches, tables wins, banner styles)
   window.EWF15 = { matchState, banner, overlay, crownYourWinner, crownOptions, playSfx: (f, v) => playSfx(f, v), host: () => host(), drawFalls };
 
@@ -639,6 +780,7 @@
     const w = function (...a) {
       const r = orig.apply(this, a);
       try { setTimeout(checkLegends, 400); } catch (e) {}
+      try { updateCountBtn(); } catch (e) {}   // BATCH 27
       try { if (typeof window.ewfInjuryInterferenceArm === 'function') window.ewfInjuryInterferenceArm(); } catch (e) {}
       return r;
     };
@@ -862,6 +1004,8 @@
     badBlood(v, a, 'came back from injury to get revenge');
     window.__ewfOmgHint = { who: v, at: Date.now() };   // BATCH 26: Stone Cold's own sound if it's him
     try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🩼 REVENGE RUN-IN: ${v.name.toUpperCase()} left the Medical Ward to attack ${a.name.toUpperCase()}!`, 'interference'); } catch (e) {}
+    // BATCH 27: this IS the "back from the dead" moment (the old lights-out return that unlocked it is never used any more)
+    try { if (typeof unlockAchievement === 'function') unlockAchievement('back_from_dead'); } catch (e) {}
     try { if (typeof logShowFalloutEvent === 'function') logShowFalloutEvent('ambush', `🩼 ${v.name.toUpperCase()} came for ${a.name.toUpperCase()}!`); } catch (e) {}
     // BATCH 16 ITEM 8: no scene and no buttons mid-match: the red strobe, then their music like any run-in
     strobe(() => {
@@ -1015,7 +1159,7 @@
   /* ---------- start-up ---------- */
   function init() {
     wrapDeclareForPads();
-    try { watchAmbushBanner(); watchBubbles(); wrapTrophies(); wrapLiveStart(); wrapCloseVideo(); wrapInflict(); wrapTick(); wrapDischarge(); wrapInjuriesTab(); } catch (e) { console.warn('b15 init', e); }
+    try { watchAmbushBanner(); watchBubbles(); wrapTrophies(); wrapLiveStart(); wrapCountOutTitles(); wrapCloseVideo(); wrapInflict(); wrapTick(); wrapDischarge(); wrapInjuriesTab(); } catch (e) { console.warn('b15 init', e); }
     const office = window.openGMOffice;
     if (typeof office === 'function' && !office.__b15) {
       const w = function (...a) { const r = office.apply(this, a); try { drawDadRow(); } catch (e) {} return r; };

@@ -330,9 +330,9 @@
     { key: 'b22RivalryHistory', when: () => { const b = $('ewf21RivBtn'); return !!(b && b.offsetParent); },
       html: `New button, GM! <b>📜 RIVALRY HISTORY</b> shows everything about any two superstars: who's won more, how many feuds they've settled, and their rivalry name. Tap two superstars to see their story.`, free: true },
     { key: 'b22Classic', when: () => Object.keys(LS.get('ewf_rivalry_names', {}) || {}).length > 0,
-      html: `When two superstars settle <b>3 feuds</b>, it's a <b>CLASSIC RIVALRY</b> and it gets a name on their match cards. Keep going: <b>5</b> earns a trophy, <b>10</b> puts them in the <b>Hall of Fame</b>!` },
+      html: `When two superstars settle <b>2 feuds</b>, it's a <b>CLASSIC RIVALRY</b> and it gets a name on their match cards. Keep going: <b>4</b> earns a trophy, <b>6</b> puts them in the <b>Hall of Fame</b>!` },
     { key: 'b22Held', when: () => (LS.get('ewf_booked_matches', []) || []).some(b => b && b.ewfMilestone),
-      html: `This rivalry is <b>too big</b> to finish on Raw or SmackDown, GM! The final showdown waits for the next <b>PPV</b> (and a 10th war waits for <b>WRESTLEMANIA</b>).` },
+      html: `This rivalry is <b>too big</b> to finish on Raw or SmackDown, GM! The final showdown waits for the next <b>PPV</b> (and a 6th war waits for <b>WRESTLEMANIA</b>).` },
     { key: 'b22Trophy', when: () => (LS.get('ewf_rivalry_trophies', []) || []).length > 0 || (LS.get('ewf_hof_rivalries', []) || []).length > 0,
       html: `Rivalry trophies and Hall of Fame plaques live in <b>HISTORY</b>, under <b>🏆 HALL OF RECORDS</b>. Go and have a look at your shelf!` },
     { key: 'b22SethGuess', when: () => { const a = LS.get('ewf_seth_arc', {}) || {}; return !!a.asked && !a.revealed; },
@@ -434,6 +434,8 @@
       #matchCardOverlay.ewf23 .mc-nameplate, #matchCardOverlay.ewf23 .tot-anchor-nameplate {
         background: linear-gradient(135deg, var(--ewf23-plate) 0%, var(--ewf23-plate2) 100%) !important; border-color: var(--ewf23-head) !important; }
       #matchCardOverlay.ewf23 .mc-name { color: var(--ewf23-name) !important; }
+      /* BATCH 27 (Nicko): dark names on a bright plate (SummerSlam, Raw, Survivor Series) are sharper without the black drop shadow */
+      #matchCardOverlay.ewf23.ewf23-light .mc-name { text-shadow: none !important; }
       #matchCardOverlay.ewf23 .mc-substat { color: var(--ewf23-sub) !important; }
       #matchCardOverlay.ewf23 .mc-vs-badge { color: var(--ewf23-head) !important; text-shadow: 0 0 18px var(--ewf23-glow), 0 6px 12px #000 !important; }
       #matchCardOverlay.ewf23 .tot-center-emblem { background: radial-gradient(circle, var(--ewf23-glow) 0%, var(--ewf23-bg) 100%) !important; color: var(--ewf23-name) !important;
@@ -462,6 +464,7 @@
     const rgba = (hex, a) => { const h = String(hex).replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
     const darkBg = lum(p.bg) < 0.45;
     ov.classList.add('ewf23');
+    ov.classList.toggle('ewf23-light', !darkBg);
     ov.style.setProperty('--ewf23-bg', p.bg);
     ov.style.setProperty('--ewf23-glow', p.glow);
     ov.style.setProperty('--ewf23-head', p.head);
@@ -488,10 +491,141 @@
     up.textContent = 'UP NEXT';
     ov.appendChild(up);
   }
+  /* ==========================================================================
+     BATCH 27 (Nicko): WHO'S THE CHAMP? Book a Show: a gold CHAMPION tag under the title holder, CHALLENGER under the
+     others, and ALSO HOLDS + mini belts for anyone carrying a different title. The match card: the champ WEARS the belt
+     round his waist, his nameplate says e.g. WORLD HEAVYWEIGHT CHAMPION, the challenger's shows any belt he already has.
+     ========================================================================== */
+  const CH27 = { whc: 'WORLD HEAVYWEIGHT', ic: 'INTERCONTINENTAL', us: 'UNITED STATES', hardcore: 'HARDCORE', tag: 'TAG TEAM' };
+  function ch27Holders() { try { return getTitleHolders() || {}; } catch (e) { return {}; } }
+  function ch27Img(code, holder) {
+    try {
+      if (code === 'us' && typeof window.ewfUsImg === 'function') return window.ewfUsImg(holder);
+      if (code === 'whc') return (window.ewfBeltDesign && window.ewfBeltDesign('whc')) || 'whc.png';
+    } catch (e) {}
+    return { whc: 'whc.png', ic: 'ic_title.png', hardcore: 'hardcore.png', us: 'us_title.png', tag: 'tag_title.png' }[code];
+  }
+  function ch27Held(id, h) {   // the belts this superstar holds
+    const out = [];
+    ['whc', 'ic', 'us', 'hardcore'].forEach(c => { if (h[c] && h[c] === id && (c !== 'us' || !(typeof ewfUsOpen === 'function') || ewfUsOpen())) out.push(c); });
+    if (id && (h.tag1 === id || h.tag2 === id)) out.push('tag');
+    return out;
+  }
+  function ch27Champs(m, h) {   // who holds the belt on the line in this match
+    if (!m || !m.isTitleMatch || !m.titleCode) return [];
+    const code = /^tag/.test(m.titleCode) ? 'tag' : m.titleCode;
+    return (code === 'tag' ? [h.tag1, h.tag2] : [h[code]]).filter(Boolean);
+  }
+  function ch27Styles() {
+    if ($('ewf27ChampCss')) return;
+    const st = document.createElement('style'); st.id = 'ewf27ChampCss';
+    st.textContent = `
+      .ewf27-tags { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
+      .bsb-fighter.right-side .ewf27-tags { align-items: flex-end; }
+      .ewf27-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; font: 400 .6rem 'Russo One', sans-serif; letter-spacing: 1px; white-space: nowrap; width: max-content; }
+      .ewf27-chip.ch { background: var(--c27bg, #c99a06); color: var(--c27fg, #1a1200); border: 1px solid var(--c27bd, #ffe27a); box-shadow: 0 0 10px var(--c27gl, rgba(255,215,0,.55)); }   /* BATCH 27: the show's own colours */
+      .ewf27-chip.cl { background: rgba(255,255,255,.08); color: #bbb; border: 1px solid rgba(255,255,255,.25); }
+      .ewf27-chip img { height: 12px; }
+      .ewf27-also { display: inline-flex; align-items: center; gap: 3px; font: 400 .52rem 'Russo One', sans-serif; color: var(--c27al, #c9b56a); letter-spacing: 1px; white-space: nowrap; }
+      .ewf27-also img { height: 13px; filter: drop-shadow(0 0 3px #000); }
+      .mc-nameplate .ewf27-mctag { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; padding: 3px 10px; font: 400 clamp(.6rem, 1.3vw, .85rem) 'Russo One', sans-serif; letter-spacing: 1.5px; }
+      .mc-nameplate .ewf27-mctag.ch { background: var(--ewf23-head, #c99a06); color: var(--ewf23-bg, #1a1200); box-shadow: 0 0 14px var(--ewf23-glow, rgba(255,215,0,.7)); }
+      .mc-nameplate .ewf27-mctag.also { background: var(--ewf23-plate2, rgba(0,0,0,.55)); border: 1px solid var(--ewf23-head, #ffd700); color: var(--ewf23-name, #ffd700); }
+      .mc-nameplate .ewf27-mctag img { height: 1.3em; }
+      .mc-pose-wrap .ewf27-waist { position: absolute; z-index: 3; pointer-events: none; filter: drop-shadow(0 0 14px var(--ewf23-glow, rgba(255,215,0,.85))); }
+    `;
+    document.head.appendChild(st);
+  }
+  function decorateBookShowChamps() {
+    const sess = window.activeShowSession, box = $('bookShowBoutsContainer');
+    if (!sess || !box) return;
+    ch27Styles();
+    const h = ch27Holders();
+    // the show's colours: its main colour for the tag, its headline colour for the words (Raw red/black, SmackDown blue/white...)
+    try {
+      const pl = paletteFor(sess.showKey);
+      box.style.setProperty('--c27bg', pl.bg); box.style.setProperty('--c27fg', pl.head === pl.bg ? '#fff' : pl.head);
+      box.style.setProperty('--c27bd', pl.glow); box.style.setProperty('--c27gl', pl.glow + '88');
+      box.style.setProperty('--c27al', pl.glow);
+    } catch (e) {}
+    [...box.querySelectorAll('.bs-bout-strip')].forEach((row, idx) => {
+      const bt = sess.bouts[idx];
+      if (!bt || bt.status === 'completed' || row.querySelector('.ewf27-tags')) return;
+      const ps = (bt.participants || []).filter(Boolean);
+      const champs = ch27Champs(bt, h);
+      const code = bt.isTitleMatch ? (/^tag/.test(bt.titleCode || '') ? 'tag' : bt.titleCode) : null;
+      [...row.querySelectorAll('.bsb-fighter')].forEach(f => {
+        const srcs = [...f.querySelectorAll('img')].map(i => i.getAttribute('src'));
+        const who = ps.filter(w => srcs.includes(w.image));
+        if (!who.length) return;
+        const tags = document.createElement('div'); tags.className = 'ewf27-tags';
+        const isChamp = code && champs.length && who.every(w => champs.includes(w.id));
+        if (code && champs.length && ['1v1', 'tag', 'triple', 'fatal'].includes(bt.formatKey)) {
+          tags.innerHTML += isChamp ? `<span class="ewf27-chip ch"><img src="${esc(ch27Img(code, champs[0]))}" alt="">${who.length > 1 ? 'CHAMPIONS' : 'CHAMPION'}</span>` : `<span class="ewf27-chip cl">${who.length > 1 ? 'CHALLENGERS' : 'CHALLENGER'}</span>`;
+        }
+        const also = [...new Set(who.flatMap(w => ch27Held(w.id, h).filter(c => !(isChamp && c === code)).map(c => c + '|' + w.id)))];
+        if (also.length) tags.innerHTML += `<span class="ewf27-also">${code ? 'ALSO HOLDS' : 'CHAMP'} ${also.map(k => { const [c, id] = k.split('|'); return `<img src="${esc(ch27Img(c, id))}" alt="${CH27[c]}" title="${CH27[c]} CHAMPION">`; }).join('')}</span>`;
+        if (!tags.innerHTML) return;
+        const nm = f.querySelector('.bsb-fighter-name');
+        if (nm) { const col = document.createElement('div'); col.style.cssText = 'display:flex; flex-direction:column; min-width:0;' + (f.classList.contains('right-side') ? 'align-items:flex-end;' : ''); nm.parentNode.insertBefore(col, nm); col.appendChild(nm); col.appendChild(tags); }
+        else f.appendChild(tags);
+      });
+    });
+  }
+  function wrapBookShowChamps() {
+    const orig = window.renderBookShowCardModal;
+    if (typeof orig !== 'function' || orig.__b27c) return;
+    const w = function () { const r = orig.apply(this, arguments); try { decorateBookShowChamps(); } catch (e) { console.warn('champ tags', e); } return r; };
+    w.__b27c = true;
+    window.renderBookShowCardModal = w;
+  }
+  function decorateMatchCardChamps() {
+    const ov = $('matchCardOverlay'), m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
+    if (!ov || !m) return;
+    ch27Styles();
+    const h = ch27Holders(), ps = (m.participants || []).filter(Boolean);
+    const champs = ch27Champs(m, h);
+    const code = m.isTitleMatch ? (/^tag/.test(m.titleCode || '') ? 'tag' : m.titleCode) : null;
+    ov.querySelectorAll('.ewf27-mctag, .ewf27-waist').forEach(e => e.remove());
+    ov.querySelectorAll('.mc-nameplate').forEach(pl => {
+      const names = [...pl.querySelectorAll('.mc-name')].map(n => n.textContent.trim().toUpperCase());
+      const who = ps.filter(w => names.includes(String(w.name).toUpperCase()));
+      if (!who.length) return;
+      const isChamp = code && champs.length && who.every(w => champs.includes(w.id));
+      const sub = pl.querySelector('.mc-substat');
+      if (isChamp) {
+        if (sub) sub.style.display = 'none';
+        pl.insertAdjacentHTML('beforeend', `<div class="ewf27-mctag ch">👑 ${CH27[code]} CHAMPION${who.length > 1 ? 'S' : ''}</div>`);
+      } else if (code && champs.length && sub) sub.textContent = who.length > 1 ? 'CHALLENGERS' : 'CHALLENGER';
+      const also = who.flatMap(w => ch27Held(w.id, h).filter(c => !(isChamp && c === code)).map(c => [c, w.id]));
+      also.slice(0, 2).forEach(([c, id]) => pl.insertAdjacentHTML('beforeend', `<div class="ewf27-mctag also"><img src="${esc(ch27Img(c, id))}" alt="">${CH27[c]} CHAMPION</div>`));
+    });
+    // the champ wears the belt (one-on-one cards)
+    if (!code || code === 'tag' || champs.length !== 1) return;
+    ov.querySelectorAll('.mc-flank').forEach(fl => {
+      const img = fl.querySelector('.mc-pose-img'), wrap = fl.querySelector('.mc-pose-wrap');
+      const w = ps.find(x => x && img && (img.getAttribute('alt') || '').toUpperCase() === String(x.name).toUpperCase());
+      if (!img || !wrap || !w || w.id !== champs[0]) return;
+      const belt = document.createElement('img'); belt.className = 'ewf27-waist'; belt.src = ch27Img(code, w.id); belt.alt = '';
+      wrap.appendChild(belt);
+      const place = () => {
+        const r = img.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+        if (!r.height) return;
+        const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
+        const bh = r.height * 0.17 * (fit.s || 1);   // a little bigger than the champion screen's, so it reads from across the room
+        belt.style.height = bh + 'px';
+        belt.style.left = (r.left - wr.left + r.width / 2 + (fit.x || 0) * r.width) + 'px';
+        belt.style.top = (r.top - wr.top + r.height * fit.y - bh / 2) + 'px';
+        belt.style.transform = 'translateX(-50%)';
+      };
+      if (img.complete) place(); else img.addEventListener('load', place);
+      setTimeout(place, 400); setTimeout(place, 1200);
+    });
+  }
   function wrapCardBrand() {
     const orig = window.launchMatchCardOverlay;
     if (typeof orig !== 'function' || orig.__b23) return;
-    const w = function () { const r = orig.apply(this, arguments); try { brandMatchCard(); } catch (e) { console.warn('card brand', e); } return r; };
+    const w = function () { const r = orig.apply(this, arguments); try { brandMatchCard(); } catch (e) { console.warn('card brand', e); } try { decorateMatchCardChamps(); } catch (e) { console.warn('card champs', e); } return r; };
     w.__b23 = true;
     window.launchMatchCardOverlay = w;
   }
@@ -613,9 +747,39 @@
     });
     // what's at stake
     if (m.feudStake && !/BOOKED BY GM/i.test(m.feudStake)) add(80, '📋', `<b>${esc(String(m.feudStake).replace(/^[^\w"]+/, ''))}</b>`, '#e040fb');
+    // BATCH 27 (Nicko): run-ins, ambushes, cheating and other interference in THIS match go to the top (latest first)
+    if (runIns.serial === (window.__ewfMatchSerial || 0)) runIns.list.slice(-2).reverse().forEach((t, i) => add(99 - i, t.ic, t.html, '#ff1744'));
     lines.sort((x, y) => y.pri - x.pri);
     const seen = new Set();
     return lines.filter(l => { const k = l.ic + l.html; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+  }
+  // BATCH 27: remember interference that happens while this match is on screen
+  const runIns = { serial: -1, list: [] };
+  function noteRunIn(text) {
+    const serial = window.__ewfMatchSerial || 0;
+    let live = false; try { live = !!(isMatchInProgressLooping || isRunInActive); } catch (e) {}
+    if (!live) return;
+    if (runIns.serial !== serial) { runIns.serial = serial; runIns.list = []; }
+    let t = String(text || '').trim();
+    const em = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    const ic = em ? em[1] : '🚨';
+    if (em) t = t.slice(em[0].length);
+    const k = t.indexOf(':');
+    const html = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>:${esc(t.slice(k + 1)).replace(/\s*\(Time:[^)]*\)/, '')}` : esc(t);
+    runIns.list.push({ ic, html });
+    try { const box = $('ewf23Info'); if (box && box.offsetParent) renderMatchInfo(); } catch (e) {}
+  }
+  function wrapRunInLog() {
+    const orig = window.saveHistoryLog;
+    if (typeof orig !== 'function' || orig.__b27r) return;
+    const w = function (text, type) {
+      const r = orig.apply(this, arguments);
+      try { if (type === 'interference') noteRunIn(text); } catch (e) {}
+      return r;
+    };
+    w.__b27r = true;
+    window.saveHistoryLog = w;
+    try { saveHistoryLog = w; } catch (e) {}
   }
   function renderMatchInfo() {
     const deck = $('matchTelemetryDeck');
@@ -687,7 +851,7 @@
     box.classList.add('ewf23-themed');
     // buttons in the show's colours (Cancel stays dark so it never gets mixed up)
     const dk = mix(p.bg, '#000000', 0.45), txt = lum(p.bg) > 0.6 ? '#111' : '#fff';
-    step.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn').forEach(btn => {
+    step.querySelectorAll('button[onclick*="showInterferenceMenu"], #settleRivalryBtn, #ewf27CountBtn').forEach(btn => {   // BATCH 27: + COUNT OUT
       btn.style.background = `linear-gradient(180deg, ${p.glow} 0%, ${p.bg} 55%, ${dk} 100%)`;
       btn.style.color = txt; btn.style.borderColor = p.mark; btn.style.textShadow = txt === '#fff' ? '0 2px 4px rgba(0,0,0,.8)' : 'none';
     });
@@ -758,6 +922,9 @@
     const p = (m && m.participants || []).filter(Boolean);
     if (m && m.formatKey === 'tag' && p.length >= 4) return [[p[0], p[1]], [p[2], p[3]]];
     if (m && m.formatKey === 'handicap' && p.length >= 3) return [[p[1], p[2]]];
+    // BATCH 27 (Nicko): Survivor Series / Elimination teams (first half v second half). A legendary pair on the same
+    // team walks out together; the rest of their team still gets their own entrances.
+    if (m && m.formatKey === 'survivor' && p.length >= 4) { const n = Math.floor(p.length / 2); return [p.slice(0, n), p.slice(n)]; }
     return [];
   }
   function wrapTeamThemes() {
@@ -770,7 +937,7 @@
         const first = q && q[0];
         if (m && first && !first.isSpecialReferee && !first.__team24) {
           const side = teamSides(m).find(sd => sd.some(x => x.id === first.id));
-          const team = side && TEAM_THEMES.find(t => t.ids.includes(first.id) && side.every(x => t.ids.includes(x.id)));
+          const team = side && TEAM_THEMES.find(t => t.ids.includes(first.id) && t.ids.every(id => side.some(x => x.id === id)));   // BATCH 27: both of the team on this side
           if (team) {
             const mateId = team.ids.find(id => id !== first.id);
             const mi = q.findIndex((x, i) => i > 0 && x && x.id === mateId);
@@ -795,11 +962,13 @@
      ========================================================================== */
   const CH_KEY = 'ewf_champ_seen', REIGN_KEY = 'ewf_champ_reigns';
   const WAIST24 = 0.68;   // how far down the pose picture the waist is (0 = top of the head, 1 = bottom)
-  // BATCH 24 (Nicko): fine-tuned per superstar. y = waist height in the picture, x = nudge sideways (part of the picture's width, + = right)
-  const BELT_FIT = {
-    'default-stonecold': { y: 0.63 }, 'default-kane': { y: 0.76 }, 'default-theundertaker': { y: 0.66 },
-    'default-therock': { y: 0.68, x: 0.07 }, 'vault-romanreigns': { y: 0.64 }, 'default-romanreigns': { y: 0.64 }, 'default-tripleh': { y: 0.64 },
-    'vault-johncena': { y: 0.68 }, 'default-mankind': { y: 0.68 }, 'default-sethrollins': { y: 0.68 }, 'vault-cmpunk': { y: 0.72 }, 'default-shawnmichaels': { y: 0.70 }
+  // BATCH 24 (Nicko): fine-tuned per superstar. y = waist height in the picture, x = nudge sideways (part of the picture's width, + = right),
+  // s = belt size (1 = normal, BATCH 27)
+  const BELT_FIT = {   // BATCH 27 (Nicko, 10 Dec): re-tuned after checking all 11 side by side
+    'default-stonecold': { y: 0.66, s: 1.15 }, 'default-kane': { y: 0.76, x: -0.03, s: 1.15 }, 'default-theundertaker': { y: 0.66, s: 1.15 },
+    'default-therock': { y: 0.68, x: 0.04, s: 1.15 }, 'vault-romanreigns': { y: 0.64 }, 'default-romanreigns': { y: 0.64 }, 'default-tripleh': { y: 0.66, x: 0.04, s: 1.2 },
+    'vault-johncena': { y: 0.81, x: -0.035, s: 1.15 }, 'default-mankind': { y: 0.71, s: 1.15 }, 'default-sethrollins': { y: 0.68, s: 1.08 }, 'vault-cmpunk': { y: 0.72, s: 1.15 },
+    'default-shawnmichaels': { y: 0.70 }
   };
   window.ewfBeltFit = id => BELT_FIT[id] || { y: WAIST24 };
 
@@ -1035,15 +1204,17 @@
       const st = el.querySelector('.stage'), bt = el.querySelector('.belt'), ps = [...el.querySelectorAll('.pose')];
       if (!st || !bt || !ps.length) return;
       const sr = st.getBoundingClientRect();
-      let waist = 0, dx = 0;
+      let waist = 0, dx = 0, sz = 1;
       ps.forEach((pz, i) => {
         const fit = window.ewfBeltFit(ws[i] && ws[i].id);
+        if (ps.length === 1 && fit.s) sz = fit.s;
         const r = pz.getBoundingClientRect(), nw = pz.naturalWidth || 2, nh = pz.naturalHeight || 3;
         const h = Math.min(r.height, r.width * nh / nw), w = h * nw / nh;   // object-fit: contain, sat at the bottom
         waist = Math.max(waist, (r.bottom - sr.top) - h * (1 - fit.y));
         if (ps.length === 1) dx = (fit.x || 0) * w;
       });
-      const bh = bt.getBoundingClientRect().height || sr.height * .19;
+      if (sz !== 1) { bt.style.height = (22 * sz) + '%'; bt.style.maxHeight = (19.5 * sz) + 'vh'; }   // BATCH 27 (Nicko): all a touch bigger (was 19% / 17vh)
+      const bh = bt.getBoundingClientRect().height || sr.height * .22 * sz;
       bt.style.bottom = Math.max(0, sr.height - waist - bh / 2) + 'px';
       bt.style.marginLeft = dx + 'px';
     };
@@ -1077,7 +1248,7 @@
       #ewf24Champ .stage { position: relative; z-index: 3; flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
       #ewf24Champ .pose { height: 100%; max-height: 58vh; object-fit: contain; filter: drop-shadow(0 0 30px rgba(0,0,0,.7)); animation: ewf24Rise .6s .15s ease-out both; }
       #ewf24Champ .pose.l { margin-right: -4vw; } #ewf24Champ .pose.r { margin-left: -4vw; }
-      #ewf24Champ .belt { position: absolute; left: 50%; bottom: 7%; height: 19%; max-height: 17vh; transform: translateX(-50%); z-index: 4; filter: drop-shadow(0 0 22px rgba(255,215,0,.8)); animation: ewf24Belt .5s .55s cubic-bezier(.2,1.4,.4,1) both; }
+      #ewf24Champ .belt { position: absolute; left: 50%; bottom: 7%; height: 22%; max-height: 19.5vh; transform: translateX(-50%); z-index: 4; filter: drop-shadow(0 0 22px rgba(255,215,0,.8)); animation: ewf24Belt .5s .55s cubic-bezier(.2,1.4,.4,1) both; }
       #ewf24Champ .plate { position: relative; z-index: 4; margin: -1vh 0 11vh; padding: 1.2vh 3vw; background: rgba(8,8,12,.92); border: 3px solid; text-align: center; transform: skewX(-6deg); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
       #ewf24Champ .plate .nm { color: #fff; font-size: clamp(1.4rem, 5vh, 3.2rem); line-height: 1; }
       #ewf24Champ .plate .sub { font-family: 'Inter', sans-serif; font-weight: 800; font-size: clamp(.8rem, 2.2vh, 1.2rem); margin-top: .7vh; text-transform: uppercase; letter-spacing: .5px; }
@@ -1414,7 +1585,9 @@
     wrapTeamThemes();   // must be inside the rules-card gate below, so it runs when the entrance actually plays
     wrapNoDoubles();
     wrapCardBrand();
+    wrapBookShowChamps();
     wrapTelemetry();
+    wrapRunInLog();
     try { backStyles(); } catch (e) {}
     setInterval(() => { try { backWatch(); } catch (e) {} }, 400);
     setInterval(() => { try { legendAutoName(); } catch (e) {} }, 1500);
@@ -1504,7 +1677,10 @@
             else if (!booked && !hurt && wk - r.bfAsk >= 2 && typeof checkBloodFeudActivation === 'function') {
               r.bfAsk = wk; changed = true;
               const again = Object.assign({}, r);
-              setTimeout(() => { try { checkBloodFeudActivation(again); } catch (e) {} }, 1500);
+              // BATCH 27: the reminder only comes up when no show is running (it fired under a live title match)
+              let tries = 0;
+              const ask = () => { if (window.activeShowSession && tries++ < 300) return setTimeout(ask, 3000); try { checkBloodFeudActivation(again); } catch (e) {} };
+              setTimeout(ask, 1500);
             }
           } catch (e) {}
           return true;

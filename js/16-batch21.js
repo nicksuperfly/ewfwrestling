@@ -28,7 +28,7 @@
   const GIVEN_KEY = 'ewf_debut_shot_given';
   const DEFAULT_SUB = 'New superstar contract signed and ratified. Ready to compete in the EWF Main Event!';
   function debutEligible(w) {
-    if (!w || !w.id || w.id === CENA) return false;
+    if (!w || !w.id || w.id === CENA || w.isCommissioner) return false;   // BATCH 27: Stephanie runs the show, she doesn't wrestle
     if ((LS.get(GIVEN_KEY, []) || []).includes(w.id)) return false;
     // from The Undertaker onwards: he arrives at Level 5, so anyone who arrives from then on counts
     return w.id === TAKER || lvl() >= 5;
@@ -244,8 +244,8 @@
       const nm = (LS.get('ewf_rivalry_names', {}) || {})[pk(A.id, B.id)];
       const trophy = (LS.get('ewf_rivalry_trophies', []) || []).some(t => pk(t.a, t.b) === pk(A.id, B.id));
       const hof = (LS.get('ewf_hof_rivalries', []) || []).some(t => pk(t.a, t.b) === pk(A.id, B.id));
-      const n = settled % 10;
-      const next = n < 3 ? [3 - n, 'CLASSIC RIVALRY'] : n < 5 ? [5 - n, 'LEGENDARY RIVALRY'] : [10 - n, 'GREATEST OF ALL TIME'];
+      const n = settled % 6;   // BATCH 27: milestones at 2 / 4 / 6 wars (was 3 / 5 / 10)
+      const next = n < 2 ? [2 - n, 'CLASSIC RIVALRY'] : n < 4 ? [4 - n, 'LEGENDARY RIVALRY'] : [6 - n, 'GREATEST OF ALL TIME'];
       let now = 'Nothing going on right now';
       try {
         const riv = (getRivalries() || []).find(r => r && pk(r.w1, r.w2) === pk(A.id, B.id));

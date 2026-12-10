@@ -492,7 +492,7 @@
             <div class="sev">${i.severity === 'major' ? '🚑 MAJOR INJURY' : '🩹 MINOR INJURY'}</div>
             <div class="bar"><i style="width:${Math.max(6, done)}%"></i></div>
             <div class="back">BACK IN ${i.remaining} WEEK${i.remaining === 1 ? '' : 'S'}${i.fresh ? ' (AFTER THIS SHOW)' : ''}</div></div>
-            <button type="button" class="action-btn btn-red" onclick="clearInjury('${esc(wr.id)}')">CLEAR</button></div>`;
+            <button type="button" class="action-btn btn-red" onclick="clearInjury('${esc(wr.id)}'); if (typeof unlockAchievement === 'function') unlockAchievement('medical_ward');">CLEAR</button></div>`;
         }).join('');
         if (cards) { c.className = 'ewf18-ward'; c.innerHTML = cards; }
         else c.className = 'feud-list';
@@ -516,14 +516,15 @@
     const cage = /Steel Cage/i.test(t);
     const tables = /Tables Match$/i.test(t.replace(/\s*\(.*\)\s*$/, '')) || /^Tables Match/i.test(t);
     const elim = /Elimination/i.test(t);
+    const lms = /Last Man Standing/i.test(t);   // BATCH 27: no pins or submissions, the 10 count wins it
     return [
-      [1, 'PIN ATTEMPT', 'Kick out or 3 count? The pad decides!', 'blue'],
-      [2, 'KICK OUT!', 'They kick out at two', 'blue'],
-      [3, '1... 2... 3!', elim ? 'Pinned: they\'re ELIMINATED' : 'Pinned: the match is over', 'red'],
+      [1, 'PIN ATTEMPT', lms ? 'Last Man Standing: no pins!' : 'Kick out or 3 count? The pad decides!', 'blue', lms],
+      [2, 'KICK OUT!', lms ? 'Last Man Standing: no pins!' : 'They kick out at two', 'blue', lms],
+      [3, '1... 2... 3!', lms ? 'Last Man Standing: no pins!' : (elim ? 'Pinned: they\'re ELIMINATED' : 'Pinned: the match is over'), 'red', lms],
       [4, 'CROWD CHEER', 'The crowd goes wild!', 'gold'],
-      [5, 'SUBMISSION', 'Tap out or reach the ropes?', 'blue'],
-      [6, 'TAP OUT!', elim ? 'They tap: they\'re ELIMINATED' : 'They tap: the match is over', 'red'],
-      [7, 'ROPE BREAK', 'Grabbed the ropes just in time', 'blue'],
+      [5, 'SUBMISSION', lms ? 'Last Man Standing: no submissions!' : 'Tap out or reach the ropes?', 'blue', lms],
+      [6, 'TAP OUT!', lms ? 'Last Man Standing: no submissions!' : (elim ? 'They tap: they\'re ELIMINATED' : 'They tap: the match is over'), 'red', lms],
+      [7, 'ROPE BREAK', lms ? 'Last Man Standing: no submissions!' : 'Grabbed the ropes just in time', 'blue', lms],
       [8, 'OH MY GOD!', 'Huge moment! The crowd chants', 'purple'],
       [9, 'OVER THE TOP?', 'Royal Rumble: do they hang on?', 'blue', !rumble],
       [10, 'ELIMINATED!', 'Royal Rumble: over the top rope', 'red', !rumble],
