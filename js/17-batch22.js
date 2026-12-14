@@ -572,6 +572,23 @@
       });
     });
   }
+  // BATCH 28 (Nicko): a universe bulletin (e.g. the secret limo meeting) and its Bret tip waited for nothing and popped up
+  // over the new champion celebration. They now wait until the champion screen (or any other big screen) has gone.
+  function wrapBulletinWait() {
+    const orig = window.showUniverseBulletin;
+    if (typeof orig !== 'function' || orig.__b28) return;
+    const w = function () {
+      const args = arguments, self = this;
+      if (document.querySelector('#ewf24Champ, #ewf27CountOut') && typeof window.ewfWhenScreenFree === 'function') {
+        window.ewfWhenScreenFree(() => orig.apply(self, args), 600000);
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    w.__b28 = true;
+    window.showUniverseBulletin = w;
+    try { showUniverseBulletin = w; } catch (e) {}
+  }
   function wrapBookShowChamps() {
     const orig = window.renderBookShowCardModal;
     if (typeof orig !== 'function' || orig.__b27c) return;
@@ -609,15 +626,17 @@
       const belt = document.createElement('img'); belt.className = 'ewf27-waist'; belt.src = ch27Img(code, w.id); belt.alt = '';
       wrap.appendChild(belt);
       const place = () => {
-        const r = img.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-        if (!r.height) return;
+        if (!belt.isConnected) return;
+        const d = ewfDrawn(img), wr = wrap.getBoundingClientRect();   // BATCH 28: where the picture is really drawn
+        if (!d.height) return;
         const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
-        const bh = r.height * 0.17 * (fit.s || 1);   // a little bigger than the champion screen's, so it reads from across the room
+        const bh = d.height * 0.17 * (fit.s || 1);
         belt.style.height = bh + 'px';
-        belt.style.left = (r.left - wr.left + r.width / 2 + (fit.x || 0) * r.width) + 'px';
-        belt.style.top = (r.top - wr.top + r.height * fit.y - bh / 2) + 'px';
+        belt.style.left = (d.left - wr.left + d.width / 2 + (fit.x || 0) * d.width) + 'px';
+        belt.style.top = (d.top - wr.top + d.height * fit.y - bh / 2) + 'px';
         belt.style.transform = 'translateX(-50%)';
       };
+      window.addEventListener('resize', place);
       if (img.complete) place(); else img.addEventListener('load', place);
       setTimeout(place, 400); setTimeout(place, 1200);
     });
@@ -960,6 +979,16 @@
      "first ever champion" screen), a title celebration in the style of the show it happened on:
      the show's picture, torn frame and colours, the champion holding the belt, confetti.
      ========================================================================== */
+  // BATCH 28: where a picture is really drawn inside its box (object-fit: contain + object-position)
+  function ewfDrawn(img) {
+    const r = img.getBoundingClientRect(), nw = img.naturalWidth || 2, nh = img.naturalHeight || 3, cs = getComputedStyle(img);
+    let w = r.width, h = r.height;
+    if (/contain|scale-down/.test(cs.objectFit) && r.width && r.height) { if (r.width / r.height > nw / nh) { h = r.height; w = h * nw / nh; } else { w = r.width; h = w * nh / nw; } }
+    const pos = String(cs.objectPosition || '50% 50%').split(/\s+/);
+    const at = (v, free) => /%$/.test(v) ? parseFloat(v) / 100 * free : (/px$/.test(v) ? parseFloat(v) : free * ({ left: 0, top: 0, center: .5, right: 1, bottom: 1 }[v] ?? .5));
+    return { left: r.left + at(pos[0] || '50%', r.width - w), top: r.top + at(pos[1] || '50%', r.height - h), width: w, height: h };
+  }
+  window.ewfDrawn = ewfDrawn;
   const CH_KEY = 'ewf_champ_seen', REIGN_KEY = 'ewf_champ_reigns';
   const WAIST24 = 0.68;   // how far down the pose picture the waist is (0 = top of the head, 1 = bottom)
   // BATCH 24 (Nicko): fine-tuned per superstar. y = waist height in the picture, x = nudge sideways (part of the picture's width, + = right),
@@ -1012,7 +1041,7 @@
   function addDesignPicker(el, code, holder) {
     const opts = designsFor(code);
     if (opts.length < 2 || !el) return;
-    const belt = el.querySelector('.belt');
+    const belts = [...el.querySelectorAll('.belt')];   // BATCH 28: one per tag champ
     const cur = chosenDesign(code) || (code === 'us' && typeof window.ewfUsImg === 'function' ? window.ewfUsImg(String(holder)) : opts[0].src);
     const row = document.createElement('div');
     row.className = 'ewf26-designs';
@@ -1023,11 +1052,11 @@
         row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
         const src = b.getAttribute('data-src');
         chooseDesign(code, holder, src);
-        if (belt) { belt.src = src; try { belt.animate([{ transform: 'translateX(-50%) scale(.6)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 350, easing: 'cubic-bezier(.2,1.4,.4,1)' }); } catch (e) {} }
+        belts.forEach(belt => { belt.src = src; try { belt.animate([{ transform: 'translateX(-50%) scale(.6)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 350, easing: 'cubic-bezier(.2,1.4,.4,1)' }); } catch (e) {} });
         try { const a = new Audio('title_clink.mp3'); a.volume = .8; a.play().catch(() => {}); } catch (e) {}
       };
     });
-    if (belt && cur) belt.src = cur;
+    if (cur) belts.forEach(belt => { belt.src = cur; });
     el.appendChild(row);
     setTimeout(() => { if (row.querySelectorAll('button').length < 2) row.remove(); }, 1500);
   }
@@ -1182,7 +1211,7 @@
         <div class="h1" style="color:${p.head};"><div class="a">...AND NEW</div><div class="b">${esc(title)}${ws.length > 1 ? 'S' : ''}!</div></div>
       </div>
       <div class="stage">${ws.map((w, i) => `<img class="pose ${ws.length > 1 ? (i ? 'r' : 'l') : ''}" src="${esc(pose(w))}" alt="" onerror="this.onerror=null; this.src='${esc(w.image)}'">`).join('')}
-        <img class="belt" src="${esc(belt[1](holder))}" alt=""></div>
+        ${ws.map((w, i) => `<img class="belt" data-i="${i}" src="${esc(belt[1](holder))}" alt="">`).join('')}</div>
       <div class="plate" style="border-color:${acc};">
         <div class="nm">${esc(names.toUpperCase())}</div>
         <div class="sub" style="color:${acc};">${esc(beat)} &bull; ${esc(reignTxt)}</div>
@@ -1201,30 +1230,35 @@
     }
     // the belt goes round the waist: about two thirds of the way down the picture (Nicko: it sat too low)
     const placeBelt = () => {
-      const st = el.querySelector('.stage'), bt = el.querySelector('.belt'), ps = [...el.querySelectorAll('.pose')];
-      if (!st || !bt || !ps.length) return;
+      if (!el.isConnected) return;
+      const st = el.querySelector('.stage'), bts = [...el.querySelectorAll('.belt')], ps = [...el.querySelectorAll('.pose')];
+      if (!st || !bts.length || !ps.length) return;
       const sr = st.getBoundingClientRect();
-      let waist = 0, dx = 0, sz = 1;
+      // BATCH 28 (Nicko): work from where the picture is REALLY drawn (it's centred in its box, not sat at the bottom),
+      // and size the belt from the superstar, not the screen, so it fits the same on the tablet as on the laptop
+      // BATCH 28 (Nicko): tag champions get a belt EACH, round their own waist
       ps.forEach((pz, i) => {
+        const bt = bts[i]; if (!bt) return;
         const fit = window.ewfBeltFit(ws[i] && ws[i].id);
-        if (ps.length === 1 && fit.s) sz = fit.s;
-        const r = pz.getBoundingClientRect(), nw = pz.naturalWidth || 2, nh = pz.naturalHeight || 3;
-        const h = Math.min(r.height, r.width * nh / nw), w = h * nw / nh;   // object-fit: contain, sat at the bottom
-        waist = Math.max(waist, (r.bottom - sr.top) - h * (1 - fit.y));
-        if (ps.length === 1) dx = (fit.x || 0) * w;
+        const d = ewfDrawn(pz);
+        const waist = d.top - sr.top + d.height * fit.y;
+        const two = ps.length > 1;   // side by side: a touch smaller and nudged apart so the two belts don't crash into each other
+        const cx = d.left - sr.left + d.width / 2 + (fit.x || 0) * d.width + (two ? (i ? 1 : -1) * 0.05 * d.width : 0);
+        const bh = d.height * 0.22 * (fit.s || 1) * (two ? 0.8 : 1);
+        bt.style.height = bh + 'px'; bt.style.maxHeight = 'none';
+        bt.style.left = cx + 'px'; bt.style.marginLeft = '0px';
+        bt.style.bottom = Math.max(0, sr.height - waist - bh / 2) + 'px';
+        if (i) bt.style.animationDelay = '.75s';
       });
-      if (sz !== 1) { bt.style.height = (22 * sz) + '%'; bt.style.maxHeight = (19.5 * sz) + 'vh'; }   // BATCH 27 (Nicko): all a touch bigger (was 19% / 17vh)
-      const bh = bt.getBoundingClientRect().height || sr.height * .22 * sz;
-      bt.style.bottom = Math.max(0, sr.height - waist - bh / 2) + 'px';
-      bt.style.marginLeft = dx + 'px';
     };
+    window.addEventListener('resize', placeBelt);   // the tablet turned round
     el.querySelectorAll('.pose').forEach(pz => { if (pz.complete) setTimeout(placeBelt, 0); else pz.addEventListener('load', placeBelt); });
     setTimeout(placeBelt, 900);
     try { const a = new Audio('victory.mp3'); a.volume = .8; a.play().catch(() => {}); } catch (e) {}
     slam();
     try { if (typeof triggerCameraFlash === 'function') triggerCameraFlash(); } catch (e) {}
     el.querySelector('.go').onclick = () => el.remove();
-    try { if (DESIGNS[code]) { const c = chosenDesign(code); if (c) el.querySelector('.belt').src = c; addDesignPicker(el, code, holder); } } catch (e) { console.warn('belt designs', e); }
+    try { if (DESIGNS[code]) { const c = chosenDesign(code); if (c) el.querySelectorAll('.belt').forEach(b => { b.src = c; }); addDesignPicker(el, code, holder); } } catch (e) { console.warn('belt designs', e); }
   }
   function champStyles() {
     if ($('ewf24ChampCss')) return;
@@ -1586,6 +1620,7 @@
     wrapNoDoubles();
     wrapCardBrand();
     wrapBookShowChamps();
+    wrapBulletinWait();
     wrapTelemetry();
     wrapRunInLog();
     try { backStyles(); } catch (e) {}

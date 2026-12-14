@@ -10,7 +10,23 @@ How we work:
 
 ---
 
-## Batch 27 - in progress
+## Batch 28 - in progress
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | BRET / LIMO OVER THE CHAMPION SCREEN (Nicko, 13 Dec): Bret's limo tip and the limo bulletin waited for nothing and popped over the new champion celebration. They now wait until the champion screen (and the count out) has closed. js/6, js/17 | ✅ Done (13-14 Dec), in the folder |
+| 2 | PROMO X SAID LEAVE THE MATCH? (Nicko, 13 Dec): after a match, closing a Triple H promo asked LEAVE THE MATCH?. The old match's winner step was still switched on in the hidden match box. Promos never ask now, and the check only counts what's really on screen. js/13 | ✅ Done (13-14 Dec), in the folder |
+| 3 | TRIPLE H'S BELT ON THE TABLET (Nicko, 13 Dec): on the champion screen it sat too low, on the match card too big and high. The belt is now placed from where the picture is really drawn and sized from the superstar, and re-placed when the tablet turns round. Same on the first-ever champion screen. js/17, js/12 | ✅ Done (13-14 Dec), in the folder |
+| 4 | LIMO PICKS THE LEGENDARY PARTNER (Nicko, 13 Dec): Rock & Mankind reunited, then the limo offered Rock & Triple H. Legendary teams now come first (the one that just teamed up most of all), with legend wording in the bulletin and the limo scene. js/3, js/11 | ✅ Done (13-14 Dec), in the folder |
+| 5 | NEW TEAM STORYLINE (Nicko, 13 Dec): the new alliance storyline only had FIGHT NOW. It now has SAVE THE TAG MATCH FOR THE NEXT SHOW, the new partners always fight side by side (in a show they were split up), they face another team if one is free, and it won't team up a pair Ellis said NO DEAL to in the limo. js/3 | ✅ Done (13-14 Dec), in the folder |
+| 6 | TAG CHAMPS GET A BELT EACH (Nicko, 13 Dec): the tag champion celebration shows a belt on each champion's waist; the belt picker changes both. js/17 | ✅ Done (13-14 Dec), in the folder |
+| 7 | PARTNERS NOT DRAWN AGAINST EACH OTHER (Nicko, 13 Dec): Book a Show put Roman v Stone Cold (a team) in a title match. Generated cards now swap one partner out (never the champion); in tag matches partners go on the same side. Booked/story matches and Rumble/MITB/Survivor are left alone. Tested 60 cards: 15 clashes before, 0 after. js/5 | ✅ Done (13-14 Dec), in the folder |
+| 8 | CONTRACT SIGNING TOO OFTEN, CUTSCENES TOO RARE (Nicko, 14 Dec): title challengers are usually on a win streak, so the contract signing played before nearly every singles title match, and it used up the cutscene slot so storylines hardly fired. Now: a #1 Contender lock always gets one; a win streak only after 6 matches without one, half the time, one per show. It no longer counts as the night's big moment. js/5, js/16 | ✅ Done (13-14 Dec), in the folder |
+| 9 | MORE INJURIES (Nicko, 14 Dec): only weapon matches could injure anyone, so Raw/SmackDown almost never did. Now Hardcore/TLC/No DQ 50% (as before), Tables/Ladder/Cage/Last Man Standing/Falls Count Anywhere 25%, any other match 3% (none of those extra ones if 2 are already in the Medical Ward). Storyline chance left as it was. js/5 | ✅ Done (13-14 Dec), in the folder |
+
+---
+
+## Batch 27 - pushed 13 Dec 2026 (commit ba3b360)
 
 | # | Item | Status |
 |---|------|--------|

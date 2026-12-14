@@ -2397,6 +2397,25 @@ window.checkMidnightSyndicateTrigger = function() {
   let declined = []; try { declined = JSON.parse(localStorage.getItem('ewf_summit_declined') || '[]'); } catch (e) {}
   const sideOf = id => { try { return window.EWFP && EWFP.load ? ((EWFP.load().align || {})[id] === 'bad' ? 'bad' : 'good') : 'good'; } catch (e) { return 'good'; } };
   let pair = null;
+  // BATCH 28 (Nicko): a LEGENDARY partner comes first. If Rock 'n' Sock just reunited, it's Mankind in the limo, not Triple H.
+  let legend28 = null;
+  try {
+    const teamed = id => alliances.some(a => a.p1 === id || a.p2 === id);
+    const fit = id => allW.find(w => w.id === id) || null;
+    const hot = id => { try { return getWrestlerMomentum(id).status === 'fire'; } catch (e) { return false; } };
+    let just = null; try { just = JSON.parse(localStorage.getItem('ewf_legend_just_teamed') || 'null'); } catch (e) {}
+    const justKey = just && (curMatches - (just.at || 0)) <= 3 ? just.key : null;
+    const legs = (window.EWF_LEGENDS || []).slice().sort((x, y) => (y.key === justKey) - (x.key === justKey));
+    for (const l of legs) {
+      const [a, b] = l.ids.map(fit);
+      if (!a || !b || teamed(a.id) || teamed(b.id)) continue;
+      if (!(l.key === justKey || hot(a.id) || hot(b.id))) continue;
+      if (declined.includes([a.id, b.id].sort().join('|'))) continue;
+      if (typeof ewfPairAtWar === 'function' && ewfPairAtWar(a.id, b.id)) continue;
+      if (sideOf(a.id) !== sideOf(b.id)) continue;
+      pair = [a, b]; legend28 = l; break;
+    }
+  } catch (e) { console.warn('limo legends', e); }
   for (let i = 0; i < unalignedHotStars.length && !pair; i++) for (let j = i + 1; j < unalignedHotStars.length && !pair; j++) {
     const a = unalignedHotStars[i], b = unalignedHotStars[j];
     if (declined.includes([a.id, b.id].sort().join('|'))) continue;
@@ -2412,10 +2431,12 @@ window.checkMidnightSyndicateTrigger = function() {
     showUniverseBulletin({
       icon: '🕶️',
       kicker: 'MIDNIGHT SYNDICATE: SECRET SUMMIT',
-      title: 'POWER PACT IN MOTION',
-      body: `Both ${wA.name.toUpperCase()} and ${wB.name.toUpperCase()} are riding dominant winning streaks with no active alliance. A tinted limousine is waiting at Loading Dock 4...`,
+      title: legend28 ? `${legend28.name}: MAKE IT OFFICIAL?` : 'POWER PACT IN MOTION',
+      body: legend28
+        ? `${wA.name.toUpperCase()} and ${wB.name.toUpperCase()} were a legendary team... and they haven't forgotten it. A tinted limousine is waiting at Loading Dock 4...`
+        : `Both ${wA.name.toUpperCase()} and ${wB.name.toUpperCase()} are riding dominant winning streaks with no active alliance. A tinted limousine is waiting at Loading Dock 4...`,
       confirmBtn: 'ENTER LIMOUSINE ➔',
-      onConfirm: () => openLimoSummitModal(wA, wB)
+      onConfirm: () => openLimoSummitModal(wA, wB, legend28)
     });
     return true;
   }
@@ -3448,11 +3469,13 @@ function openStorylineModal(forcedA = null, forcedB = null, isBreakingNews = fal
   // BATCH 19: the villain casting can swap people around; a new-team story must still be two free agents
   if ((activeStoryline.type === 'alliance' || activeStoryline.type === 'alliance_only') && activeStoryWrestlerA && activeStoryWrestlerB) {
     const teamed19 = w => activeAlliances.some(a => a.p1 === w.id || a.p2 === w.id);
-    if (teamed19(activeStoryWrestlerA) || teamed19(activeStoryWrestlerB) || ewfPairAtWar(activeStoryWrestlerA.id, activeStoryWrestlerB.id)) {
+    let nd28 = []; try { nd28 = JSON.parse(localStorage.getItem('ewf_summit_declined') || '[]'); } catch (e) {}
+    const said28 = (x, y) => nd28.includes([x.id, y.id].sort().join('|'));   // BATCH 28: GM Ellis already said NO DEAL to this pair
+    if (teamed19(activeStoryWrestlerA) || teamed19(activeStoryWrestlerB) || ewfPairAtWar(activeStoryWrestlerA.id, activeStoryWrestlerB.id) || said28(activeStoryWrestlerA, activeStoryWrestlerB)) {
       const free19 = allWrestlers.filter(w => !teamed19(w)).sort(() => Math.random() - 0.5);
       let pair24 = null;
       for (let i = 0; i < free19.length && !pair24; i++) for (let j = i + 1; j < free19.length && !pair24; j++)
-        if (!ewfPairAtWar(free19[i].id, free19[j].id)) pair24 = [free19[i], free19[j]];
+        if (!ewfPairAtWar(free19[i].id, free19[j].id) && !said28(free19[i], free19[j])) pair24 = [free19[i], free19[j]];
       if (pair24) { activeStoryWrestlerA = pair24[0]; activeStoryWrestlerB = pair24[1]; }
       else if (!(forcedA && forcedB)) return;   // nobody left who could team up: no story this time
     }
@@ -3754,11 +3777,14 @@ function proceedToStoryScreen2() {
 
     if (activeStoryline.type === 'alliance') {
       bookBtn.style.display = 'block';
-      bookBtn.innerText = 'BOOK TAG MATCH ➔';
+      bookBtn.innerText = window.activeShowSession ? '⚔️ ADD TAG MATCH TO TONIGHT ➔' : '⚔️ TAG MATCH RIGHT NOW ➔';
+      // BATCH 28 (Nicko): the new team's first tag match can wait for the next show too
+      showSanctionOption();
+      if (sanctionBtn) sanctionBtn.innerText = '📋 SAVE THE TAG MATCH FOR THE NEXT SHOW';
     } else {
       bookBtn.style.display = 'none';
+      hideSanctionOption();
     }
-    hideSanctionOption();
   } else {
     banner.innerText = `📜 STORYLINE ARCHIVED TO HISTORY`;
     banner.style.display = 'block';
@@ -3778,12 +3804,36 @@ function closeStorylineModal() {
   }
 }
 
+// BATCH 28: who the brand new team faces. Another team if there's one free, otherwise two fit superstars who aren't partners of theirs.
+function ewfNewTeamOpponents(wA, wB) {
+  const fit = getUnlockedWrestlers().filter(w => w && w.id !== wA.id && w.id !== wB.id && !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id)));
+  const ids = new Set(fit.map(w => w.id));
+  const teams = (getAlliances() || []).filter(a => a && ids.has(a.p1) && ids.has(a.p2)).sort(() => Math.random() - 0.5);
+  if (teams.length) return [fit.find(w => w.id === teams[0].p1), fit.find(w => w.id === teams[0].p2)];
+  const sh = fit.sort(() => Math.random() - 0.5);
+  return sh.length >= 2 ? [sh[0], sh[1]] : null;
+}
+window.ewfNewTeamOpponents = ewfNewTeamOpponents;
+
 function sanctionStorylineForNextBroadcast() {
   const story = activeStoryline;
   const wA = activeStoryWrestlerA;
   const wB = activeStoryWrestlerB;
 
   if (!story || !wA || !wB) return;
+
+  if (story.type === 'alliance') {   // BATCH 28: the new team's first tag match, saved for the next show
+    const opp = ewfNewTeamOpponents(wA, wB);
+    if (!opp) { closeStorylineModal(); return; }
+    const ok = window.ewfQueueBooking ? window.ewfQueueBooking({ participants: [wA, wB, opp[0], opp[1]], matchType: story.matchMatch || 'Normal Match', formatKey: 'tag',
+      isTitleMatch: false, isCareerMatch: false, storyType: story.type, storyId: story.id, feudStake: '🤝 NEW TAG TEAM', originText: `New team: ${wA.name} & ${wB.name}` }) : false;
+    if (ok === false) return;
+    closeStorylineModal();
+    if (typeof saveHistoryLog === 'function') saveHistoryLog(`📋 BOOKED FOR THE NEXT SHOW: ${wA.name.toUpperCase()} & ${wB.name.toUpperCase()} vs ${opp[0].name.toUpperCase()} & ${opp[1].name.toUpperCase()} [TAG MATCH]`, 'booking');
+    alert(`📋 TAG MATCH BOOKED FOR THE NEXT SHOW!\n\n${wA.name.toUpperCase()} & ${wB.name.toUpperCase()} vs ${opp[0].name.toUpperCase()} & ${opp[1].name.toUpperCase()}\n\nOpen "BOOK A SHOW" to generate the event!`);
+    if (typeof renderGrid === 'function') renderGrid();
+    return;
+  }
 
   const isTitle = !!(story.isTitle || story.type === 'title_vacate' || story.type === 'heist_demand');
   const matchType = story.matchMatch || "Normal Match";
@@ -3829,8 +3879,11 @@ function launchStorylineMatch() {
     const fmt = story.formatKey || '1v1';
     let ps = [wA, wB];
     if (fmt === 'tag') {
-      const others = getUnlockedWrestlers().filter(w => w && w.id !== wA.id && w.id !== wB.id).sort(() => Math.random() - 0.5);
-      if (others.length >= 2) ps = [wA, others[0], wB, others[1]];
+      if (story.type === 'alliance') { const o28 = ewfNewTeamOpponents(wA, wB); if (o28) ps = [wA, wB, o28[0], o28[1]]; }   // BATCH 28: the new team fights side by side
+      else {
+        const others = getUnlockedWrestlers().filter(w => w && w.id !== wA.id && w.id !== wB.id).sort(() => Math.random() - 0.5);
+        if (others.length >= 2) ps = [wA, others[0], wB, others[1]];
+      }
     }
     setElDisplay('storylineModal', 'none');
     if (window.queueCutsceneBoutIntoShow({ participants: ps, matchType: story.matchMatch || 'Normal Match', formatKey: (fmt === 'tag' && ps.length === 4) ? 'tag' : '1v1', isTitleMatch: isTitle, titleCode: isTitle ? ewfStoryTitleFor(wA, wB).code : undefined, titleName: isTitle ? ewfStoryTitleFor(wA, wB).name : undefined, titleImg: isTitle ? ewfStoryTitleFor(wA, wB).img : undefined, storyBypass: true, feudStake: '🎬 STORYLINE GRUDGE MATCH' })) return;
@@ -3855,7 +3908,7 @@ function launchStorylineMatch() {
 
   if (activeBookedMatch.formatKey === 'tag') {
     const allWrestlers = getUnlockedWrestlers();
-    const others = allWrestlers.filter(w => w && w.id !== wA.id && w.id !== wB.id).sort(() => Math.random() - 0.5);
+    const others = (story.type === 'alliance' && ewfNewTeamOpponents(wA, wB)) || allWrestlers.filter(w => w && w.id !== wA.id && w.id !== wB.id).sort(() => Math.random() - 0.5);
     activeBookedMatch.participants = [wA, wB, others[0] || wA, others[1] || wB];
   } else {
     activeBookedMatch.participants = [wA, wB];
@@ -4287,12 +4340,15 @@ window.renderGrid = renderGrid;
 
   // 2. MIDNIGHT SYNDICATE: SECRET MEETING IN THE LIMO
   const oldLimo = window.openLimoSummitModal;
-  window.openLimoSummitModal = function (wA, wB) {
+  window.openLimoSummitModal = function (wA, wB, leg) {
     if (!P() || !wA || !wB) return oldLimo.apply(this, arguments);
+    if (!leg) leg = (window.EWF_LEGENDS || []).find(l => l.ids.includes(wA.id) && l.ids.includes(wB.id) && wA.id !== wB.id) || null;
     show({
       bg: 'limo_summit_bg.png', title: '🕶️ A SECRET MEETING IN THE LIMO...', titleBg: 'linear-gradient(180deg,#263238,#000)',
       left: wA, right: wB,
-      text: `2:40 in the morning at Loading Dock 4. <b>${wA.name}</b> and <b>${wB.name}</b> are both on a winning streak... and they want to join forces! Should they become a tag team?`,
+      text: leg
+        ? `2:40 in the morning at Loading Dock 4. <b>${wA.name}</b> and <b>${wB.name}</b>... <b>${leg.name}</b>! Teaming up again brought back the old magic, and they want to make it official. Should they be a tag team again?`
+        : `2:40 in the morning at Loading Dock 4. <b>${wA.name}</b> and <b>${wB.name}</b> are both on a winning streak... and they want to join forces! Should they become a tag team?`,
       buttons: [
         { label: '🤝 YES! MAKE THEM A TEAM', cls: 'green', fn: () => { close(); window.confirmLimoSummitAlliance(wA.id, wB.id);
           // BATCH 27 (Nicko): about half the time the new partners become proper MATES too (unless they've got bad blood)

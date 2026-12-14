@@ -1397,11 +1397,12 @@
         if (!pz || !bt || !pz.naturalHeight) return;
         const sr = stg.getBoundingClientRect(), r = pz.getBoundingClientRect();
         const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
-        const h = Math.min(r.height, r.width * pz.naturalHeight / pz.naturalWidth), pw = h * pz.naturalWidth / pz.naturalHeight;
-        const waist = (r.bottom - sr.top) - h * (1 - fit.y);
+        const d = window.ewfDrawn ? window.ewfDrawn(pz) : { left: r.left, top: r.top, width: r.width, height: r.height };   // BATCH 28: where it's really drawn
+        const pw = d.width;
+        const waist = d.top - sr.top + d.height * fit.y;
         if (fit.s) bt.style.height = (21 * fit.s) + '%';   // BATCH 27: some superstars get a bigger belt
         bt.style.bottom = Math.max(0, sr.height - waist - bt.getBoundingClientRect().height / 2) + 'px';
-        bt.style.marginLeft = ((fit.x || 0) * pw) + 'px';
+        bt.style.marginLeft = ((d.left - sr.left + d.width / 2 - sr.width / 2) + (fit.x || 0) * pw) + 'px';
       };
       if (pz) { if (pz.complete) setTimeout(place, 50); else pz.addEventListener('load', () => setTimeout(place, 50)); }
       setTimeout(place, 900);

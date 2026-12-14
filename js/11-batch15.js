@@ -699,6 +699,11 @@
     if (typeof activeBookedMatch === 'undefined' || !activeBookedMatch || activeBookedMatch.__legendsChecked) return;
     activeBookedMatch.__legendsChecked = true;
     const seen = legendsSeen();
+    // BATCH 28: remember a legendary team that just teamed, so the limo meeting offers THEM (not a random hot partner)
+    try {
+      const tl = sidesOf(activeBookedMatch).map(([a, b]) => legendFor(a, b)).filter(Boolean)[0];
+      if (tl) { const gp = typeof getGMProfile === 'function' ? getGMProfile() : null; localStorage.setItem('ewf_legend_just_teamed', JSON.stringify({ key: tl.key, at: ((gp && gp.stats && gp.stats.matches) || 0) })); }
+    } catch (e) {}
     const fresh = sidesOf(activeBookedMatch).map(([a, b]) => legendFor(a, b)).filter(l => l && !seen.includes(l.key));
     if (!fresh.length) return;
     const show = (i) => {

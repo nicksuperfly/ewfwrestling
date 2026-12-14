@@ -571,9 +571,14 @@
 
   /* ---------- BATCH 19: the video screen ✕ during a live match asks first ---------- */
   function matchLive() {
-    let live = false; try { live = !!isMatchInProgressLooping; } catch (e) {}
-    const vis = id => { const e = $(id); return e && getComputedStyle(e).display !== 'none'; };
-    return live || vis('qmStepWinner') || vis('qmStepRumbleHud');
+    // BATCH 28 (Nicko): a promo isn't a match. The match screen could be left "switched on" inside the hidden
+    // match box after a match, so a promo's ✕ asked LEAVE THE MATCH?. Only count it when it's really on screen.
+    if (window.isPromoMode) return false;
+    let live = false, runIn = false;
+    try { live = !!isMatchInProgressLooping; } catch (e) {}
+    try { runIn = !!isRunInActive && typeof activeBookedMatch !== 'undefined' && !!activeBookedMatch && (activeBookedMatch.participants || []).filter(Boolean).length >= 2; } catch (e) {}
+    const vis = id => { const e = $(id); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    return live || runIn || vis('qmStepWinner') || vis('qmStepRumbleHud');
   }
   function askLeave() {
     styles();

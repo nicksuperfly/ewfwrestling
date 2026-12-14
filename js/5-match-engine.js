@@ -732,6 +732,9 @@ window.generateShowCard = function(showKey) {
     });
   } catch (e) {}
 
+  // BATCH 28 (Nicko): tag partners don't get drawn against each other (Roman v Stone Cold while they're a team)
+  try { if (typeof window.ewfFixAllyClash === 'function') window.ewfFixAllyClash(bouts, activeW); } catch (e) { console.warn('ally clash', e); }
+
   const showTitle = (typeof getShowName === 'function') ? getShowName(showKey) : showKey.toUpperCase();
 
   window.activeShowSession = {
@@ -1664,6 +1667,80 @@ window.ewfFixWarTeams = function (parts, formatKey) {
   return parts;
 };
 
+// BATCH 28 (Nicko): partners in an alliance shouldn't be drawn AGAINST each other on a generated card.
+// In a tag or handicap match they're moved onto the same side. In a singles / triple threat / fatal 4-way, the one who
+// isn't defending a belt is swapped for a free fit superstar, or with someone from another ordinary match.
+// Booked matches (storylines, call-outs, feud blow-offs, Stephanie's orders) and the big multi-man matches are left alone.
+window.ewfFixAllyClash = function (bouts, activeW) {
+  if (!Array.isArray(bouts) || typeof areInSameAlliance !== 'function') return bouts;
+  const ally = (a, b) => !!(a && b && a.id !== b.id && areInSameAlliance(a.id, b.id));
+  const war = (a, b) => !!(a && b && typeof ewfPairAtWar === 'function' && ewfPairAtWar(a.id, b.id));
+  const sidesOf = b => {
+    const n = (b.participants || []).length, f = b.formatKey || '1v1';
+    if (f === 'tag' && n === 4) return [[0, 1], [2, 3]];
+    if (f === 'handicap' && n === 3) return [[0], [1, 2]];
+    if (['1v1', 'triple', 'fatal'].includes(f)) return [...Array(n).keys()].map(i => [i]);
+    return null;   // rumble, MITB, survivor, KOTR...: leave alone
+  };
+  const fixed = b => !b || b.bid || b.storyBypass || b.isSanctionedContract || b.isBloodFeudBlowoff || b.isCareerMatch || b.storyType
+    || /CONTENDER LOCK|STEPHANIE|BLOOD FEUD|CALL|ORDERS/i.test(b.feudStake || '') || b.status === 'done';
+  const clashIn = b => {   // [i, j] = two partners on opposite sides of this match
+    const sd = sidesOf(b); if (!sd) return null;
+    const P = b.participants;
+    for (let x = 0; x < sd.length; x++) for (let y = x + 1; y < sd.length; y++)
+      for (const i of sd[x]) for (const j of sd[y]) if (ally(P[i], P[j])) return [i, j];
+    return null;
+  };
+  const champOf = b => { try { const h = getTitleHolders() || {}; return b.isTitleMatch && b.titleCode ? [h[b.titleCode], h.tag1, h.tag2].filter((v, k) => k === 0 || b.titleCode === 'tag') : []; } catch (e) { return []; } };
+  const okIn = (b, idx, w) => {   // would w fit at slot idx of bout b without a new partner/feud clash?
+    const sd = sidesOf(b); const P = b.participants;
+    const mySide = sd.find(s => s.includes(idx)) || [idx];
+    return P.every((o, k) => k === idx || !o || o.id !== w.id)
+      && P.every((o, k) => k === idx || mySide.includes(k) || !ally(o, w))
+      && mySide.every(k => k === idx || !war(P[k], w))
+      && !(b.referee && b.referee.id === w.id);
+  };
+  const busy = () => { const u = new Set(); bouts.forEach(b => { (b && b.participants || []).forEach(w => w && u.add(w.id)); if (b && b.referee) u.add(b.referee.id); }); return u; };
+  const fit = w => w && !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id));
+  bouts.forEach(b => {
+    if (!b || fixed(b) || !Array.isArray(b.participants)) return;
+    for (let tries = 0; tries < 4; tries++) {
+      const c = clashIn(b); if (!c) return;
+      const P = b.participants, f = b.formatKey;
+      // tag / handicap: just put the partners on the same side
+      if (f === 'tag' || f === 'handicap') {
+        const sd = sidesOf(b), [i, j] = c;
+        const si = sd.find(s => s.includes(i)), mate = si.find(k => k !== i);
+        if (mate !== undefined && !(b.isTitleMatch && f === 'tag')) { const t = P[mate]; P[mate] = P[j]; P[j] = t; continue; }
+      }
+      // singles-style: move whoever ISN'T the champion
+      const champs = champOf(b);
+      const order = champs.includes(P[c[0]] && P[c[0]].id) ? [c[1]] : champs.includes(P[c[1]] && P[c[1]].id) ? [c[0]] : [c[1], c[0]];
+      let done = false;
+      for (const idx of order) {
+        const u = busy();
+        const free = (activeW || []).filter(w => fit(w) && !u.has(w.id) && okIn(b, idx, w)).sort(() => Math.random() - 0.5)[0];
+        if (free) { P[idx] = free; done = true; break; }
+        // swap with someone in another ordinary singles-style match
+        for (const o of bouts) {
+          if (done) break;
+          if (!o || o === b || fixed(o) || !['1v1', 'triple', 'fatal'].includes(o.formatKey || '1v1') || !Array.isArray(o.participants)) continue;
+          const oc = champOf(o);
+          for (let k = 0; k < o.participants.length && !done; k++) {
+            const w = o.participants[k], me = P[idx];
+            if (!w || oc.includes(w.id) || !okIn(b, idx, w)) continue;
+            if (!okIn(o, k, me)) continue;
+            P[idx] = w; o.participants[k] = me; done = true;
+          }
+        }
+        if (done) break;
+      }
+      if (!done) return;   // nobody to swap with: leave it
+    }
+  });
+  return bouts;
+};
+
 // BATCH 24: a King of the Ring TOURNAMENT bout (from the bracket), not just a match branded with the KOTR show
 window.ewfIsKotrTourneyBout = function () {
   return !!(activeBookedMatch && (activeBookedMatch.formatKey === 'kotr' || activeBookedMatch.matchType === 'King of the Ring'));
@@ -2172,6 +2249,22 @@ function checkAndTriggerContractSigning(onComplete) {
         return;
       }
     }
+    // BATCH 28 (Nicko: it fires loads): title challengers are usually the hot superstars, so this was nearly every
+    // title match. Now: a #1 Contender lock always gets one; a win streak only if there's been none for 6 matches,
+    // and then 1 in 2. One per show at most.
+    try {
+      const gp = typeof getGMProfile === 'function' ? getGMProfile() : null;
+      const mNow = (gp && gp.stats && gp.stats.matches) || 0;
+      const last = parseInt(localStorage.getItem('ewf_last_contract_match') || '-99', 10);
+      const sess = window.activeShowSession;
+      const doneThisShow = !!(sess && sess.__contractDone);
+      if (!hasContenderLock && (doneThisShow || mNow - last < 6 || Math.random() < 0.5)) {
+        if (typeof onComplete === 'function') onComplete();
+        return;
+      }
+      if (sess) sess.__contractDone = true;
+      localStorage.setItem('ewf_last_contract_match', String(mNow));
+    } catch (e) {}
 
     if (typeof stopBGMForAction === 'function') stopBGMForAction();
     contractSigningCallback = onComplete;
@@ -5054,9 +5147,17 @@ window.declareMatchWinner = function(resultData) {
 
   let hardcoreInjury = null;
   const currentStip = baseStip26.toLowerCase();
-  if (allowInjuries && (currentStip === 'tlc match' || currentStip === 'hardcore match' || currentStip === 'no disqualification') && injuryVictim) {
-    if (Math.random() < 0.50) {
-      const isMajor = Math.random() < 0.50;
+  // BATCH 28 (Nicko: an hour of play, zero injuries): only weapon matches could ever hurt anyone, and Raw/SmackDown
+  // hardly have any. Now rough matches carry a smaller risk, and even a normal match has a tiny one.
+  // Weapons 50%, rough 25%, everything else 3% (fewer when the Medical Ward is already busy).
+  const WEAPON28 = ['tlc match', 'hardcore match', 'no disqualification'];
+  const ROUGH28 = ['tables match', 'ladder match', 'steel cage match', 'last man standing', 'falls count anywhere'];
+  let injChance28 = WEAPON28.includes(currentStip) ? 0.50 : ROUGH28.includes(currentStip) ? 0.25 : 0.03;
+  const noInj28 = ['ambulance match', 'royal rumble', 'money in the bank', 'king of the ring'].includes(currentStip) || isBloodFeudBlowoff;
+  try { const hurtNow = typeof getInjuries === 'function' ? Object.keys(getInjuries() || {}).length : 0; if (!WEAPON28.includes(currentStip) && hurtNow >= 2) injChance28 = 0; } catch (e) {}
+  if (allowInjuries && !noInj28 && injuryVictim) {
+    if (Math.random() < injChance28) {
+      const isMajor = Math.random() < (WEAPON28.includes(currentStip) ? 0.50 : 0.25);
       let injResult = { severity: isMajor ? 'major' : 'minor', matchesRemaining: isMajor ? 3 : 1 };
       if (typeof inflictInjury === 'function') {
         injResult = inflictInjury(injuryVictim.id, isMajor ? 'major' : 'minor');
@@ -5066,7 +5167,8 @@ window.declareMatchWinner = function(resultData) {
         isMajor: isMajor,
         severity: injResult ? injResult.severity : (isMajor ? 'major' : 'minor'),
         matches: injResult ? injResult.matchesRemaining : (isMajor ? 3 : 1),
-        isHardcore: true
+        isHardcore: true,
+        isWeapon: WEAPON28.includes(currentStip)
       };
     }
   }
@@ -5184,7 +5286,7 @@ window.declareMatchWinner = function(resultData) {
     if (slambulanceCasualty && injuryVictim) {
       window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🚑 SLAMBULANCE: ${injuryVictim.name.toUpperCase()} was rushed to the Medical Ward!` });
     } else if (hardcoreInjury && injuryVictim) {
-      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: `🩹 MEDICAL WARD: ${injuryVictim.name.toUpperCase()} suffered trauma in the weapon clash!` });
+      window.activeShowSession.showFalloutLog.push({ type: 'injury', text: hardcoreInjury.isWeapon ? `🩹 MEDICAL WARD: ${injuryVictim.name.toUpperCase()} suffered trauma in the weapon clash!` : `🩹 MEDICAL WARD: ${injuryVictim.name.toUpperCase()} got hurt in the ${String(activeBookedMatch.matchType || 'match')}!` });
     }
     if (rivalryEscalationResult) {
       window.activeShowSession.showFalloutLog.push({ type: 'feud', text: rivalryEscalationResult });

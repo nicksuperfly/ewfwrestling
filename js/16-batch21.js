@@ -363,7 +363,8 @@
   // after a match (pre=false): needs a quiet match in between. Before a match (pre=true): the match count hasn't gone up yet.
   window.ewfBigOk = pre => mno() - LS.get(BIG_KEY, -99) >= (pre ? 1 : 2);
   window.ewfBigMark = pre => { const v = mno() + (pre ? 1 : 0); if (LS.get(BIG_KEY, -99) < v) LS.set(BIG_KEY, v); };
-  const BIG_IDS = ['storylineModal', 'bloodFeudAlertModal', 'bloodFeudOverlay', 'careerContractCutsceneModal', 'contractSigningModal', 'feudSettlementModal'];
+  // BATCH 28: the title contract signing is part of the title match, so it no longer uses up the night's cutscene slot
+  const BIG_IDS = ['storylineModal', 'bloodFeudAlertModal', 'bloodFeudOverlay', 'careerContractCutsceneModal', 'feudSettlementModal'];
   // BATCH 23 (Nicko: 5 matches with no story): Bret's help screens (first champion) don't count as a big moment,
   // and if there's been no storyline for 4 matches, the next free slot always gets one.
   const HELP_SCENES = /GOLD IS HERE|FIRST EVER EWF CHAMPION/i;

@@ -592,7 +592,7 @@
       if (window.ewfVideoPlaying && window.ewfVideoPlaying()) return true;
       const ach = document.getElementById('achievementPopup');
       if (ach && ach.classList.contains('show')) return true;
-      if (document.querySelector('#ewfCrownOverlay, #ewfPopup, #ewfWalkDown, #ewfLegendOverlay, #ewfTease16, #ewfStephMic16, #ewfTrophy16')) return true;
+      if (document.querySelector('#ewfCrownOverlay, #ewfPopup, #ewfWalkDown, #ewfLegendOverlay, #ewfTease16, #ewfStephMic16, #ewfTrophy16, #ewf24Champ, #ewf27CountOut')) return true;   // BATCH 28: + champion screen, count out
       const vis = id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; };
       if (['hofCeremonyOverlay', 'kotrCoronationOverlay', 'mitbCoronationOverlay', 'rumbleCoronationOverlay', 'lightsOutOverlay'].some(vis)) return true;
     } catch (e) {}
