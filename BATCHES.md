@@ -10,6 +10,38 @@ How we work:
 
 ---
 
+## Batch 29 - in progress
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | LADDER AND MITB PAD SOUNDS (Nicko, 14 Dec): pads 11 and 12 now check the match type. Ladder / TLC: the 3 ladder misses and the ladder win. Money in the Bank: the MITB miss plus the 3 ladder misses, and the MITB win. Nicko renamed the files (ladder - miss 1-3, mitb - miss 1). js/10 | ✅ Done (14 Dec), in the folder |
+| 2 | LADDER MATCH COMES WITH THE MITB PRESENT (Nicko, 14 Dec): the Ladder Match is locked (NEEDS A SPECIAL CODE) until the Money in the Bank present is opened, then unlocks with the MITB show. The present screen and Bret's message say so. js/5, js/1, js/9 | ✅ Done (14 Dec), in the folder |
+| 3 | HARDCORE TITLE BACKUP (Nicko, 14 Dec): until a hardcore-style match is unlocked (Ladder, Tables, TLC, Hardcore, Slambulance), the Hardcore title is defended in FALLS COUNT ANYWHERE. The PUT TITLE ON LINE button says so. js/12, js/5 | ✅ Done (14 Dec), in the folder |
+| 4 | CENA'S NEW PICTURE (Nicko, 14 Dec): new cena_pose.png checked (belt fits as it was) and shrunk from 7.8 MB to 1.1 MB (832 x 1248) so it loads quickly on the tablet. cena_pose.png | ✅ Done (14 Dec), in the folder |
+| 5 | PENTA (Nicko, 15 Dec): new figure-code superstar (bought with Ellis's own money). Blackout debut with his own banner, entrance video, nickname ZERO FEAR, a massive good guy (very unlikely to turn). Belt fitted separately on the champion screen and the match card (match card fits can now be set per superstar). Pictures shrunk (penta_pose 7.8 MB to 1.2 MB, penta.png 2.6 MB to 0.6 MB). js/1, js/7, js/17 | ✅ Done (15 Dec), in the folder |
+
+| 6 | BRING IN THE SLAMBULANCE (Nicko, 15 Dec): in a Slambulance match the ambulance isn't there at the bell. A BRING IN THE SLAMBULANCE! button (next to RUN-IN, show colours) plays the siren screen with slambulanceishere.mp3 for its full 10 seconds, then it's here. No winner can be crowned until it arrives (a banner tells Ellis to bring it in first). js/11 | ✅ Done (15 Dec), in the folder |
+
+| 7 | PENTA'S PROMOS (Nicko, 15 Dec): 3 promos (on his own, with Roman, with CM Punk & Cody). Note for later: CODY RHODES is a possible future superstar (figure not bought yet). js/1 | ✅ Done (15 Dec), in the folder |
+
+| 8 | BLOOD FEUD DIDN'T END AT SUMMERSLAM (Nicko, 15 Dec): a Blood Feud drawn onto a Book a Show card (BLOOD FEUD: FINAL SHOWDOWN) wasn't treated as the blowoff, so the feud carried on and the alert came straight back. Now any 1-on-1 card match between a Blood Feud pair is the blowoff: the winner settles the war and the feud ends. Tested: feud removed, BLOOD FEUD SETTLED in the history. js/5 | ✅ Done (15 Dec), in the folder |
+
+| 9 | TRIPLE H'S MATCH CARD BELT BIGGER (Nicko, 15 Dec): still looked small on the match card on the tablet; match card only (champion screen unchanged). js/17 | ✅ Done (15 Dec), in the folder |
+| 10 | CROWD UNDER ARE YOU READY? (Nicko, 15 Dec): the crowd now plays under the DX tease (short and long), then swells at SOMEONE IS COMING BACK. js/12 | ✅ Done (15 Dec), in the folder |
+
+| 11 | NEW LEVEL UP SCREEN (Nicko, 15 Dec): PROMOTED TO small with the title on one line, a gold LEVEL badge, the padlock in a framed CLASSIFIED box (a gold ? when it breaks), one REVEAL YOUR REWARD button that fits, over the arena picture darkened with gold rays. js/17 | ✅ Done (15 Dec), in the folder |
+| 12 | ELIMINATION MATCH ORDER (Nicko, 15 Dec): in Choose Your Match it now comes straight after Normal Match (Tag, Triple Threat, Fatal 4-Way). js/5 | ✅ Done (15 Dec), in the folder |
+| 13 | LEGENDARY TEAM ENTRANCES (Nicko, 15 Dec): no boos for a team walking out together (DX, Brothers of Destruction, The Shield) even if one of them is a bad guy; the button counts entrances (1 LEFT, not 2 LEFT, when a team is next); and when the team wins, their TEAM video plays as the victory video. js/7, js/17 | ✅ Done (15 Dec), in the folder |
+| 14 | PRESS CONFERENCE WORDING (Nicko, 15 Dec): DX lost once and the press conference said two in a row. It also comes when one partner is on fire and the other ice cold: it now says that instead. js/5, js/3 | ✅ Done (15 Dec), in the folder |
+
+| 15 | ENTRANCES CUT OFF AFTER 30 SECONDS (Nicko, 15 Dec): the Brothers of Destruction's entrance was still playing when the match started on its own (and Bret's legend notes came up). Every entrance was played as if it were a Money in the Bank cash-in, which starts the match after 30 seconds, even with superstars still to come out. Only a real cash-in does that now; Ellis rings the bell. Plus a safety net: anyone who hasn't walked out yet gets their entrance before the bell. js/5, js/17 | ✅ Done (16 Dec), in the folder |
+
+| 16 | CHYNA, MANAGER AT LEVEL 18 (Nicko, 16 Dec): Level 18 (was Bragging Rights) unlocks Chyna. Her entrance plays as a debut, then the unlock card (pick up the figure from Dad), then Ellis picks the superstar she manages (good or bad guy) on the backstage corridor screen. She walks out with them (10 seconds of her music, then their entrance with WITH CHYNA), gets involved by herself in about 1 in 3 of their matches, and about 1 in 4 of those Jesse throws her out. From their 5th match together there's a rising chance (20%, 35%, 50%, 65%, then 80%) she wants a new challenge: her music, the corridor screen, Ellis picks someone new. A small Chyna badge on her superstar's roster card. Pictures added by Nicko and shrunk (chyna_pose 7.8 MB to 1.3 MB, chyna.png 2.9 MB to 0.6 MB). js/18 (new), js/2, index.html | ✅ Done (16 Dec), in the folder |
+| 17 | JESSE "THE BODY" VENTURA, REFEREE (Nicko, 16 Dec): walks down after Bret and Corbin (his music, to the ring), sits in the GM Office team (renamed PRODUCTION TEAM), and his picture pops up next to the pad results on the match screen (the words stay the same). jesse.png added by Nicko and shrunk (2.7 MB to 0.6 MB). js/11, js/2, js/18, index.html | ✅ Done (16 Dec), in the folder |
+| 18 | GM OFFICE XP BAR (Nicko, 16 Dec): a proper full-width XP bar with bigger numbers. js/18 | ✅ Done (16 Dec), in the folder |
+
+---
+
 ## Batch 28 - pushed 14 Dec 2026 (commit d3bb3c5), now deploying to ellis-wrestling-federation.netlify.app (ellismainevent builds stopped)
 
 | # | Item | Status |

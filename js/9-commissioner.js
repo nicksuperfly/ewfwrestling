@@ -45,7 +45,7 @@
         showUnlockShowcase(tier, null, () => {
           if (typeof renderGrid === 'function') renderGrid();
           bret('gift_' + gift.id, gift.id === 'gift-mitb'
-            ? `<b>MONEY IN THE BANK</b> is open, GM! Set up the ladder and hang the briefcase. Whoever grabs it can <b>cash in</b> for a title shot ANY time they like!`
+            ? `<b>MONEY IN THE BANK</b> is open, GM! Set up the ladder and hang the briefcase. Whoever grabs it can <b>cash in</b> for a title shot ANY time they like! And the <b>LADDER MATCH</b> is open too: first to climb up and grab the prize wins!`
             : gift.id === 'gift-hardcore'
             ? `<b>HARDCORE MATCHES</b> are here, GM! No rules: grab the chairs, the tables, the bin... anything goes, anywhere in the arena!`
             : `The <b>SLAMBULANCE</b> has arrived! In a Slambulance match you win by getting your opponent <b>into the back</b> and shutting the doors. Nee-naw!`, 700);

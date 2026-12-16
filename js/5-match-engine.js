@@ -732,6 +732,21 @@ window.generateShowCard = function(showKey) {
     });
   } catch (e) {}
 
+  // BATCH 29 (Nicko: Rock v Triple H's BLOOD FEUD: FINAL SHOWDOWN at SummerSlam didn't end it, and the
+  // Blood Feud alert popped up again straight after). A Blood Feud drawn onto a show card is the blowoff:
+  // flag it, so the winner settles the war and the feud is removed (it only did that for booked blowoffs).
+  // The same goes for a Blood Feud pair drawn against each other for another reason (e.g. a vacant title).
+  try {
+    const bf29 = ((typeof getRivalries === 'function' ? getRivalries() : []) || []).filter(r => r && (r.heat || 1) >= 3);
+    bouts.forEach(b => {
+      const ps = (b && b.participants || []).filter(Boolean);
+      if (!b || ps.length !== 2 || b.formatKey && b.formatKey !== '1v1') return;
+      const isBf = bf29.some(r => ps.some(x => x.id === r.w1) && ps.some(x => x.id === r.w2));
+      if (b.feudStake && /BLOOD FEUD|FINAL SHOWDOWN/i.test(b.feudStake)) b.isBloodFeudBlowoff = true;
+      else if (isBf && !b.isCareerMatch) { b.isBloodFeudBlowoff = true; if (!b.feudStake) b.feudStake = '💀 BLOOD FEUD: FINAL SHOWDOWN'; }
+    });
+  } catch (e) {}
+
   // BATCH 28 (Nicko): tag partners don't get drawn against each other (Roman v Stone Cold while they're a team)
   try { if (typeof window.ewfFixAllyClash === 'function') window.ewfFixAllyClash(bouts, activeW); } catch (e) { console.warn('ally clash', e); }
 
@@ -1165,6 +1180,7 @@ window.shuffleBout = function(idx) {
     const riv = rivalries.find(r => (r.w1 === p1Id && r.w2 === p2Id) || (r.w2 === p1Id && r.w1 === p2Id));
     if (riv) {
       bout.feudStake = (riv.heat >= 3) ? '💀 BLOOD FEUD: FINAL SHOWDOWN' : '🔥 GRUDGE MATCH';
+      bout.isBloodFeudBlowoff = riv.heat >= 3;   // BATCH 29: the final showdown really does end it
     }
   }
 
@@ -1634,7 +1650,8 @@ window.navGoToStep = navGoToStep;
    Money in the Bank and the Slambulance unlock with code cards. */
 window.EWF_UNLOCK_LEVELS = { tables: 4, undertaker: 5, tlc: 6, kotr: 7, rumble: 8, kane: 9, badblood: 10, cage: 11, judgmentday: 12, stephanie: 13, survivor: 14, sethrollins: 15, custom: 16, nomercy: 17, shawnmichaels: 20 }; // BATCH 24: Survivor Series match type 14, No Mercy 17;
 window.ewfHasGift = function(id) { try { return (typeof getUnlockedVaultIds === 'function' ? getUnlockedVaultIds() : []).includes(id); } catch (e) { return false; } };
-const EWF_GIFT_LOCKS = { mitb: { gift: 'gift-mitb', name: 'Money in the Bank' }, 'Ambulance Match': { gift: 'gift-slambulance', name: 'Slambulance Match' }, 'Hardcore Match': { gift: 'gift-hardcore', name: 'Hardcore Match' } };
+const EWF_GIFT_LOCKS = { mitb: { gift: 'gift-mitb', name: 'Money in the Bank' }, 'Ladder Match': { gift: 'gift-mitb', name: 'Ladder Match' },   // BATCH 29 (Nicko): the Ladder match comes with the MITB present
+  'Ambulance Match': { gift: 'gift-slambulance', name: 'Slambulance Match' }, 'Hardcore Match': { gift: 'gift-hardcore', name: 'Hardcore Match' } };
 function ewfLevelLock(key, name) {
   const lvl = (typeof getGMLevel === 'function') ? getGMLevel() : 1;
   const req = window.EWF_UNLOCK_LEVELS[key];
@@ -1770,6 +1787,7 @@ function isMatchTypeLocked(matchType) {
   if (matchType === 'TLC Match') return ewfLevelLock('tlc', "TLC Match");
   if (matchType === 'Tables Match') return ewfLevelLock('tables', "Tables Match");
   if (matchType === 'Steel Cage Match') return ewfLevelLock('cage', "Steel Cage Match"); // BATCH 15 ITEM 24
+  if (matchType === 'Ladder Match') return ewfGiftLock('Ladder Match');   // BATCH 29: unlocked by the Money in the Bank present
   if (matchType === 'Ambulance Match') return ewfGiftLock('Ambulance Match');
   if (matchType === 'Hardcore Match') return ewfGiftLock('Hardcore Match'); // BATCH 16 ITEM 25 (code XTREME)
   return { locked: false };
@@ -1944,17 +1962,19 @@ window.confirmFormatCarouselChoice = function() {
     if (typeof openKotrHub === 'function') openKotrHub();
   } else {
     // BATCH 16 ITEM 14: Elimination Match only for Tag, Triple Threat and Fatal 4-Way
+    // BATCH 29 (Nicko): Elimination Match comes straight after Normal Match in the list
+    const elimAfterNormal = list => { const i = list.indexOf('Normal Match'); const l = list.filter(t => t !== 'Elimination Match'); l.splice(i < 0 ? 0 : i + 1, 0, 'Elimination Match'); return l; };
     if (selectedFormat === 'tag') {
-      activeMatchTypesList = [...tagMatchTypes, 'Elimination Match'];
+      activeMatchTypesList = elimAfterNormal([...tagMatchTypes]);
       activeBookedMatch.formatCount = 4;
     } else if (selectedFormat === '1v1') {
       activeMatchTypesList = [...allMatchTypes];
       activeBookedMatch.formatCount = 2;
     } else if (selectedFormat === 'triple') {
-      activeMatchTypesList = [...allMatchTypes, 'Elimination Match'];
+      activeMatchTypesList = elimAfterNormal([...allMatchTypes]);
       activeBookedMatch.formatCount = 3;
     } else if (selectedFormat === 'fatal') {
-      activeMatchTypesList = [...allMatchTypes, 'Elimination Match'];
+      activeMatchTypesList = elimAfterNormal([...allMatchTypes]);
       activeBookedMatch.formatCount = 4;
     } else if (selectedFormat === 'handicap') { // BATCH 15 ITEM 22
       activeMatchTypesList = allMatchTypes.filter(t => !['Special Guest Referee', '2 out of 3 Falls'].includes(t));
@@ -2124,7 +2144,7 @@ function renderTitleStakeModal() {
       // BATCH 19 (Nicko): the Hardcore title is only on the line in hardcore-style matches
       if (title.code === 'hardcore' && typeof window.ewfHardcoreTypeOk === 'function' && !window.ewfHardcoreTypeOk(activeBookedMatch.matchType)) {
         btn.className = 'action-btn'; btn.disabled = true; btn.style.opacity = '0.4'; btn.style.cursor = 'not-allowed';
-        btn.innerHTML = `<span>🔒 ${title.name}</span> <span style="font-size:0.68rem; color:#ff9800;">(LADDER, TABLES, TLC, HARDCORE OR SLAMBULANCE MATCHES ONLY)</span>`;
+        btn.innerHTML = `<span>🔒 ${title.name}</span> <span style="font-size:0.68rem; color:#ff9800;">(${window.ewfHcBackupOnly && window.ewfHcBackupOnly() ? 'FALLS COUNT ANYWHERE ONLY, FOR NOW' : 'LADDER, TABLES, TLC, HARDCORE OR SLAMBULANCE MATCHES ONLY'})</span>`;
         container.appendChild(btn);
         return;
       }
@@ -5043,7 +5063,7 @@ window.declareMatchWinner = function(resultData) {
         try { const st26 = JSON.parse(localStorage.getItem('ewf_tag_loss_streaks') || '{}'); st26[[l1.id, l2.id].sort().join('|')] = 0; localStorage.setItem('ewf_tag_loss_streaks', JSON.stringify(st26)); } catch (e) {}
         let pA = l1; let pB = l2;
         if (m2 === 'fire' || (m2 === 'neutral' && m1 === 'ice')) { pA = l2; pB = l1; }
-        window.pendingMediaScrum = { partnerA: pA, partnerB: pB };
+        window.pendingMediaScrum = { partnerA: pA, partnerB: pB, reason29: lostRow26 >= 2 ? 'two' : 'form' };   // BATCH 29: why they're facing the press
         window.__ewfScrum26 = window.pendingMediaScrum;   // BATCH 26: resetQuickMatch wipes pendingMediaScrum between bouts
       }
     }
@@ -5800,7 +5820,7 @@ window.confirmAndLogMatchSummary = function() {
     if ((window.pendingMediaScrum || window.__ewfScrum26) && !window.activeShowSession && typeof openMediaScrumModal === 'function') {
       const ms = window.pendingMediaScrum || window.__ewfScrum26; window.pendingMediaScrum = null; window.__ewfScrum26 = null;
       if (typeof closeVideoModal === 'function') closeVideoModal();
-      setTimeout(() => { try { openMediaScrumModal(ms.partnerA, ms.partnerB, currentMatchSummary); } catch (e) {} }, 350);
+      setTimeout(() => { try { window.__ewfScrumReason = ms.reason29; openMediaScrumModal(ms.partnerA, ms.partnerB, currentMatchSummary); } catch (e) {} }, 350);
       return;
     }
 
@@ -6238,6 +6258,7 @@ window.finishAndArchiveShowToHistory = function() {
       const pB = ms26.partnerB;
       window.pendingMediaScrum = null; window.__ewfScrum26 = null;
       if (typeof openMediaScrumModal === 'function') {
+        window.__ewfScrumReason = ms26.reason29;
         openMediaScrumModal(pA, pB, currentMatchSummary);
       }
       return;
@@ -6503,7 +6524,10 @@ window.loadAndPlayYouTube = function(url, isCashIn = false, hideMITB = false, is
     closeBtn.style.setProperty('pointer-events', 'auto', 'important');
   }
 
-  if (isCashIn && skipBtn) {
+  // BATCH 29 (Nicko: the Brothers of Destruction's entrance was cut off and the match started on its own): every
+  // entrance is played with this flag, so after 30 seconds ANY entrance started the match, even with superstars still
+  // to come out. The 30-second "rush the ring" is only for a real Money in the Bank cash-in now.
+  if (isCashIn && skipBtn && activeMatchMode === 'mitb-cashin') {
     skipBtn.style.display = "none";
     if (rushBtn) {
       rushBtn.innerText = "⏩ Rush the Ring!";

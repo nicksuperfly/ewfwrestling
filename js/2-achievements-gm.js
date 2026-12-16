@@ -26,7 +26,7 @@ const LEVEL_LADDER = [
   { level: 15, xpReq: 15700, title: "Head of Security",          unlockType: "wrestler", unlockKey: "default-sethrollins",   unlockName: "Seth Rollins",                         unlockImg: "sethrollins_pose.png" },
   { level: 16, xpReq: 17200, title: "Executive Producer",        unlockType: "show",     unlockKey: "custom",                unlockName: "Create Your Own Show",                 unlockImg: "logo_notext.png" },
   { level: 17, xpReq: 18700, title: "Board of Directors",        unlockType: "show",     unlockKey: "nomercy",               unlockName: "No Mercy: Anything Goes",              unlockImg: "nomercy_logo.png" }, // BATCH 24: was Level 14
-  { level: 18, xpReq: 20200, title: "Hall of Fame Booker",       unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 18 GM",         unlockImg: "logo_notext.png" },
+  { level: 18, xpReq: 20200, title: "Hall of Fame Booker",       unlockType: "manager",  unlockKey: "chyna",                 unlockName: "Chyna: The Ninth Wonder of the World", unlockImg: "chyna.png" },   // BATCH 29 (Nicko): Chyna joins as a manager
   { level: 19, xpReq: 21700, title: "Chairman of the Board",     unlockType: "none",     unlockKey: "none",                  unlockName: "Bragging Rights: Level 19 GM",         unlockImg: "logo_notext.png" },
   { level: 20, xpReq: 23200, title: "Ultimate Federation Mogul", unlockType: "wrestler", unlockKey: "default-shawnmichaels", unlockName: "Shawn Michaels",                       unlockImg: "shaun_pose.png" } // BATCH 24: was Bragging Rights
 ];
@@ -941,6 +941,7 @@ function showUnlockShowcase(tier, wrestler = null, onClaimCallback = null) {
     tier.unlockType === 'titles' ||
     tier.unlockType === 'injuries' ||
     tier.unlockType === 'commissioner' ||
+    tier.unlockType === 'manager' ||   // BATCH 29: Chyna
     tier.unlockKey === 'Tables Match' ||
     tier.unlockKey === 'Steel Cage Match' || // BATCH 15 ITEM 24: Dad has the cage
     tier.unlockKey === 'default-theundertaker' ||
@@ -1151,6 +1152,13 @@ function playCommentatorIntro(who) {
       role: "Broadcast Analyst",
       url: "https://www.youtube.com/watch?v=BMnVE6Jznvg",
       image: "corbin.png"
+    },
+    // BATCH 29 (Nicko): Jesse 'The Body' Ventura, the referee from the SummerSlam set
+    jesse: {
+      name: "Jesse 'The Body' Ventura",
+      role: "Senior Referee",
+      url: "https://www.youtube.com/watch?v=3bwh529rFgk",
+      image: "jesse.png"
     }
   };
 

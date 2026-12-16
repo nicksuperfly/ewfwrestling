@@ -45,8 +45,15 @@ const THREE_COUNTS = sounds("pin - win", 2);
 const ROPE_BREAKS  = sounds("sub - ropes", 3);
 const TAP_OUTS     = sounds("sub - tap out", 2);
 const LADDER_WINS  = sounds("ladder - win", 1);
-const MITB_MISSES  = sounds("mitb - miss", 3);          // BATCH 26: Nicko added "mitb - miss 3"
+const MITB_MISSES  = sounds("mitb - miss", 1);          // BATCH 29: Nicko renamed them, now 1 MITB miss and 3 ladder misses
 const MITB_WINS    = sounds("mitb - win", 1);
+const LADDER_MISSES = sounds("ladder - miss", 3);        // BATCH 29 (Nicko): Ladder-match-only misses. Add "ladder - miss 1.mp3" etc. and bump the number
+// BATCH 29 (Nicko): a Ladder (or TLC) match uses the LADDER sounds; Money in the Bank uses its own win and BOTH sets of misses
+function isMitbMatch() {
+  try { const m = activeBookedMatch || {}; return m.formatKey === 'mitb' || /Money in the Bank/i.test(m.matchType || ''); } catch (e) { return false; }
+}
+function ladderMisses() { return isMitbMatch() ? MITB_MISSES.concat(LADDER_MISSES) : (LADDER_MISSES.length ? LADDER_MISSES : MITB_MISSES); }   // no ladder misses yet? borrow the MITB ones
+function ladderWins() { return isMitbMatch() ? MITB_WINS : LADDER_WINS; }
 const RUMBLE_OUT   = sounds("rumble - over top rope", 1);
 const RUMBLE_SAVED = sounds("rumble - saved", 1);         // BATCH 22: Nicko added "rumble - saved 1" (bump if you add more)
 const CAGE_ESCAPE  = sounds("cage - escape", 1);          // BATCH 20: Nicko added "cage - escape 1" (bump if you add more)
@@ -85,10 +92,15 @@ const PADS = {
       ]},
   10: { type: "outcome", name: "rumble", outcomes: [{ result: "eliminated", weight: 1, files: RUMBLE_OUT }] },
   11: { type: "outcome", name: "ladder", outcomes: [
-        { result: "miss", weight: MITB_CHANCES.miss, files: MITB_MISSES },
-        { result: "win",  weight: MITB_CHANCES.win,  files: MITB_WINS },
+        { result: "miss", weight: MITB_CHANCES.miss, files: MITB_MISSES.concat(LADDER_MISSES) },
+        { result: "win",  weight: MITB_CHANCES.win,  files: MITB_WINS.concat(LADDER_WINS) },
+      ],
+      outcomesFor: () => [   // BATCH 29: picked by match type when the pad is pressed
+        { result: "miss", weight: MITB_CHANCES.miss, files: ladderMisses() },
+        { result: "win",  weight: MITB_CHANCES.win,  files: ladderWins() },
       ]},
-  12: { type: "outcome", name: "ladder", outcomes: [{ result: "win", weight: 1, files: LADDER_WINS }] },
+  12: { type: "outcome", name: "ladder", outcomes: [{ result: "win", weight: 1, files: MITB_WINS.concat(LADDER_WINS) }],
+      outcomesFor: () => [{ result: "win", weight: 1, files: ladderWins() }] },
 
   // Row 4: effects and the steel cage
   13: { type: "sound", fx: "table", files: TABLE_SMASH },
@@ -237,9 +249,9 @@ const PADS = {
 
     if (pad.type === "outcome") {
       if (busy[pad.name]) { record({ pad: padNumber, live, result: 'busy, ignored' }); return; }
-      const outcome = pickOutcome(pad.outcomes);
+      const outcome = pickOutcome(typeof pad.outcomesFor === 'function' ? pad.outcomesFor() : pad.outcomes);
       if (!outcome) { record({ pad: padNumber, live, result: 'no sound yet' }); return; }
-      const f = pickFile(pad.name + outcome.result, outcome.files);
+      const f = pickFile(pad.name + outcome.result + (isMitbMatch() ? 'M' : ''), outcome.files);
       busy[pad.name] = true;
       clearTimeout(busyTimer[pad.name]);
       // safety net: never leave a pad stuck "busy"

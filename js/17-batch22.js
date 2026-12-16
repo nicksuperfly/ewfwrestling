@@ -629,7 +629,8 @@
         if (!belt.isConnected) return;
         const d = ewfDrawn(img), wr = wrap.getBoundingClientRect();   // BATCH 28: where the picture is really drawn
         if (!d.height) return;
-        const fit = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
+        const f0 = (window.ewfBeltFit && window.ewfBeltFit(w.id)) || { y: 0.68 };
+        const fit = Object.assign({}, f0, f0.mc || {});   // BATCH 29: a superstar can have a separate match card fit (mc)
         const bh = d.height * 0.17 * (fit.s || 1);
         belt.style.height = bh + 'px';
         belt.style.left = (d.left - wr.left + d.width / 2 + (fit.x || 0) * d.width) + 'px';
@@ -946,10 +947,98 @@
     if (m && m.formatKey === 'survivor' && p.length >= 4) { const n = Math.floor(p.length / 2); return [p.slice(0, n), p.slice(n)]; }
     return [];
   }
+  // BATCH 29 (Nicko): when a legendary team wins, their TEAM video plays as the victory video (not just one of them)
+  function wrapTeamVictory() {
+    const orig = window.loadAndPlayYouTube;
+    if (typeof orig !== 'function' || orig.__b29tv) return;
+    const w = function (url, isCashIn, hideMITB, isVictory) {
+      const args = Array.prototype.slice.call(arguments);
+      try {
+        const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
+        const cw = typeof currentPlayingWrestler !== 'undefined' ? currentPlayingWrestler : null;
+        if (isVictory && m && cw && cw.id) {
+          const side = teamSides(m).find(sd => sd.some(x => x.id === cw.id));
+          const team = side && TEAM_THEMES.find(t => t.ids.includes(cw.id) && t.ids.every(id => side.some(x => x.id === id)));
+          if (team) { args[0] = team.url; try { currentPlayingWrestler = Object.assign({}, cw, { name: team.name, youtubeUrl: team.url, __team24: true }); } catch (e) {} }
+        }
+      } catch (e) {}
+      return orig.apply(this, args);
+    };
+    w.__b29tv = true;
+    window.loadAndPlayYouTube = w;
+    try { loadAndPlayYouTube = w; } catch (e) {}
+  }
+  // BATCH 29 (Nicko): a tidier LEVEL UP screen. "PROMOTED TO" small with the title on one line, a gold LEVEL badge,
+  // the padlock in a framed CLASSIFIED box (a gold ? once it breaks), one button that fits, over a darkened arena picture.
+  function luStyles() {
+    if ($('ewf29LuCss')) return;
+    const st = document.createElement('style'); st.id = 'ewf29LuCss';
+    st.textContent = `
+      #levelUpOverlay.ewf29-lu { gap: 2vh; background: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255,200,0,.20), rgba(0,0,0,.55) 60%, rgba(0,0,0,.9) 100%), linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.82)), url('show_bg.png') center/cover no-repeat, #000 !important; }
+      #levelUpOverlay.ewf29-lu::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,215,0,.06) 0 6deg, transparent 6deg 14deg); }
+      #levelUpOverlay.ewf29-lu > * { position: relative; z-index: 1; }
+      #levelUpOverlay.ewf29-lu .level-up-title { margin: 0; line-height: 1; max-width: 94vw; }
+      #levelUpOverlay.ewf29-lu .level-up-title .k { display: block; font-size: clamp(.85rem, 2.4vh, 1.4rem); letter-spacing: .5em; color: #fff; opacity: .85; text-shadow: 0 2px 8px #000; margin-bottom: 1.2vh; }
+      #levelUpOverlay.ewf29-lu .level-up-title .t { display: block; font-size: clamp(1.5rem, min(6.4vh, 4.6vw), 3.8rem); white-space: nowrap; }
+      #levelUpOverlay.ewf29-lu .level-up-rank { margin: 0; display: inline-block; background: linear-gradient(180deg, #ffe066, #b8860b); color: #1a1200; padding: .7vh 2.4vh; font-size: clamp(1rem, 3vh, 1.7rem); letter-spacing: 1px; transform: skewX(-8deg); border: 2px solid #fff3b0; box-shadow: 0 0 24px rgba(255,200,0,.55); }
+      #levelUpOverlay.ewf29-lu #levelUpPadlockContainer { display: flex !important; width: min(32vh, 250px); height: min(32vh, 250px); margin: 1vh 0 1.6vh; border: 3px solid #ffd700; background: radial-gradient(circle at 50% 45%, #2a2208, #0b0904 70%); box-shadow: 0 0 40px rgba(255,200,0,.35), inset 0 0 40px rgba(0,0,0,.9); }
+      #levelUpOverlay.ewf29-lu #levelUpPadlockContainer::after { content: 'CLASSIFIED'; position: absolute; bottom: -1.5vh; left: 50%; transform: translateX(-50%); z-index: 6; background: #d50000; color: #fff; font-family: 'Russo One', sans-serif; font-size: clamp(.7rem, 1.8vh, 1rem); letter-spacing: .3em; padding: .4vh 1.4vh; border: 2px solid #fff; white-space: nowrap; }
+      #levelUpOverlay.ewf29-lu .padlock-silhouette { opacity: .12; }
+      #levelUpOverlay.ewf29-lu .padlock-icon { font-size: min(13vh, 6rem); }
+      #levelUpOverlay.ewf29-lu .ewf29-q { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Russo One', sans-serif; font-size: min(20vh, 9rem); color: #ffd700; text-shadow: 0 0 30px rgba(255,200,0,.9); opacity: 0; transform: scale(.4); transition: all .45s cubic-bezier(.2,1.4,.4,1) .25s; z-index: 4; }
+      #levelUpOverlay.ewf29-lu #levelUpPadlockContainer.shattering .ewf29-q { opacity: 1; transform: scale(1); }
+      #levelUpOverlay.ewf29-lu #unlockedItemBox { display: none !important; }
+      #levelUpOverlay.ewf29-lu #levelUpCloseBtn { max-width: none !important; white-space: nowrap; margin-top: 1.4vh !important; }
+    `;
+    document.head.appendChild(st);
+  }
+  function wrapLevelUpScreen() {
+    const orig = window.showPadlockShatterModal;
+    if (typeof orig !== 'function' || orig.__b29) return;
+    const w = function (tier) {
+      const r = orig.apply(this, arguments);
+      try {
+        const ov = $('levelUpOverlay'); if (!ov) return r;
+        const locked = tier && tier.unlockType !== 'none';
+        ov.classList.toggle('ewf29-lu', !!locked);
+        if (!locked) return r;
+        luStyles();
+        const t = $('levelUpTitleText'), rk = $('levelUpRankText'), pc = $('levelUpPadlockContainer'), btn = $('levelUpCloseBtn');
+        if (t) t.innerHTML = `<span class="k">PROMOTED TO</span><span class="t">${esc(String(tier.title || 'EXECUTIVE').toUpperCase())}!</span>`;
+        if (rk) rk.textContent = `⭐ LEVEL ${tier.level} ⭐`;
+        if (pc && !pc.querySelector('.ewf29-q')) { const q = document.createElement('div'); q.className = 'ewf29-q'; q.textContent = '?'; pc.appendChild(q); }
+        if (btn) btn.textContent = '🎁 REVEAL YOUR REWARD ➔';
+      } catch (e) { console.warn('level up screen', e); }
+      return r;
+    };
+    w.__b29 = true;
+    window.showPadlockShatterModal = w;
+    try { showPadlockShatterModal = w; } catch (e) {}
+  }
+  let entered29 = null;
+  (function () {   // "rush to the ring" empties the queue on purpose: no safety net then
+    const t = () => { const o = window.skipDirectlyToMatchSimulation; if (typeof o !== 'function' || o.__b29) return; const w = function () { window.__ewfSkipEntr29 = true; try { return o.apply(this, arguments); } finally { setTimeout(() => { window.__ewfSkipEntr29 = false; }, 1000); } }; w.__b29 = true; window.skipDirectlyToMatchSimulation = w; };
+    setTimeout(t, 800);
+  })();
   function wrapTeamThemes() {
     const orig = window.playNextQuickMatchEntrant;
     if (typeof orig !== 'function' || orig.__b24) return;
     const w = function () {
+      // BATCH 29 (Nicko: DX walked out, NEXT COMPETITOR went straight to the bell and the Brothers of Destruction never
+      // came out). Safety net: remember who has walked out in this match; if the queue is empty but someone hasn't had
+      // their entrance yet, they're put back in the queue instead of skipping to the match.
+      try {
+        const m0 = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
+        const ps0 = ((m0 && m0.participants) || []).filter(Boolean);
+        const sig = ps0.map(x => x.id).join(',');
+        if (typeof quickMatchQueue !== 'undefined' && Array.isArray(quickMatchQueue)) {
+          if (!entered29 || entered29.sig !== sig || quickMatchQueue.length >= ps0.length) entered29 = { sig, ids: new Set() };
+          if (!quickMatchQueue.length && ps0.length && !window.__ewfSkipEntr29 && !['rumble', 'mitb', 'kotr'].includes(m0.formatKey) && !(typeof isMatchInProgressLooping !== 'undefined' && isMatchInProgressLooping)) {
+            const missing = ps0.filter(x => !entered29.ids.has(x.id));
+            if (missing.length && missing.length < ps0.length) { console.warn('entrances: putting back', missing.map(x => x.name)); quickMatchQueue.push(...missing); }
+          }
+        }
+      } catch (e) {}
       try {
         const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null;
         const q = typeof quickMatchQueue !== 'undefined' ? quickMatchQueue : null;
@@ -967,7 +1056,25 @@
           }
         }
       } catch (e) { console.warn('team theme', e); }
-      return orig.apply(this, arguments);
+      const r = orig.apply(this, arguments);
+      try {   // BATCH 29: who just walked out (a team counts for both)
+        const cw = typeof currentPlayingWrestler !== 'undefined' ? currentPlayingWrestler : null;
+        if (cw && entered29 && !cw.isSpecialReferee) {
+          entered29.ids.add(cw.id);
+          if (cw.__team24) { const t = TEAM_THEMES.find(x => x.ids.includes(cw.id)); if (t) t.ids.forEach(id => entered29.ids.add(id)); }
+        }
+      } catch (e) {}
+      // BATCH 29: "Next Competitor (2 Left)" when the two left are one team walking out together: count entrances, not people
+      try {
+        const m = typeof activeBookedMatch !== 'undefined' ? activeBookedMatch : null, q = typeof quickMatchQueue !== 'undefined' ? quickMatchQueue : [];
+        const btn = $('nextEntrantBtn');
+        if (m && btn && q.length > 1 && /Left\)/i.test(btn.innerText)) {
+          let n = q.length;
+          teamSides(m).forEach(sd => TEAM_THEMES.forEach(t => { if (t.ids.every(id => sd.some(x => x.id === id) && q.some(x => x && x.id === id))) n--; }));
+          btn.innerText = `Next Competitor (${n} Left) ➔`;
+        }
+      } catch (e) {}
+      return r;
     };
     w.__b24 = true;
     window.playNextQuickMatchEntrant = w;
@@ -995,8 +1102,8 @@
   // s = belt size (1 = normal, BATCH 27)
   const BELT_FIT = {   // BATCH 27 (Nicko, 10 Dec): re-tuned after checking all 11 side by side
     'default-stonecold': { y: 0.66, s: 1.15 }, 'default-kane': { y: 0.76, x: -0.03, s: 1.15 }, 'default-theundertaker': { y: 0.66, s: 1.15 },
-    'default-therock': { y: 0.68, x: 0.04, s: 1.15 }, 'vault-romanreigns': { y: 0.64 }, 'default-romanreigns': { y: 0.64 }, 'default-tripleh': { y: 0.66, x: 0.04, s: 1.2 },
-    'vault-johncena': { y: 0.81, x: -0.035, s: 1.15 }, 'default-mankind': { y: 0.71, s: 1.15 }, 'default-sethrollins': { y: 0.68, s: 1.08 }, 'vault-cmpunk': { y: 0.72, s: 1.15 },
+    'default-therock': { y: 0.68, x: 0.04, s: 1.15 }, 'vault-romanreigns': { y: 0.64 }, 'default-romanreigns': { y: 0.64 }, 'default-tripleh': { y: 0.66, x: 0.04, s: 1.2, mc: { s: 1.4 } },
+    'vault-johncena': { y: 0.81, x: -0.035, s: 1.15 }, 'default-mankind': { y: 0.71, s: 1.15 }, 'default-sethrollins': { y: 0.68, s: 1.08 }, 'vault-cmpunk': { y: 0.72, s: 1.15 }, 'vault-penta': { y: 0.75, x: 0.03, s: 1.07, mc: { x: 0.07, s: 1.35 } },
     'default-shawnmichaels': { y: 0.70 }
   };
   window.ewfBeltFit = id => BELT_FIT[id] || { y: WAIST24 };
@@ -1616,6 +1723,8 @@
     setInterval(() => { try { dxReunionTick(); } catch (e) { console.warn('dx reunion', e); } }, 2500);
     setInterval(() => { try { champTick(); } catch (e) { console.warn('new champ', e); } }, 500);
     wrapRumbleHud();
+    wrapTeamVictory();
+    wrapLevelUpScreen();
     wrapTeamThemes();   // must be inside the rules-card gate below, so it runs when the entrance actually plays
     wrapNoDoubles();
     wrapCardBrand();

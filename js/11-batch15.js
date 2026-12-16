@@ -360,6 +360,70 @@
     copy(); setTimeout(copy, 60); setTimeout(copy, 400);
   }
   window.ewfUpdateCountBtn = updateCountBtn;
+
+  /* BATCH 29 (Nicko, 15 Dec): SLAMBULANCE MATCH. The match starts without it; Ellis chooses when it arrives with
+     BRING IN THE SLAMBULANCE! (next to RUN-IN). Siren strobe screen + slambulanceishere.mp3. Until it's here,
+     nobody can be crowned (you can't load anyone into an ambulance that isn't there). */
+  const isSlambMatch = () => typeof activeBookedMatch !== 'undefined' && !!activeBookedMatch && coBase() === 'Ambulance Match' && !['rumble', 'mitb', 'survivor', 'kotr'].includes(fmt());
+  const slambHere = () => { const st = matchState(); return !!(st && st.slamb); };
+  window.ewfSlambHere = () => !isSlambMatch() || slambHere();
+  function bringSlambulance() {
+    const st = matchState(); if (!st || st.slamb) return;
+    st.slamb = true;
+    const box = document.getElementById('quickMatchBox'), ov = document.getElementById('ambulanceStrobeOverlay');
+    const boxDisp = box ? box.style.display : '';
+    const txt = ov && ov.querySelector('.mitb-strobe-text'); const oldTxt = txt ? txt.innerHTML : '';
+    if (txt) txt.innerHTML = '🚨 THE SLAMBULANCE IS HERE! 🚨';
+    if (box) box.style.display = 'none';
+    if (ov) ov.style.display = 'flex';
+    playSfx('slambulanceishere.mp3', 1);
+    setTimeout(() => {
+      if (ov) ov.style.display = 'none';
+      if (txt) txt.innerHTML = oldTxt;
+      if (box) box.style.display = boxDisp || 'flex';
+      updateSlambBtn();
+      banner('🚑 THE SLAMBULANCE IS HERE! LOAD THEM IN AND SHUT THE DOORS!', 'linear-gradient(180deg,#d50000,#3d0000)');
+    }, 10000);   // Nicko: slambulanceishere.mp3 is 10 seconds
+  }
+  function updateSlambBtn() {
+    const runIn = document.querySelector('#qmStepWinner button[onclick="showInterferenceMenu()"]');
+    if (!runIn) return;
+    let b = document.getElementById('ewf29SlambBtn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'ewf29SlambBtn'; b.type = 'button'; b.className = 'action-btn btn-red';
+      b.textContent = '🚑 BRING IN THE SLAMBULANCE!';
+      b.onclick = () => bringSlambulance();
+      runIn.parentNode.insertBefore(b, runIn);
+    }
+    const ok = isSlambMatch() && !slambHere();
+    const copy = () => { try { b.style.cssText = runIn.style.cssText; b.style.display = ok ? '' : 'none'; } catch (e) {} };
+    copy(); setTimeout(copy, 60); setTimeout(copy, 400);
+    // the winner cards look locked until it arrives
+    try {
+      const step = document.getElementById('qmStepWinner');
+      if (step) step.classList.toggle('ewf29-noslamb', ok);
+    } catch (e) {}
+  }
+  window.ewfUpdateSlambBtn = updateSlambBtn;
+  // pressing a winner before the Slambulance is here: a friendly nudge instead
+  document.addEventListener('click', ev => {
+    try {
+      if (!isSlambMatch() || slambHere()) return;
+      const step = document.getElementById('qmStepWinner');
+      if (!step || !step.contains(ev.target)) return;
+      let el = ev.target, card = null;
+      while (el && el !== step) { if (/CROWN VICTOR|TAP TO DECLARE/.test(el.textContent || '') && typeof el.onclick === 'function') { card = el; break; } el = el.parentElement; }
+      if (!card) return;
+      ev.stopPropagation(); ev.preventDefault();
+      banner('🚑 THE SLAMBULANCE ISN\'T HERE YET! PRESS BRING IN THE SLAMBULANCE FIRST!', 'linear-gradient(180deg,#d50000,#3d0000)');
+    } catch (e) {}
+  }, true);
+  (function () {
+    const st = document.createElement('style');
+    st.textContent = `#qmStepWinner.ewf29-noslamb [onclick] img, #qmStepWinner.ewf29-noslamb div[style*="cursor: pointer"] { filter: grayscale(.6) brightness(.75); }`;
+    document.head.appendChild(st);
+  })();
   // a title can't change hands on a count out
   function wrapCountOutTitles() {
     const orig = window.declareMatchWinner;
@@ -786,6 +850,7 @@
       const r = orig.apply(this, a);
       try { setTimeout(checkLegends, 400); } catch (e) {}
       try { updateCountBtn(); } catch (e) {}   // BATCH 27
+      try { updateSlambBtn(); } catch (e) {}   // BATCH 29: Slambulance match
       try { if (typeof window.ewfInjuryInterferenceArm === 'function') window.ewfInjuryInterferenceArm(); } catch (e) {}
       return r;
     };
@@ -799,7 +864,8 @@
      ========================================================================== */
   const COMMS = [
     { who: 'bret', name: 'BRET "THE HITMAN" HART', role: 'LEAD COLOUR ANALYST', img: 'brethart.png' },
-    { who: 'corbin', name: 'HAPPY CORBIN', role: 'BROADCAST ANALYST', img: 'corbin.png' }
+    { who: 'corbin', name: 'HAPPY CORBIN', role: 'BROADCAST ANALYST', img: 'corbin.png' },
+    { who: 'jesse', name: 'JESSE "THE BODY" VENTURA', role: 'SENIOR REFEREE', img: 'jesse.png', ring: true, short: 'JESSE' }   // BATCH 29 (Nicko)
   ];
   let walkDone = null;
   function walkScreen(html) {
@@ -838,11 +904,11 @@
     try { if (typeof playLightsOutAudio === 'function') playLightsOutAudio(); } catch (e) {}
     setTimeout(() => {
       const ov2 = walkScreen(`
-        <div style="font-family:'Russo One',sans-serif; color:#fff; font-size:clamp(1rem,2.6vw,1.4rem); letter-spacing:2px;">MAKING HIS WAY TO THE COMMENTARY TABLE...</div>
+        <div style="font-family:'Russo One',sans-serif; color:#fff; font-size:clamp(1rem,2.6vw,1.4rem); letter-spacing:2px;">${c.ring ? 'THE OFFICIAL IS MAKING HIS WAY TO THE RING...' : 'MAKING HIS WAY TO THE COMMENTARY TABLE...'}</div>
         <img src="${c.img}" style="width:min(36vh,280px); height:min(36vh,280px); object-fit:cover; border:4px solid #ffd700; box-shadow:0 0 40px rgba(255,215,0,0.6);">
         <h1 style="animation:none;">${esc(c.name)}</h1>
         <div style="font-family:'Russo One',sans-serif; color:#ffd700; letter-spacing:2px;">${c.role}</div>
-        <div class="sub">Walk ${i === 0 ? 'Bret' : 'Corbin'} down to the commentary table while his music plays!</div>
+        <div class="sub">${c.ring ? 'Walk Jesse down to the ring while his music plays!' : `Walk ${i === 0 ? 'Bret' : 'Corbin'} down to the commentary table while his music plays!`}</div>
         <button type="button" class="ewf15-btn gold" id="ewfWalkMusic" style="font-size:1.1rem;">🎵 PLAY HIS MUSIC</button>`);
       ov2.querySelector('#ewfWalkMusic').onclick = () => {
         ov2.style.display = 'none';
@@ -857,8 +923,8 @@
     const last = i >= COMMS.length - 1;
     const ov = walkScreen(`
       <img src="${c.img}" style="width:min(28vh,220px); height:min(28vh,220px); object-fit:cover; border:4px solid #00ff66;">
-      <h1 style="animation:none; color:#00ff66; text-shadow:0 0 20px rgba(0,255,102,0.6);">✓ ${esc(c.name.split(' ')[0] === 'BRET' ? 'BRET' : 'CORBIN')} IS AT THE DESK!</h1>
-      <button type="button" class="ewf15-btn gold" id="ewfWalkNext" style="font-size:1.1rem;">${last ? "WE'RE ALL SET ➔" : 'NEXT COMMENTATOR ▶'}</button>
+      <h1 style="animation:none; color:#00ff66; text-shadow:0 0 20px rgba(0,255,102,0.6);">✓ ${c.ring ? 'JESSE IS IN THE RING!' : esc(c.name.split(' ')[0] === 'BRET' ? 'BRET' : 'CORBIN') + ' IS AT THE DESK!'}</h1>
+      <button type="button" class="ewf15-btn gold" id="ewfWalkNext" style="font-size:1.1rem;">${last ? "WE'RE ALL SET ➔" : (COMMS[i + 1] && COMMS[i + 1].ring ? 'BRING OUT THE REFEREE ▶' : 'NEXT COMMENTATOR ▶')}</button>
       <button type="button" class="ewf15-btn" id="ewfWalkAgain">↺ PLAY HIS MUSIC AGAIN</button>`);
     ov.querySelector('#ewfWalkNext').onclick = () => walkDown(i + 1);
     ov.querySelector('#ewfWalkAgain').onclick = () => { ov.style.display = 'none'; window.ewfWalkReturn = () => walkAtDesk(i); window.playCommentatorIntro(c.who); };
@@ -875,7 +941,7 @@
       try {
         const k = 'ewf_walkdown_xp';
         if (!localStorage.getItem(k) && typeof addXP === 'function') { localStorage.setItem(k, '1'); addXP(100, 'Broadcast team in position'); }
-        if (typeof saveHistoryLog === 'function') saveHistoryLog('🎙️ BROADCAST TEAM: Bret Hart and Happy Corbin took their seats at the commentary table!', 'match');
+        if (typeof saveHistoryLog === 'function') saveHistoryLog('🎙️ BROADCAST TEAM: Bret Hart and Happy Corbin took their seats at the commentary table, and Jesse "The Body" Ventura is the referee!', 'match');
       } catch (e) {}
       const d = walkDone; walkDone = null;
       if (d) d();

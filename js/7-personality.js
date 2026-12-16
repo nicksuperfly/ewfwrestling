@@ -1704,7 +1704,7 @@
       const r = orig.apply(this, arguments);
       try {
         const w = typeof currentPlayingWrestler !== 'undefined' ? currentPlayingWrestler : null;
-        if (w && !isVictory && !isShowIntro && !hideMITB && !window.isCommentatorVideoActive && isBad(w.id) && !(typeof isPromoMode !== 'undefined' && isPromoMode)) {
+        if (w && !w.__team24 && !isVictory && !isShowIntro && !hideMITB && !window.isCommentatorVideoActive && isBad(w.id) &&   /* BATCH 29: no boos for a legendary team's entrance */ !(typeof isPromoMode !== 'undefined' && isPromoMode)) {
           setTimeout(() => sfx('crowd_boo.mp3', 0.55), 600);
         }
       } catch (e) {}
@@ -2109,7 +2109,7 @@
     'default-therock': 'THE PEOPLE\'S CHAMP', 'default-stonecold': 'THE RATTLESNAKE', 'vault-cmpunk': 'THE BEST IN THE WORLD',
     'vault-romanreigns': 'THE TRIBAL CHIEF', 'default-romanreigns': 'THE TRIBAL CHIEF',
     'default-sethrollins': 'THE ARCHITECT', 'vault-johncena': 'THE CHAMP', 'default-mankind': 'MANKIND',
-    'default-shawnmichaels': 'THE HEARTBREAK KID'
+    'default-shawnmichaels': 'THE HEARTBREAK KID', 'vault-penta': 'ZERO FEAR'
   };
   const onRoster = (id) => {
     const r = roster();

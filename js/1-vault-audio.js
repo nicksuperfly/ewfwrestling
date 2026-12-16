@@ -312,6 +312,21 @@ const SECRET_TALENT_VAULT = [
     debutBanner: "⚡ LOOK IN MY EYES! CM PUNK HAS SHOCKED THE WORLD! ⚡",
     bannerBg: "linear-gradient(180deg, #990000 0%, #111111 100%)",
     bannerShadow: "0 0 45px #ff0000, 0 0 25px #ff4444"
+  },
+  // BATCH 29 (Nicko, 15 Dec): PENTA. Ellis bought the figure with his own money
+  {
+    code: "CEROMIEDO",
+    id: "vault-penta",
+    giftFrom: "Ellis (bought with his own money!)",
+    heelTendency: 'unlikely', // Nicko: a massive good guy
+    name: "Penta",
+    image: "penta.png",
+    poseImage: "penta_pose.png",
+    youtubeUrl: "https://www.youtube.com/watch?v=gAbourOROhw",
+    promoUrl: "https://www.youtube.com/watch?v=G-Xdh9mgRiM,https://www.youtube.com/watch?v=WEAwfnzS8zg,https://www.youtube.com/watch?v=10YHWeBAIIk",   // Nicko 15 Dec: on his own, with Roman, with CM Punk & Cody
+    debutBanner: "✖️ CERO MIEDO! ZERO FEAR! PENTA HAS ARRIVED IN THE EWF! ✖️",
+    bannerBg: "linear-gradient(180deg, #b71c1c 0%, #000000 100%)",
+    bannerShadow: "0 0 45px #ff1744, 0 0 25px #ffffff"
   }
 ];
 window.SECRET_TALENT_VAULT = SECRET_TALENT_VAULT;
@@ -334,7 +349,7 @@ window.ensureRosterReady = ensureRosterReady;
 window.EWF_GIFT_FROM = 'Nanny & Grandad'; // fallback only
 window.EWF_GIFT_CODES = {
   CASHIN: { id: 'gift-mitb', name: 'Money in the Bank', from: 'Nanny & Grandad', unlockType: 'show', unlockKey: 'mitb', img: 'mitb_briefcase.png',
-    blurb: 'The MONEY IN THE BANK show and the briefcase ladder match are now open!' },
+    blurb: 'The MONEY IN THE BANK show, the briefcase ladder match AND the LADDER MATCH are now open!' },
   NEENAW: { id: 'gift-slambulance', name: 'The Slambulance', from: 'Granny & Grandad', unlockType: 'match', unlockKey: 'Ambulance Match', img: 'ambulance.png',
     blurb: 'SLAMBULANCE MATCHES are now open. Load your opponent in the back to win!' },
   // BATCH 16 ITEM 25: the Hardcore Match is a present too

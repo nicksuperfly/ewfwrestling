@@ -303,14 +303,19 @@
   const HC_TYPES = ['Ladder Match', 'Tables Match', 'TLC Match', 'Hardcore Match', 'Ambulance Match'];
   const hcOpen = t => !(typeof isMatchTypeLocked === 'function' && isMatchTypeLocked(t).locked);
   window.EWF_HC_TYPES = HC_TYPES;
-  window.ewfHardcoreTypeOk = t => HC_TYPES.includes(baseType(t));
+  // BATCH 29 (Nicko): until a hardcore-style match is unlocked (Ladder now comes with the MITB present, the Hardcore set comes later),
+  // FALLS COUNT ANYWHERE is the backup match for the Hardcore title
+  const HC_BACKUP = 'Falls Count Anywhere';
+  const hcBackupOnly = () => !HC_TYPES.some(hcOpen);
+  window.ewfHcBackupOnly = hcBackupOnly;
+  window.ewfHardcoreTypeOk = t => HC_TYPES.includes(baseType(t)) || (baseType(t) === HC_BACKUP && hcBackupOnly());
   function fixHardcoreTitle(bout) {
     if (!bout || !bout.isTitleMatch || bout.titleCode !== 'hardcore' || ['mitb', 'rumble', 'kotr'].includes(bout.formatKey)) return;
-    if (HC_TYPES.includes(baseType(bout.matchType))) return;
+    if (window.ewfHardcoreTypeOk(bout.matchType)) return;
     const pre = (String(bout.matchType || '').match(/^(Triple Threat |Fatal 4-Way )/) || [''])[0];
     const open = HC_TYPES.filter(hcOpen);
     // BATCH 27: not always a Hardcore Match (it was taking over every card): any hardcore-style match, Hardcore a bit more often
-    const pickT = open.includes('Hardcore Match') && Math.random() < 0.35 ? 'Hardcore Match' : (open.length ? open[Math.floor(Math.random() * open.length)] : 'Ladder Match');
+    const pickT = open.includes('Hardcore Match') && Math.random() < 0.35 ? 'Hardcore Match' : (open.length ? open[Math.floor(Math.random() * open.length)] : HC_BACKUP);   // BATCH 29: nothing hardcore unlocked yet: Falls Count Anywhere
     bout.matchType = pre + pickT;
     bout.referee = bout.referee || null;
   }
@@ -1138,7 +1143,7 @@
       if (finished) return; finished = true;
       clearInterval(poll); try { stopPulse && stopPulse(); } catch (e) {}
       word('SOMEONE IS COMING BACK TO THE EWF...', true); ov.style.background = '#000';
-      crowd = teaseCrowd();
+      if (!crowd) crowd = teaseCrowd(); else { try { crowd.volume = 0.6; } catch (e) {} }
       setTimeout(() => {
         ov.remove();
         stopCrowd(crowd);
@@ -1162,6 +1167,8 @@
     setTimeout(() => {   // a moment of black silence first
       let t0 = Date.now(), usingSong = false;
       if (song) song.play().then(() => { usingSong = true; stopPulse = DXART.pulse(song, () => ov); }).catch(() => {});
+      // BATCH 29 (Nicko): the crowd under "Are you ready?" (short and long), like a normal match
+      crowd = teaseCrowd(); try { if (crowd) crowd.volume = 0.4; } catch (e) {}
       poll = setInterval(() => {
         const t = usingSong ? song.currentTime : (Date.now() - t0) / 1000;
         onTime(t);

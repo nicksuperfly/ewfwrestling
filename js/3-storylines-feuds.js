@@ -4444,7 +4444,10 @@ window.renderGrid = renderGrid;
       bg: 'media_scrum_bg.png', title: '🎙️ PRESS CONFERENCE!', titleBg: 'linear-gradient(180deg,#455a64,#101a1f)',
       left: pA, right: pB, rightHurt: true,
       objects: [{ src: 'microphone.png', style: '', cls: 'still', anchor: { to: 'left', kind: 'mic' } }],
-      text: `<b>${pA.name}</b> and <b>${pB.name}</b> have lost <b>two in a row</b> and the reporters want answers! Does ${pA.name} stick up for their partner... or blame them?`,
+      // BATCH 29 (Nicko: DX had only lost once): the press also comes when one partner is red hot and the other has gone cold
+      text: (window.__ewfScrumReason === 'form')
+        ? `<b>${pA.name}</b> and <b>${pB.name}</b> just lost, and the reporters have noticed: ${pA.name} is flying but ${pB.name} has gone <b>ice cold</b>. They want answers! Does ${pA.name} stick up for their partner... or blame them?`
+        : `<b>${pA.name}</b> and <b>${pB.name}</b> have lost <b>two in a row</b> and the reporters want answers! Does ${pA.name} stick up for their partner... or blame them?`,
       buttons: [
         { label: '🤝 STICK UP FOR THEM', cls: 'blue', fn: () => { close(); window.resolveMediaScrumSolidarity(pA.id, pB.id); } },
         { label: '💥 BLAME THEM (SPLIT UP)', cls: 'red', fn: () => {
