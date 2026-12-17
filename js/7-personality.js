@@ -2101,7 +2101,11 @@
     add('fight', MANKIND, HHH, ['HrlnVvrGl3M']);
     add('fight', MANKIND, KANE, ['7oSWGHrK3Z0']);
     add('fight', TAKER, HHH, ['zntJWuOl95E']);
-    T['dk0lWUR2dBE'] = { kind: 'fight', a: PUNK, b: ROMAN, c: SETH };   // all three in one promo: a Triple Threat
+    T['dk0lWUR2dBE'] = { kind: 'fight', a: PUNK, b: ROMAN, c: SETH };
+    // BATCH 30 (Nicko): Penta's promos with other superstars (Cody isn't in the EWF, so that one is Penta vs CM Punk)
+    const PENTA = 'vault-penta';
+    add('fight', PENTA, ROMAN, ['WEAwfnzS8zg']);
+    add('fight', PENTA, PUNK, ['10YHWeBAIIk']);   // all three in one promo: a Triple Threat
     return T;
   })();
   const NICK = {
@@ -2109,7 +2113,7 @@
     'default-therock': 'THE PEOPLE\'S CHAMP', 'default-stonecold': 'THE RATTLESNAKE', 'vault-cmpunk': 'THE BEST IN THE WORLD',
     'vault-romanreigns': 'THE TRIBAL CHIEF', 'default-romanreigns': 'THE TRIBAL CHIEF',
     'default-sethrollins': 'THE ARCHITECT', 'vault-johncena': 'THE CHAMP', 'default-mankind': 'MANKIND',
-    'default-shawnmichaels': 'THE HEARTBREAK KID', 'vault-penta': 'ZERO FEAR'
+    'default-shawnmichaels': 'THE HEARTBREAK KID', 'vault-penta': 'ZERO FEAR', 'vault-codyrhodes': 'THE AMERICAN NIGHTMARE'
   };
   const onRoster = (id) => {
     const r = roster();

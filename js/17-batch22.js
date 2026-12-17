@@ -532,6 +532,9 @@
       .mc-nameplate .ewf27-mctag.ch { background: var(--ewf23-head, #c99a06); color: var(--ewf23-bg, #1a1200); box-shadow: 0 0 14px var(--ewf23-glow, rgba(255,215,0,.7)); }
       .mc-nameplate .ewf27-mctag.also { background: var(--ewf23-plate2, rgba(0,0,0,.55)); border: 1px solid var(--ewf23-head, #ffd700); color: var(--ewf23-name, #ffd700); }
       .mc-nameplate .ewf27-mctag img { height: 1.3em; }
+      .mc-nameplate.ewf30-teamplate { flex-wrap: wrap !important; row-gap: 4px; }
+      .mc-nameplate.ewf30-teamplate .ewf30-chips { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; order: 99; }
+      .mc-nameplate.ewf30-teamplate .ewf30-chips .ewf27-mctag { margin-top: 0; font-size: clamp(.55rem, 1.1vw, .75rem); padding: 2px 8px; }
       .mc-pose-wrap .ewf27-waist { position: absolute; z-index: 3; pointer-events: none; filter: drop-shadow(0 0 14px var(--ewf23-glow, rgba(255,215,0,.85))); }
     `;
     document.head.appendChild(st);
@@ -614,9 +617,43 @@
         if (sub) sub.style.display = 'none';
         pl.insertAdjacentHTML('beforeend', `<div class="ewf27-mctag ch">👑 ${CH27[code]} CHAMPION${who.length > 1 ? 'S' : ''}</div>`);
       } else if (code && champs.length && sub) sub.textContent = who.length > 1 ? 'CHALLENGERS' : 'CHALLENGER';
-      const also = who.flatMap(w => ch27Held(w.id, h).filter(c => !(isChamp && c === code)).map(c => [c, w.id]));
-      also.slice(0, 2).forEach(([c, id]) => pl.insertAdjacentHTML('beforeend', `<div class="ewf27-mctag also"><img src="${esc(ch27Img(c, id))}" alt="">${CH27[c]} CHAMPION</div>`));
+      // BATCH 30 (Nicko: the tag team card looked weird): on a TEAM plate the belts go on their own line under the names
+      // (they were squeezed in beside them and ran off the screen). A belt the pair hold together shows once
+      // ("TAG TEAM CHAMPIONS"); a belt one of them holds alone says whose it is ("KANE: INTERCONTINENTAL").
+      const team = who.length > 1;
+      let also = who.flatMap(w => ch27Held(w.id, h).filter(c => !(isChamp && c === code)).map(c => [c, w.id]));
+      const seen30 = new Set();
+      also = also.filter(([c]) => { if (seen30.has(c)) return false; seen30.add(c); return true; });
+      const label30 = (c, id) => {
+        const both = who.every(w => ch27Held(w.id, h).includes(c));
+        if (!team) return `${CH27[c]} CHAMPION`;
+        if (both) return `${CH27[c]} CHAMPIONS`;
+        const w = who.find(x => x.id === id); const short = w ? String(w.name).toUpperCase().replace(/^THE /, '').split(' ').pop() : '';
+        return `${short}: ${CH27[c]}`;
+      };
+      let row = pl;
+      if (team) {
+        pl.classList.add('ewf30-teamplate');
+        row = document.createElement('div'); row.className = 'ewf30-chips';
+        pl.querySelectorAll('.ewf27-mctag').forEach(t => row.appendChild(t));
+        pl.appendChild(row);
+      }
+      also.slice(0, team ? 3 : 2).forEach(([c, id]) => row.insertAdjacentHTML('beforeend', `<div class="ewf27-mctag also"><img src="${esc(ch27Img(c, id))}" alt="">${label30(c, id)}</div>`));
+      if (team && !row.children.length) row.remove();
     });
+    // BATCH 30: keep every name plate on the screen (a tag team's plate ran off the right-hand edge on the tablet)
+    const keepIn = () => {
+      ov.querySelectorAll('.mc-nameplate').forEach(pl => {
+        pl.style.translate = '';
+        const r = pl.getBoundingClientRect(), W = window.innerWidth, pad = 12;
+        let dx = 0;
+        if (r.right > W - pad) dx = (W - pad) - r.right;
+        if (r.left + dx < pad) dx = pad - r.left;
+        if (dx) pl.style.translate = `${Math.round(dx)}px 0`;
+      });
+    };
+    [60, 400, 1200].forEach(t => setTimeout(keepIn, t));
+    if (!ov.__ewf30keep) { ov.__ewf30keep = true; window.addEventListener('resize', () => { if (ov.isConnected) keepIn(); }); }
     // the champ wears the belt (one-on-one cards)
     if (!code || code === 'tag' || champs.length !== 1) return;
     ov.querySelectorAll('.mc-flank').forEach(fl => {
@@ -1104,7 +1141,7 @@
     'default-stonecold': { y: 0.66, s: 1.15 }, 'default-kane': { y: 0.76, x: -0.03, s: 1.15 }, 'default-theundertaker': { y: 0.66, s: 1.15 },
     'default-therock': { y: 0.68, x: 0.04, s: 1.15 }, 'vault-romanreigns': { y: 0.64 }, 'default-romanreigns': { y: 0.64 }, 'default-tripleh': { y: 0.66, x: 0.04, s: 1.2, mc: { s: 1.4 } },
     'vault-johncena': { y: 0.81, x: -0.035, s: 1.15 }, 'default-mankind': { y: 0.71, s: 1.15 }, 'default-sethrollins': { y: 0.68, s: 1.08 }, 'vault-cmpunk': { y: 0.72, s: 1.15 }, 'vault-penta': { y: 0.75, x: 0.03, s: 1.07, mc: { x: 0.07, s: 1.35 } },
-    'default-shawnmichaels': { y: 0.70 }
+    'default-shawnmichaels': { y: 0.70 }, 'vault-codyrhodes': { y: 0.79, s: 1.12, mc: { y: 0.755, s: 1.35 } }   // BATCH 30: on his own white belt, not his hands
   };
   window.ewfBeltFit = id => BELT_FIT[id] || { y: WAIST24 };
 

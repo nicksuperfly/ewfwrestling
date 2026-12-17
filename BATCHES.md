@@ -10,7 +10,22 @@ How we work:
 
 ---
 
-## Batch 29 - in progress
+## Batch 30 - in progress (final testing before Christmas)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | TAG TEAM MATCH CARD (Nicko, 16 Dec): the belts were squeezed in beside a team's names and ran off the screen. On a team plate they now sit on their own line underneath; a belt the pair hold together shows once (TAG TEAM CHAMPIONS), a belt one holds alone says whose (KANE: INTERCONTINENTAL). Every name plate is kept on the screen. js/17 | ✅ Done (16 Dec), in the folder |
+| 2 | PENTA'S PROMOS TAGGED AS FIGHTS (Nicko, 16 Dec): his promo with Roman, and the one with CM Punk & Cody (treated as Penta vs CM Punk, as Cody isn't in the EWF), can now set up a RIGHT HERE, RIGHT NOW call-out (only when both are on the roster and fit). js/7 | ✅ Done (17 Dec), in the folder |
+| 3 | JESSE IS A BUILD-A-FIGURE (Nicko, 16 Dec): his parts come with Triple H, The Rock, Stone Cold and Mankind. Until all four are unlocked he isn't in the walk downs, the Production Team or the match screen. Once they are, a BUILD-A-FIGURE COMPLETE screen (Bret: build Jesse!) and his own walk down to the ring, +50 XP. If all four are already in before the first walk downs, he just joins Bret and Corbin. js/11, js/18 | ✅ Done (17 Dec), in the folder |
+| 4 | DQ BUTTON (Nicko, 16 Dec): 🚫 DQ! next to COUNT OUT in normal-rules matches (Normal, Normal Tag, Special Guest Referee, 2 out of 3 Falls, Submission, Lumberjack; 1-on-1, tag and handicap). Ellis picks who broke the rules, chair shot, bell, the other side wins by DQ (a fall in 2 out of 3 Falls). A champion who's disqualified KEEPS the belt (TITLE RETAINED BY DISQUALIFICATION). js/11 | ✅ Done (17 Dec), in the folder |
+| 5 | BIGGER GM OFFICE (Nicko, 17 Dec): more room in the header, plus a stats strip: WEEK (counts up, with weeks done), MATCHES, SHOWS, SUPERSTARS and ACHIEVEMENTS. The Production Team has its own full-width row. In the tutorial Bret now explains the stats and what a week means (a whole show or a single match, injuries heal, feuds cool off, bad guys win the fans back). js/18, js/6 | ✅ Done (17 Dec), in the folder |
+| 6 | JESSE'S ICON (Nicko, 17 Dec): the zebra next to Jesse is now a ✋ referee hand everywhere. index.html, js/18 | ✅ Done (17 Dec), in the folder |
+| 7 | GM OFFICE COLOURS + CHYNA (Nicko, 17 Dec): each stat has its own colour (Week gold, Matches red, Shows blue, Superstars green, Achievements purple). Once Chyna is unlocked (Level 18) she joins the Production Team as CHYNA (MANAGER); tap her for her entrance video, with a nameplate saying who she manages. js/18 | ✅ Done (17 Dec), in the folder |
+| 8 | CODY RHODES (Nicko, 17 Dec): new superstar, signed with a figure code. Neutral (can go either way), THE AMERICAN NIGHTMARE, his own entrance video and debut banner; uses the Penta, CM Punk & Cody promo until he has his own. No present message on his unlock screen, and Penta's present message is taken off too. cody.png and cody_pose.png shrunk (0.6 MB and 1.3 MB). Belt fitted on his waist (lower than default, a touch higher on the match card so the name plate doesn't cover it). js/1, js/7, js/17 | ✅ Done (17 Dec), in the folder |
+
+---
+
+## Batch 29 - pushed 16 Dec 2026 (commit c7f771f)
 
 | # | Item | Status |
 |---|------|--------|

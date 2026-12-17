@@ -492,8 +492,9 @@
     ],
     gmOffice: [
       { target: () => $('#gmOfficeRankTitle') && $('#gmOfficeRankTitle').parentElement, text: `Welcome to your <b>GM OFFICE</b>! This is your rank. Every match and show fills your <b>XP bar</b>.` },
+      { target: () => $('#ewf30Stats'), text: `These are your <b>EWF STATS</b>. The big one is your <b>WEEK</b>! A week goes by every time you finish a <b>whole show</b>, or play a <b>single match</b> on its own. Injured superstars heal a week at a time, feuds cool off and bad guys can win the fans back. How many weeks can you keep the EWF running?` },
       { target: () => $('#gmNextUnlockText'), text: `Here's your <b>NEXT UNLOCK</b>. Tap it to see the full roadmap of rewards: new matches, huge events and surprise superstars!` },
-      { target: () => byOnclick("playCommentatorIntro('bret')"), text: `Watch me and Corbin's <b>INTROS</b> any time. Great for setting up the commentary desk!` },
+      { target: () => byOnclick("playCommentatorIntro('bret')"), text: `This is your <b>PRODUCTION TEAM</b>. Tap any of us to watch our <b>INTROS</b> any time. Great for setting up the commentary desk!` },
       { target: () => $('#gmAchievementsGrid'), text: `Your <b>ACHIEVEMENTS</b>. Do big things in the EWF and they light up, each one worth bonus XP!` },
       { target: () => byOnclick('exportGMSaveData'), text: `<b>SAVE FILE</b> makes a backup of your whole universe, and <b>RESTORE</b> brings it back. Ask a grown-up to keep your backup safe!` },
       { target: () => byOnclick('ewfReplayTutorial'), text: `And if you ever want me to show you around again, tap <b>REPLAY TUTORIAL</b>!` }

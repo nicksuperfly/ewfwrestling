@@ -361,6 +361,52 @@
   }
   window.ewfUpdateCountBtn = updateCountBtn;
 
+  /* BATCH 30 (Nicko): DISQUALIFICATION. In a normal-rules match (no weapons, no cage) a 🚫 DQ! button sits next to
+     COUNT OUT. Ellis picks who broke the rules (e.g. Triple H grabbed the sledgehammer), the bell rings and the other
+     side wins by DQ. Like a count out, a champion who's disqualified KEEPS the belt. */
+  const DQ_TYPES = ['Normal Match', 'Normal Tag Match', 'Special Guest Referee', '2 out of 3 Falls', 'Submission Match', 'Lumberjack Match'];
+  function dqAllowed() {
+    if (typeof activeBookedMatch === 'undefined' || !activeBookedMatch) return false;
+    if (/^(Triple Threat|Fatal 4-Way)/i.test(type())) return false;
+    return DQ_TYPES.includes(coBase()) && ['1v1', 'tag', 'handicap'].includes(fmt());
+  }
+  function disqualify() {
+    if (typeof isMatchInProgressLooping !== 'undefined' && !isMatchInProgressLooping) return;
+    const opts = crownOptions();
+    if (opts.length !== 2) return;
+    const st = matchState();
+    overlay('🚫 WHO GOT DISQUALIFIED?', 'Who broke the rules? The bell rings and the OTHER side wins by DQ.', opts, o => {
+      const other = opts.find(x => x !== o); if (!other) return;
+      playSfx('sounds/' + encodeURIComponent('fx - chair shot.mp3'), 0.9);
+      setTimeout(() => { playSfx('bell.mp3', 0.9); window.__ewfBellAt = Date.now(); }, 700);
+      const ref = (typeof window.ewfJesseIn === 'function' && window.ewfJesseIn()) ? 'JESSE CALLS FOR THE BELL! ' : 'THE REFEREE CALLS FOR THE BELL! ';
+      banner(`${ref}${String(o.label).toUpperCase()} ${(fmt() === 'tag' || (fmt() === 'handicap' && opts.indexOf(o) === 1)) ? 'ARE' : 'IS'} DISQUALIFIED!`, 'linear-gradient(180deg,#e50914,#5a0006)');
+      try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🚫 DISQUALIFIED: ${String(o.label).toUpperCase()} broke the rules and lost by DQ!`, 'match'); } catch (e) {}
+      if (st) { st.used = true; st.method = 'Disqualification'; }
+      activeBookedMatch.__coWin = true; activeBookedMatch.__retainWhy = 'DISQUALIFICATION';   // a DQ can't take the belt
+      setTimeout(() => { try { if (activeBookedMatch) { activeBookedMatch.__coWin = false; activeBookedMatch.__retainWhy = null; } } catch (e) {} }, 120000);
+      if (isFallsMatch() && other.w) setTimeout(() => addFall(other.w.id, 'Disqualification'), 1500);
+      else setTimeout(() => other.fire(), 1500);
+    }, [{ label: '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => {} }]);
+  }
+  window.ewfDisqualify = disqualify;
+  function updateDqBtn() {
+    const runIn = document.querySelector('#qmStepWinner button[onclick="showInterferenceMenu()"]');
+    if (!runIn) return;
+    let b = document.getElementById('ewf30DqBtn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'ewf30DqBtn'; b.type = 'button'; b.className = 'action-btn btn-red';
+      b.textContent = '🚫 DQ!';
+      b.onclick = () => disqualify();
+      runIn.parentNode.insertBefore(b, runIn);
+    }
+    const ok = dqAllowed();
+    const copy = () => { try { b.style.cssText = runIn.style.cssText; b.style.display = ok ? '' : 'none'; } catch (e) {} };
+    copy(); setTimeout(copy, 60); setTimeout(copy, 400);
+  }
+  window.ewfUpdateDqBtn = updateDqBtn;
+
   /* BATCH 29 (Nicko, 15 Dec): SLAMBULANCE MATCH. The match starts without it; Ellis chooses when it arrives with
      BRING IN THE SLAMBULANCE! (next to RUN-IN). Siren strobe screen + slambulanceishere.mp3. Until it's here,
      nobody can be crowned (you can't load anyone into an ambulance that isn't there). */
@@ -442,8 +488,9 @@
             m.isTitleMatch = false;   // the belt stays where it is
             const champNames = champs.map(id => { const x = (m.participants || []).find(p => p && p.id === id); return x ? x.name.toUpperCase() : '?'; }).join(' & ');
             const tn = m.titleName || 'title';
-            try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 TITLE RETAINED BY COUNT OUT: ${champNames} lost the match but kept the ${tn}. A title can't change hands on a count out!`, 'title-change'); } catch (e) {}
-            setTimeout(() => banner(`${champNames} KEEPS THE BELT! NO TITLE CHANGE ON A COUNT OUT!`, 'linear-gradient(180deg,#ffd700,#7a5a00)'), 300);
+            const why30 = m.__retainWhy || 'COUNT OUT'; m.__retainWhy = null;   // BATCH 30: also a disqualification
+            try { if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 TITLE RETAINED BY ${why30}: ${champNames} lost the match but kept the ${tn}. A title can't change hands on a ${why30.toLowerCase()}!`, 'title-change'); } catch (e) {}
+            setTimeout(() => banner(`${champNames} KEEPS THE BELT! NO TITLE CHANGE ON A ${why30}!`, 'linear-gradient(180deg,#ffd700,#7a5a00)'), 300);
           }
         }
       } catch (e) { console.warn('count out title', e); }
@@ -850,6 +897,7 @@
       const r = orig.apply(this, a);
       try { setTimeout(checkLegends, 400); } catch (e) {}
       try { updateCountBtn(); } catch (e) {}   // BATCH 27
+      try { updateDqBtn(); } catch (e) {}   // BATCH 30
       try { updateSlambBtn(); } catch (e) {}   // BATCH 29: Slambulance match
       try { if (typeof window.ewfInjuryInterferenceArm === 'function') window.ewfInjuryInterferenceArm(); } catch (e) {}
       return r;
@@ -896,9 +944,21 @@
     try { playSfx('title_clink.mp3', 0.8); } catch (e) {}
     ov.querySelector('#ewfWalkStart').onclick = () => walkDown(0);
   };
+  // BATCH 30 (Nicko): Jesse is a Build-A-Figure. He only walks down once Triple H, The Rock, Stone Cold and Mankind
+  // are all unlocked (they come with his parts). Before that the walk downs are just Bret and Corbin; js/18 brings
+  // him out on his own once the set is complete.
+  const jesseHere = () => { try { return typeof window.ewfJesseHere === 'function' ? window.ewfJesseHere() : true; } catch (e) { return true; } };
+  const walkList = () => COMMS.filter(c => !c.ring || jesseHere());
+  let walkSingle = null;   // { list, done } when one superstar walks down on his own
+  window.ewfWalkOne = function (who, done) {
+    const c = COMMS.find(x => x.who === who); if (!c) return done && done();
+    walkSingle = { list: [c], done };
+    walkDown(0);
+  };
   function walkDown(i) {
-    const c = COMMS[i];
-    if (!c) return walkFinish();
+    const list = walkSingle ? walkSingle.list : walkList();
+    const c = list[i];
+    if (!c) { if (walkSingle) { const d = walkSingle.done; walkSingle = null; const o = document.getElementById('ewfWalkDown'); if (o) o.remove(); return d && d(); } return walkFinish(); }
     // lights down
     const ov = walkScreen(`<div style="position:absolute; inset:0; background:#000; animation: ewf15fade 1.2s ease-out forwards;"></div>`);
     try { if (typeof playLightsOutAudio === 'function') playLightsOutAudio(); } catch (e) {}
@@ -919,12 +979,13 @@
     }, 1300);
   }
   function walkAtDesk(i) {
-    const c = COMMS[i];
-    const last = i >= COMMS.length - 1;
+    const list = walkSingle ? walkSingle.list : walkList();
+    const c = list[i];
+    const last = i >= list.length - 1;
     const ov = walkScreen(`
       <img src="${c.img}" style="width:min(28vh,220px); height:min(28vh,220px); object-fit:cover; border:4px solid #00ff66;">
       <h1 style="animation:none; color:#00ff66; text-shadow:0 0 20px rgba(0,255,102,0.6);">✓ ${c.ring ? 'JESSE IS IN THE RING!' : esc(c.name.split(' ')[0] === 'BRET' ? 'BRET' : 'CORBIN') + ' IS AT THE DESK!'}</h1>
-      <button type="button" class="ewf15-btn gold" id="ewfWalkNext" style="font-size:1.1rem;">${last ? "WE'RE ALL SET ➔" : (COMMS[i + 1] && COMMS[i + 1].ring ? 'BRING OUT THE REFEREE ▶' : 'NEXT COMMENTATOR ▶')}</button>
+      <button type="button" class="ewf15-btn gold" id="ewfWalkNext" style="font-size:1.1rem;">${last ? "WE'RE ALL SET ➔" : (list[i + 1] && list[i + 1].ring ? 'BRING OUT THE REFEREE ▶' : 'NEXT COMMENTATOR ▶')}</button>
       <button type="button" class="ewf15-btn" id="ewfWalkAgain">↺ PLAY HIS MUSIC AGAIN</button>`);
     ov.querySelector('#ewfWalkNext').onclick = () => walkDown(i + 1);
     ov.querySelector('#ewfWalkAgain').onclick = () => { ov.style.display = 'none'; window.ewfWalkReturn = () => walkAtDesk(i); window.playCommentatorIntro(c.who); };
@@ -932,7 +993,7 @@
   function walkFinish() {
     const ov = walkScreen(`
       <h1>🔴 WE'RE LIVE!</h1>
-      <div style="display:flex; gap:18px;">${COMMS.map(c => `<img src="${c.img}" style="width:140px; height:140px; object-fit:cover; border:3px solid #ffd700;">`).join('')}</div>
+      <div style="display:flex; gap:18px;">${walkList().map(c => `<img src="${c.img}" style="width:140px; height:140px; object-fit:cover; border:3px solid #ffd700;">`).join('')}</div>
       ${bretBubble(`Corbin, we're <b>LIVE</b>! Welcome to the <b>Ellis Wrestling Federation</b>, everybody. Let's get this show on the road!`, `<button class="ewf-tut-next" type="button" id="ewfWalkEnd">LET'S GO! ➔</button>`)}`);
     try { if (typeof playPyroBlast === 'function') playPyroBlast(); } catch (e) {}
     playSfx('crowd.mp3', 0.7);
@@ -941,7 +1002,8 @@
       try {
         const k = 'ewf_walkdown_xp';
         if (!localStorage.getItem(k) && typeof addXP === 'function') { localStorage.setItem(k, '1'); addXP(100, 'Broadcast team in position'); }
-        if (typeof saveHistoryLog === 'function') saveHistoryLog('🎙️ BROADCAST TEAM: Bret Hart and Happy Corbin took their seats at the commentary table, and Jesse "The Body" Ventura is the referee!', 'match');
+        if (typeof saveHistoryLog === 'function') saveHistoryLog(jesseHere() ? '🎙️ BROADCAST TEAM: Bret Hart and Happy Corbin took their seats at the commentary table, and Jesse "The Body" Ventura is the referee!' : '🎙️ BROADCAST TEAM: Bret Hart and Happy Corbin took their seats at the commentary table!', 'match');
+        try { if (jesseHere() && typeof window.ewfJesseArrived === 'function') window.ewfJesseArrived(); } catch (e) {}
       } catch (e) {}
       const d = walkDone; walkDone = null;
       if (d) d();

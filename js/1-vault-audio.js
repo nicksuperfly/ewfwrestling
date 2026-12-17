@@ -313,11 +313,10 @@ const SECRET_TALENT_VAULT = [
     bannerBg: "linear-gradient(180deg, #990000 0%, #111111 100%)",
     bannerShadow: "0 0 45px #ff0000, 0 0 25px #ff4444"
   },
-  // BATCH 29 (Nicko, 15 Dec): PENTA. Ellis bought the figure with his own money
+  // BATCH 29 (Nicko, 15 Dec): PENTA. No present message (Batch 30)
   {
     code: "CEROMIEDO",
     id: "vault-penta",
-    giftFrom: "Ellis (bought with his own money!)",
     heelTendency: 'unlikely', // Nicko: a massive good guy
     name: "Penta",
     image: "penta.png",
@@ -327,6 +326,20 @@ const SECRET_TALENT_VAULT = [
     debutBanner: "✖️ CERO MIEDO! ZERO FEAR! PENTA HAS ARRIVED IN THE EWF! ✖️",
     bannerBg: "linear-gradient(180deg, #b71c1c 0%, #000000 100%)",
     bannerShadow: "0 0 45px #ff1744, 0 0 25px #ffffff"
+  },
+  // BATCH 30 (Nicko, 17 Dec): CODY RHODES. No present message
+  {
+    code: "NIGHTMARE",
+    id: "vault-codyrhodes",
+    heelTendency: 'neutral', // Nicko 17 Dec: neutral
+    name: "Cody Rhodes",
+    image: "cody.png",
+    poseImage: "cody_pose.png",
+    youtubeUrl: "https://www.youtube.com/watch?v=N9oXB9upt3A",
+    promoUrl: "https://www.youtube.com/watch?v=10YHWeBAIIk",   // the Penta, CM Punk & Cody promo until he has his own
+    debutBanner: "🇺🇸 THE AMERICAN NIGHTMARE CODY RHODES HAS ARRIVED IN THE EWF! 🇺🇸",
+    bannerBg: "linear-gradient(180deg, #c62828 0%, #0d1b4c 100%)",
+    bannerShadow: "0 0 45px #2962ff, 0 0 25px #ff1744"
   }
 ];
 window.SECRET_TALENT_VAULT = SECRET_TALENT_VAULT;
