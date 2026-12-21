@@ -461,7 +461,7 @@ const showIntros = {
   rumble: "https://www.youtube.com/watch?v=TDyvu2W7Nqk",
   mania: "https://www.youtube.com/watch?v=Lhmi1C4JYi4, https://www.youtube.com/watch?v=A9guQd7F3XY",
   kotr: "https://www.youtube.com/watch?v=erO6UYBnihA",
-  backlash: "https://youtu.be/Hxw9pKj1A10",
+  backlash: "https://youtu.be/Hxw9pKj1A10, https://www.youtube.com/watch?v=KJ_Ca0MwLME",   // BATCH 31: a second intro
   mitb: "https://www.youtube.com/watch?v=frNdS-Bu3vc",
   // BATCH 11: the three new shows
   badblood: "https://www.youtube.com/watch?v=c3nTRxCBKxA",
@@ -499,7 +499,7 @@ const allMatchTypes = [
   "Special Guest Referee", "Lumberjack Match", "Steel Cage Match"
 ];
 
-const tagMatchTypes = ["Normal Match", "TLC Match", "Tables Match", "Ladder Match", "Hardcore Match"];
+const tagMatchTypes = ["Normal Match", "TLC Match", "Tables Match", "Ladder Match", "Hardcore Match", "Steel Cage Match"];   // BATCH 31: + tag team cage
 var activeMatchTypesList = [...allMatchTypes];
 var currentTypeIdx = 0;
 

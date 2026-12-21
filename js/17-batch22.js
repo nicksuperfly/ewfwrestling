@@ -26,6 +26,7 @@
     'TLC Match': { word: 'TLC', lines: [`${B('TABLES, LADDERS AND CHAIRS')} ARE ALL ALLOWED`, `${B('CLIMB THE LADDER')} AND GRAB THE PRIZE TO WIN`, `${B('NO DISQUALIFICATIONS')}: ANYTHING GOES!`], pad: 'PAD 11 = REACH FOR IT &nbsp;•&nbsp; PAD 12 = GOT IT! &nbsp;•&nbsp; PAD 13 = TABLE SMASH' },
     'Tables Match': { word: 'TABLES', lines: [`PUT YOUR OPPONENT ${B('THROUGH A TABLE')} TO WIN`, `${B('THE TABLE MUST BREAK')}!`, `PINFALLS AND SUBMISSIONS ${B("DON'T COUNT")}`], pad: 'PAD 13 = THROUGH THE TABLE, THEY WIN!' },
     'Steel Cage Match': { word: 'CAGE', lines: [`THE RING IS SURROUNDED BY A ${B('STEEL CAGE')}`, `WIN BY ${B('PINFALL')}, ${B('SUBMISSION')} OR ${B('ESCAPING THE CAGE')}`, `ESCAPE ${B('OVER THE TOP')} OR ${B('OUT OF THE DOOR')}`], pad: 'PAD 15 = ESCAPE THE CAGE? &nbsp;•&nbsp; PAD 16 = CAGE SLAM' },
+    'Tag Team Steel Cage': { word: 'CAGE', lines: [`A ${B('TAG TEAM')} MATCH INSIDE A ${B('STEEL CAGE')}`, `WIN BY ${B('PINFALL')} OR ${B('SUBMISSION')}`, `OR ${B('BOTH PARTNERS')} ESCAPE THE CAGE!`], pad: 'PAD 15 = ESCAPE THE CAGE? (ONE AT A TIME) &nbsp;•&nbsp; PAD 16 = CAGE SLAM' },
     'Hardcore Match': { word: 'HARDCORE', lines: [`${B('NO RULES')}: WEAPONS ARE ALLOWED!`, `${B('NO DISQUALIFICATIONS')} AND ${B('NO COUNT-OUTS')}`, `WIN BY ${B('PINFALL')} OR ${B('SUBMISSION')}`], pad: 'PAD 14 = CHAIR SHOT &nbsp;•&nbsp; PAD 3 = 1, 2, 3!' },
     'No Disqualification': { word: 'NO DQ', lines: [`${B('NOTHING')} GETS YOU DISQUALIFIED`, `WEAPONS AND OUTSIDE HELP ARE ${B('ALLOWED')}`, `WIN BY ${B('PINFALL')} OR ${B('SUBMISSION')}`], pad: 'PAD 14 = CHAIR SHOT &nbsp;•&nbsp; PAD 3 = 1, 2, 3!' },
     'Ambulance Match': { word: 'AMBULANCE', lines: [`GET YOUR OPPONENT ${B('INTO THE AMBULANCE')}`, `${B('SHUT THE DOORS')} TO WIN!`, `${B('NO DISQUALIFICATIONS')}: ANYTHING GOES`], pad: 'DOORS SHUT? TAP THE WINNER ON SCREEN!' },
@@ -51,6 +52,7 @@
     if (/King of the Ring/i.test(t)) return 'King of the Ring';
     if (/Normal/i.test(t)) return 'Normal Match';
     if (/No Disqualification|No DQ/i.test(t)) return 'No Disqualification';
+    if (/Steel Cage/i.test(t) && m && m.formatKey === 'tag') return 'Tag Team Steel Cage';   // BATCH 31
     if (RULES[t]) return t;
     const k = Object.keys(RULES).find(x => x.toLowerCase() === t.toLowerCase());
     return k || 'Normal Match';

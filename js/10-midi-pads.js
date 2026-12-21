@@ -40,8 +40,8 @@ function sounds(name, count) {
   return list;
 }
 
-const KICKOUTS     = sounds("pin - kickout", 6);
-const THREE_COUNTS = sounds("pin - win", 2);
+const KICKOUTS     = sounds("pin - kickout", 7);
+const THREE_COUNTS = sounds("pin - win", 3);
 const ROPE_BREAKS  = sounds("sub - ropes", 3);
 const TAP_OUTS     = sounds("sub - tap out", 2);
 const LADDER_WINS  = sounds("ladder - win", 1);

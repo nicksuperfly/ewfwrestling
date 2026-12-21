@@ -1256,7 +1256,7 @@
     const ok = (w) => w && activeW.some(x => x.id === w.id);
     if (showKey === 'nomercy') {
       const solo = ['Hardcore Match', 'Falls Count Anywhere', 'Tables Match', 'Last Man Standing', 'Ambulance Match', 'Steel Cage Match'];   // BATCH 27: + the cage
-      const tag = ['Hardcore Match', 'Tables Match', 'Ladder Match'];
+      const tag = ['Hardcore Match', 'Tables Match', 'Ladder Match', 'Steel Cage Match'];   // BATCH 31: + tag team cage
       bouts.forEach(b => {
         if (special.includes(b.formatKey) || b.isSanctionedContract) return;
         b.matchType = safeType(pick(b.formatKey === 'tag' ? tag : solo));

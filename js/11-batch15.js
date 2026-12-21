@@ -370,14 +370,16 @@
     if (/^(Triple Threat|Fatal 4-Way)/i.test(type())) return false;
     return DQ_TYPES.includes(coBase()) && ['1v1', 'tag', 'handicap'].includes(fmt());
   }
-  function disqualify() {
+  function disqualify(fromPad) {   // BATCH 31: fromPad = 'chair' or 'table' when a pad weapon caused it
     if (typeof isMatchInProgressLooping !== 'undefined' && !isMatchInProgressLooping) return;
     const opts = crownOptions();
     if (opts.length !== 2) return;
     const st = matchState();
-    overlay('🚫 WHO GOT DISQUALIFIED?', 'Who broke the rules? The bell rings and the OTHER side wins by DQ.', opts, o => {
+    const what = fromPad === 'table' ? 'TABLE' : 'CHAIR';
+    overlay(fromPad ? `🚫 ${what}! THAT'S A DQ! WHO DID IT?` : '🚫 WHO GOT DISQUALIFIED?',
+      fromPad ? `No weapons in this match! Who used the ${what.toLowerCase()}? The bell rings and the OTHER side wins by DQ.` : 'Who broke the rules? The bell rings and the OTHER side wins by DQ.', opts, o => {
       const other = opts.find(x => x !== o); if (!other) return;
-      playSfx('sounds/' + encodeURIComponent('fx - chair shot.mp3'), 0.9);
+      if (!fromPad) playSfx('sounds/' + encodeURIComponent('fx - chair shot.mp3'), 0.9);   // the pad already played the hit
       setTimeout(() => { playSfx('bell.mp3', 0.9); window.__ewfBellAt = Date.now(); }, 700);
       const ref = (typeof window.ewfJesseIn === 'function' && window.ewfJesseIn()) ? 'JESSE CALLS FOR THE BELL! ' : 'THE REFEREE CALLS FOR THE BELL! ';
       banner(`${ref}${String(o.label).toUpperCase()} ${(fmt() === 'tag' || (fmt() === 'handicap' && opts.indexOf(o) === 1)) ? 'ARE' : 'IS'} DISQUALIFIED!`, 'linear-gradient(180deg,#e50914,#5a0006)');
@@ -387,9 +389,10 @@
       setTimeout(() => { try { if (activeBookedMatch) { activeBookedMatch.__coWin = false; activeBookedMatch.__retainWhy = null; } } catch (e) {} }, 120000);
       if (isFallsMatch() && other.w) setTimeout(() => addFall(other.w.id, 'Disqualification'), 1500);
       else setTimeout(() => other.fire(), 1500);
-    }, [{ label: '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => {} }]);
+    }, [{ label: fromPad ? "↩ THE REF DIDN'T SEE IT! KEEP FIGHTING" : '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => {} }]);
   }
   window.ewfDisqualify = disqualify;
+  window.ewfDqAllowed = () => { try { return dqAllowed(); } catch (e) { return false; } };
   function updateDqBtn() {
     const runIn = document.querySelector('#qmStepWinner button[onclick="showInterferenceMenu()"]');
     if (!runIn) return;

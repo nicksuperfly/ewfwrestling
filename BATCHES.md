@@ -10,7 +10,25 @@ How we work:
 
 ---
 
-## Batch 30 - in progress (final testing before Christmas)
+## Batch 31 - in progress (final testing before Christmas)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | BACKLASH INTRO (Nicko, 17 Dec): a second Backlash intro video added; each Backlash picks one of the two at random. js/1 | ✅ Done (17 Dec), in the folder |
+| 2 | TITLE CHANGES TAB (Nicko, 17 Dec): match bookings taken out; each entry shows the belt and a big tag: 👑 NEW CHAMPION (green), 🛡️ RETAINED (grey) or ⚖️ VACANT (red). Buttons to show ALL, NEW CHAMPIONS or RETAINED. js/19 (new), index.html | ✅ Done (17 Dec), in the folder |
+| 3 | CLASSICS TAB (Nicko, 17 Dec): each 5-star match shows the superstars' pictures (winners in a gold ring, losers faded) and a coloured tag for how it was won: Pinfall blue, Submission orange, DQ red, Count Out yellow, Escape purple, Ladder/TLC grab cyan, plus the match type. js/19 | ✅ Done (17 Dec), in the folder |
+| 4 | ERA PULL (Nicko, 17 Dec): a hidden, gentle nudge. Once there are 3+ fit superstars from each era, a random non-title singles match that mixes the eras has a 35% chance to be re-paired so Attitude Era (Triple H, Rock, Stone Cold, Mankind, Kane, HBK) meets Attitude Era and Modern (Roman, Punk, Rollins, Penta, Cody) meets Modern. Cena and Taker count as both. Feuds, bookings, storylines, titles, tag matches and allies are never touched; off for KOTR, Rumble, MITB and Survivor Series. Tested on 250 cards: same-era singles about 66% to 85%. js/19 | ✅ Done (17 Dec), in the folder |
+| 5 | JESSE ON THE PAD BANNERS (Nicko, 17 Dec): his picture now sits centred on the left beside the text, even when it wraps onto two lines. js/18 | ✅ Done (17 Dec), in the folder |
+| 6 | NEW PIN SOUNDS (Nicko, 18 Dec): pin - kickout 7.mp3 and pin - win 3.mp3 added to the pad sound rotation. js/10 | ✅ Done (18 Dec), in the folder |
+| 7 | BRET'S WALKTHROUGHS OVER THE WRONG SCREEN (Nicko, 18 Dec): a limo deal mid-show briefly opened the EWF Universe, so Bret's Universe walkthrough played over the show card. Walkthroughs now only run while their screen is really showing; if it's closed straight away, the walkthrough waits until Ellis opens that screen himself. Applies to every walkthrough. js/6 | ✅ Done (18 Dec), in the folder |
+| 8 | RESET LEFT JESSE BEHIND (Nicko, 18 Dec): RESET THE WHOLE EWF didn't clear the newer saves, so after a reset to Level 1 Jesse still walked down with Bret and Corbin. Reset now also clears Chyna, Jesse, belt designs, first champion, trophies seen and the other newer saves; backups now include them too. (Ellis's tablet was fine: it had never had Jesse.) js/3 | ✅ Done (18 Dec), in the folder |
+| 9 | BRET HIDDEN UNDER A BACKSTAGE SCENE (Nicko, 18 Dec): on the tablet, Bret's "We're going BACKSTAGE" tip ended up behind the interview scene (cameraman and mic), because full screen hides anything outside it. Bret's bubble, spotlight and dimmer now always move into the same layer as the scene or the full-screen part, so he's always on top. js/19 | ✅ Done (18 Dec), in the folder |
+| 10 | CHAIR AND TABLE PADS = DQ (Nicko, 19 Dec): in matches where the 🚫 DQ! button shows (Normal, Normal Tag, Special Guest Referee, 2 out of 3 Falls, Submission, Lumberjack), the chair pad (14) or table pad (13) brings up CHAIR!/TABLE! THAT'S A DQ! WHO DID IT? once the hit has played. THE REF DIDN'T SEE IT keeps the match going. A disqualified champion keeps the belt. js/11, js/19 | ✅ Done (19 Dec), in the folder |
+| 11 | TAG TEAM STEEL CAGE (Nicko, 19 Dec): Steel Cage is now a tag match type (Choose Your Match, Create a Show, No Mercy, and sometimes on Book a Show cards once the cage is unlocked: about 1 in 6 on big shows, 1 in 12 on Raw/SmackDown). Win by pinfall or submission, or BOTH partners escape: each ESCAPE on pad 15 asks who got out, and the team wins when the second one is out. Own rules card. js/1, js/7, js/17, js/19 | ✅ Done (19 Dec), in the folder |
+
+---
+
+## Batch 30 - pushed 17 Dec 2026 (commit 430a200)
 
 | # | Item | Status |
 |---|------|--------|

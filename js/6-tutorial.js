@@ -462,11 +462,17 @@
     st.walkSeen[key] = true; saveState(st);
     setTimeout(() => {
       const list = steps.filter(sp => !sp.when || sp.when());
+      // BATCH 31 (Nicko): only walk through a screen that's really showing. If it was opened and closed straight away
+      // (e.g. by a cutscene mid-show), stop, and save the walkthrough for the next time Ellis opens it himself.
+      const seen = el => { try { if (!el || !el.getClientRects().length) return false; for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; } return true; } catch (e) { return true; } };
+      let shown = 0;
       const run = i => {
         if (i >= list.length) return;
         const sp = list[i];
         let target = null; try { target = sp.target ? sp.target() : null; } catch (e) {}
-        if (sp.target && !target && !sp.always) return run(i + 1);
+        if (target && !sp.always && !seen(target)) { if (!shown) { const s2 = getState(); s2.walkSeen = s2.walkSeen || {}; s2.walkSeen[key] = false; saveState(s2); } return; }
+        shown++;
+        if (sp.target && !target && !sp.always) { shown--; return run(i + 1); }
         showBubble({ text: sp.text, target, stepText: `${i + 1} / ${list.length}`, nextLabel: i === list.length - 1 ? 'GOT IT ➔' : 'NEXT ➔', onNext: () => run(i + 1) });
       };
       if (document.querySelector('.ewf-tut-bubble')) { st.walkSeen[key] = false; saveState(st); return; }

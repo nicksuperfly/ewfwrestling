@@ -817,7 +817,8 @@ function promptResetUniverse() {
       'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
       'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
-      'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
+      'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner', // BATCH 31: keys added since Batch 26, so a reset really starts from Level 1
+      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
 
@@ -1069,7 +1070,8 @@ const EWF_BACKUP_KEYS = [
   'ewf_ice_overrides', 'ewf_promo_plays', 'ewf_last_career_contract_match', 'ewf_career_pairs', 'ewf_roster_order', 'ewf_rules_seen', 'ewf_last_story_match', 'ewf_big_last', 'ewf_debut_shot_given', 'ewf_week_tally', 'ewf_sotw', 'ewf_sotw_pending',
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
   'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
-  'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner'
+  'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner', // BATCH 31: newer keys, so backups include Chyna, Jesse and the rest
+      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen'
 ];
 
 function exportUniverseBackup() {

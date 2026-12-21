@@ -74,6 +74,9 @@
         background: linear-gradient(180deg, #6a1b9a, #1a0026); border: 2px solid #ffd700; padding: 8px 18px 8px 8px; font-family: 'Russo One', sans-serif; color: #fff;
         font-size: clamp(.9rem, 2.6vh, 1.4rem); box-shadow: 0 0 30px rgba(171,71,188,.7); max-width: 92vw; text-align: left; animation: ewf29In .25s ease-out both; }
       .ewf29-chynabar img { width: 2.6em; height: 2.6em; object-fit: cover; border: 2px solid #fff; flex: none; }
+      .ewf15-padbanner.ewf31-hasref { display: flex; align-items: center; justify-content: center; gap: .4em; }
+      .ewf15-padbanner.ewf31-hasref .ewf29-ref { flex: none; margin-right: 0; height: 1.9em; width: 1.9em; }
+      .ewf15-padbanner .ewf31-reftxt { flex: 0 1 auto; min-width: 0; }
       .ewf15-padbanner .ewf29-ref { height: 1.9em; width: 1.9em; object-fit: cover; border-radius: 50%; border: 2px solid #fff; vertical-align: middle; margin-right: 10px; background: #111; }
       /* GM Office: a proper XP bar */
       #gmOfficeModal .gm-header-xp-row { max-width: none !important; width: 100%; gap: 10px; }
@@ -492,7 +495,10 @@
           styles();
           const img = document.createElement('img');
           img.className = 'ewf29-ref'; img.src = 'jesse.png'; img.alt = 'Referee'; img.onerror = () => img.remove();
-          n.insertBefore(img, n.firstChild);
+          // BATCH 31 (Nicko): text in its own block so Jesse sits centred beside it, even over two lines
+          const txt = document.createElement('span'); txt.className = 'ewf31-reftxt';
+          while (n.firstChild) txt.appendChild(n.firstChild);
+          n.appendChild(img); n.appendChild(txt); n.classList.add('ewf31-hasref');
         }
       }));
     });
