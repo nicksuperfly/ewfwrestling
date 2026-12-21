@@ -10,7 +10,7 @@ How we work:
 
 ---
 
-## Batch 31 - in progress (final testing before Christmas)
+## Batch 31 - pushed 21 Dec 2026 (commit 185c173)
 
 | # | Item | Status |
 |---|------|--------|
