@@ -10,6 +10,21 @@ How we work:
 
 ---
 
+## Batch 34 - V1.1, on the batch-34 branch, going to the test address 22 Dec 2026 (the bits Nicko liked from the V2 try-out)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | EWF NEWS (Nicko, 22 Dec): a news bar under the EWF logo. The headlines come from what the app already saves: new champions, the last result, the next bookings, good and bad turns, feuds, injuries, winning streaks, the briefcase and who holds each belt. Only superstars Ellis has unlocked are named. All through Level 1 it says Merry Christmas Ellis. To move it between EWF MATCHES and EWF SUPERSTARS, change NEWS_SPOT at the top of js/21. js/21 (new), index.html | ✅ Done (22 Dec), in the folder |
+| 2 | SEARCH LIGHTS (Nicko, 22 Dec): blue and red beams sweep behind the home screen. They rest during matches. js/21 | ✅ Done (22 Dec), in the folder |
+| 3 | VICTORY PYRO (Nicko, 22 Dec): sparks in the winner's colours over the victory video. Wins only, never entrances. js/21 | ✅ Done (22 Dec), in the folder |
+| 4 | SCREEN STAYS AWAKE (Nicko, 22 Dec): during matches, shows and videos, and for 15 minutes after the last tap anywhere else. js/21 | ✅ Done (22 Dec), in the folder. Still to try on the tablet |
+| 5 | WI-FI DROPS (Nicko, 22 Dec): if YouTube can't be reached, the superstar's picture and the crowd (or the EWF logo) cover the gap, and intros move on by themselves. js/21 | ✅ Done (22 Dec), in the folder. Tested with a pretend drop |
+| 6 | NEWS OPENS HISTORY (Nicko, 22 Dec): tapping the EWF News bar goes straight to the History screen. js/21 | ✅ Done (22 Dec), in the folder |
+| 7 | MONEY RAIN (Nicko, 22 Dec): bank notes fall on the Money in the Bank winner screen. js/21 | ✅ Done (22 Dec), in the folder |
+| 8 | FIREWORKS (Nicko, 22 Dec): on the Hall of Fame screen, for trophy ceremonies and inductions. They stay to the sides so the plaque is clear. js/21 | ✅ Done (22 Dec), in the folder |
+
+---
+
 ## Batch 33 - pushed 22 Dec 2026 as V1.0 (fixes from Claude Code's full Level 1 to 20 play-through)
 
 | # | Item | Status |
