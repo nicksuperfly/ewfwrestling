@@ -818,7 +818,7 @@ function promptResetUniverse() {
       'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_acknowledged_levels',
       'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
       'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner', // BATCH 31: keys added since Batch 26, so a reset really starts from Level 1
-      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen'
+      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen', 'ewf_comm_desk_last'
     ];
     keysToRemove.forEach(k => localStorage.removeItem(k));
 
@@ -1071,7 +1071,7 @@ const EWF_BACKUP_KEYS = [
   'ewf_last_media_scrum_match', 'ewf_last_decree_match', 'ewf_uncrowned_king', 'ewf_vault_banished',
   'ewf_acknowledged_levels', 'ewf_last_summit_match', 'ewf_summit_declined', 'ewf_board_grace', 'ewf_tag_loss_streaks', 'ewf_scheduled_story_match', 'ewf_booked_matches', 'ewf_unlock_tease_gong', 'ewf_unlock_tease_kane', 'ewf_unlock_tease_dx', 'ewf_unlock_tease_dx2', 'ewf_dx_reunion', 'ewf_champ_seen', 'ewf_champ_reigns', 'ewf_us_init', 'ewf_us_revealed', 'ewf_seth_arc', 'ewf_rivalry_counts', 'ewf_rivalry_names', 'ewf_rivalry_pending', 'ewf_rivalry_trophies', 'ewf_hof_rivalries',
   'ewf_contender_title_locks', 'ewf_eight_loss_redemption_seen', 'ewf_last_mitb_stalk_match', 'ewf_tutorial_state', 'ewf_personality', 'ewf_custom_shows', 'ewf_commissioner', // BATCH 31: newer keys, so backups include Chyna, Jesse and the rest
-      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen'
+      'ewf_chyna', 'ewf_jesse_arrived', 'ewf_belt_choice', 'ewf_bookings_in_show', 'ewf_first_champ', 'ewf_injury_interfered', 'ewf_injury_reveal', 'ewf_last_contract_match', 'ewf_legend_just_teamed', 'ewf_trophies_seen', 'ewf_comm_desk_last'
 ];
 
 function exportUniverseBackup() {
@@ -2383,7 +2383,8 @@ window.checkMidnightSyndicateTrigger = function() {
   const profile = typeof getGMProfile === 'function' ? getGMProfile() : { stats: { matches: 0 } };
   const curMatches = (profile && profile.stats && profile.stats.matches) || 0;
   const lastSummit = parseInt(localStorage.getItem('ewf_last_summit_match') || '-10', 10);
-  if ((curMatches - lastSummit) < 5) return false;
+  if ((curMatches - lastSummit) < 12) return false;   // BATCH 32 (Nicko): rarer (was every 5 matches, no dice roll)
+  if (Math.random() < 0.5) return false;
 
   const allW = getUnlockedWrestlers().filter(w => !getInjuryRecord(w.id));
   const alliances = getAlliances();
@@ -2843,7 +2844,13 @@ window.checkEightLossRedemptionTrigger = function(loserList) {
       continue;
     }
 
-    if (streak === 5 && !seenMap[loser.id]) {
+    // BATCH 32 (Nicko): a cooldown. At most one commentary-desk title shot every 10 matches (about 3 or 4 shows).
+    // If one's blocked, that superstar can still get it on their next loss once the cooldown's over.
+    const deskMatchNo = (() => { try { return ((getGMProfile() || {}).stats || {}).matches || 0; } catch (e) { return 0; } })();
+    const deskLast = parseInt(localStorage.getItem('ewf_comm_desk_last') || '-99', 10);
+    if (deskMatchNo - deskLast < 10) continue;
+    if (streak >= 5 && !seenMap[loser.id]) {
+      localStorage.setItem('ewf_comm_desk_last', String(deskMatchNo));
       seenMap[loser.id] = true;
       localStorage.setItem('ewf_eight_loss_redemption_seen', JSON.stringify(seenMap));
 

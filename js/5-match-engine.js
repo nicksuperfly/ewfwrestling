@@ -2040,6 +2040,9 @@ window.ewfIceColdBlocksTitle = function (ids, titleCode, extra) {
   try {
     if (!titleCode || titleCode === 'tag') return false;
     if (extra && (extra.isCashIn || /Cash-In/i.test(extra.matchType || ''))) return false;
+    // BATCH 32: a #1 CONTENDER title shot booked for the next show was promised: the lock is cleared when it's booked,
+    // so without this an ICE COLD contender (Corbin and Bret give it to someone on a losing run!) lost the belt off the match.
+    if (extra && /#1 CONTENDER/i.test(String(extra.feudStake || '') + String(extra.originText || ''))) return false;
     const h = typeof getTitleHolders === 'function' ? (getTitleHolders() || {}) : {};
     const champ = h[titleCode];
     if (!champ) return false;

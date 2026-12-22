@@ -62,6 +62,10 @@
   function deed(id, pts, why, st) {
     if (!id || !pts) return;
     const own = !st; st = st || load();
+    // BATCH 32 (Nicko): after a turn they stay that way for at least 3 weeks (a week = a show or a match on its own).
+    // Deeds in that time don't count, so they don't flip straight back the moment it's over.
+    const wkNow = typeof window.ewfWeekNo === 'function' ? window.ewfWeekNo() : 0;
+    if (st.turnedWk && st.turnedWk[id] != null && wkNow - st.turnedWk[id] < 3) { if (own) save(st); return; }
     const d = st.deeds[id] || (st.deeds[id] = { b: 0, g: 0 });
     if (pts < 0) d.b += -pts; else d.g += pts;
     const bad = st.align[id] === 'bad';
@@ -82,6 +86,7 @@
     if (to !== 'bad') delete st.align[id];
     st.deeds[id] = { b: 0, g: 0 };
     st.pendingTurns = st.pendingTurns.filter(t => t.id !== id);
+    st.turnedWk = st.turnedWk || {}; st.turnedWk[id] = typeof window.ewfWeekNo === 'function' ? window.ewfWeekNo() : 0;   // BATCH 32
   }
 
   /* ---------- Relationships ---------- */
@@ -1409,7 +1414,7 @@
           return go(() => { const s2 = load(); s2.lastCallout = s2.matchNo; save(s2); nudgeBadGuy(ctx.done); });
         }
         const mates = allianceCandidate(st);
-        if (mates && Math.random() < 0.25) return go(() => runAlliance(mates, ctx.done));
+        if (mates && Math.random() < 0.5) return go(() => runAlliance(mates, ctx.done));   // BATCH 32: was 1 in 4
         const cands = calloutCandidates(st, (ctx.match && ctx.match.participants || []).map(p => p.id));
         if (cands.length && Math.random() < 0.6) return go(() => runCallout(weighted(cands), ctx.done, { ongoing: ctx.ongoing }));
       }

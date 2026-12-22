@@ -722,7 +722,12 @@ function executeSuperstarBlackoutDebut(arg1, arg2) {
           text-transform: uppercase !important; display: block !important; pointer-events: auto !important;
         `;
 
+        let debutFinished = false;
         const finishDebut = () => {
+          // BATCH 32: only once. SKIP INTRO used to leave the video listener behind, so the NEXT video to finish
+          // (a walk-down, an entrance) brought this superstar's unlock screens back again.
+          if (debutFinished) return; debutFinished = true;
+          try { window.removeEventListener('message', debutMessageListener); } catch (e) {}
           window.activeDebutFinishHandler = null;
           clearTimeout(bannerTimeout);
           if (skipBtn) skipBtn.style.display = 'none';

@@ -371,6 +371,57 @@
   ];
   function vis(id) { const el = document.getElementById(id); return !!(el && el.offsetParent !== null && getComputedStyle(el).display !== 'none'); }
 
+  /* ---------- BATCH 32 (Nicko): Bret's PAD TOUR ----------
+     The first time a match goes live (bell rung), Bret opens the pad guide and takes Ellis through it row by row,
+     the same way up as the real pad. Runs once (walkSeen.pad), in the guided first match or the first match after. */
+  const PAD_STEPS = [
+    { row: null, text: `The match is ON! This is your <b>PAD GUIDE</b>: it shows what every pad on your <b>match sound pad</b> does, laid out just like the real thing. Let's go through it row by row!` },
+    { row: 3, text: `<b>BOTTOM ROW: PINS.</b> Pad 1 goes for the pin and <b>the pad decides</b>: kick out or 3 count! Pad 2 is always a kick out. Pad 3 is <b>1, 2, 3</b> and the match is <b>OVER</b>. Pad 4 gets the crowd cheering.` },
+    { row: 2, text: `<b>NEXT ROW: SUBMISSIONS.</b> Pad 5 locks on a hold: tap out or rope break? Pad 6 is a <b>TAP OUT</b> and the match is over. Pad 7 grabs the ropes just in time. Pad 8 is <b>OH MY GOD!</b>` },
+    { row: 1, text: `<b>THIS ROW</b> is for special matches: knocking people <b>over the top rope</b> in the Royal Rumble, and <b>grabbing the prize</b> in Ladder and Money in the Bank matches. They light up when you need them.` },
+    { row: 0, text: `<b>TOP ROW: WEAPONS!</b> Table smashes, chair shots and the <b>STEEL CAGE</b>. Careful: in a normal match, a chair or table shot gets you <b>DISQUALIFIED!</b>` },
+    { row: null, last: true, text: `Dimmed pads aren't used in that match. Finished a match without the pad? Just <b>tap the WINNER</b> on the screen. Forgot what a pad does? Tap the <b>🎛️ PADS</b> button any time. Now get those figures wrestling!` }
+  ];
+  function padRowBox(i) {
+    const pads = [...document.querySelectorAll('#ewf18PadGuide .pgpad')].slice(i * 4, i * 4 + 4);
+    if (!pads.length) return null;
+    const rs = pads.map(p => p.getBoundingClientRect());
+    let box = document.getElementById('ewf32PadRow');
+    if (!box) { box = document.createElement('div'); box.id = 'ewf32PadRow'; box.style.cssText = 'position:fixed; pointer-events:none; z-index:1;'; }
+    const g = document.getElementById('ewf18PadGuide'); if (g && box.parentElement !== g) g.appendChild(box);
+    const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)), r2 = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom));
+    Object.assign(box.style, { left: l + 'px', top: t + 'px', width: (r2 - l) + 'px', height: (b - t) + 'px' });
+    return box;
+  }
+  function padTour() {
+    const st = getState();
+    st.walkSeen = st.walkSeen || {};
+    if (st.walkSeen.pad || typeof window.ewfShowPadGuide !== 'function') return false;
+    st.walkSeen.pad = true; saveState(st);
+    if (!document.getElementById('ewf18PadGuide')) window.ewfShowPadGuide();
+    { const g = document.getElementById('ewf18PadGuide'); if (g && g.parentElement !== host()) host().appendChild(g); }   // same layer as Bret, so his spotlight shows it
+    const closeGuide = () => { const g = document.getElementById('ewf18PadGuide'); if (g) { if (typeof g.__close === 'function') g.__close(); else g.remove(); } };
+    const run = i => {
+      const sp = PAD_STEPS[i];
+      if (!sp || !document.getElementById('ewf18PadGuide')) { closeGuide(); return; }
+      const target = sp.row === null ? document.querySelector('#ewf18PadGuide .pggrid') : padRowBox(sp.row);
+      showBubble({ text: sp.text, target, stepText: `${i + 1} / ${PAD_STEPS.length}`, nextLabel: sp.last ? "LET'S WRESTLE! ➔" : 'NEXT ➔', onNext: () => { if (sp.last) closeGuide(); else run(i + 1); } });
+    };
+    setTimeout(() => run(0), 400);
+    return true;
+  }
+  window.ewfPadTour = padTour;
+  // for anyone who skipped the guided match: the first time a match goes live
+  setInterval(() => {
+    try {
+      const st = getState();
+      if (!st.tourDone || st.guidedMatch || (st.walkSeen && st.walkSeen.pad)) return;
+      const live = typeof isMatchInProgressLooping !== 'undefined' && isMatchInProgressLooping;
+      if (!live || !vis('qmStepWinner') || document.querySelector('.ewf-tut-bubble, .ewfp-scene, #ewfCrownOverlay')) return;
+      padTour();
+    } catch (e) {}
+  }, 1500);
+
   let guideTimer = null;
   function startGuidedMatch() {
     const st = getState();
@@ -390,6 +441,7 @@
       let on = false; try { on = g.test(); } catch (e) {}
       if (on) {
         st.guidedSeen[g.key] = true; saveState(st);
+        if (g.key === 'winner' && padTour()) return;   // BATCH 32: Bret takes Ellis through the pad guide instead
         showBubble({ text: g.text, tipMode: true, nextLabel: 'GOT IT ➔' });
         if (g.key === 'summary') finishGuidedLater();
         return;

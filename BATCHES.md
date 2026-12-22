@@ -10,6 +10,19 @@ How we work:
 
 ---
 
+## Batch 32 - in progress (from the full Level 1 to 20 test run, 21 Dec)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | UNLOCK SCREENS COMING BACK (found in the test run): tapping SKIP INTRO on a new superstar's debut left the video listener behind, so the next video to finish (e.g. Bret's walk-down music) brought that superstar's unlock screen back. Now it only ever runs once. js/2 | ✅ Done (21 Dec), in the folder |
+| 2 | #1 CONTENDER SHOTS LOSING THE BELT (found in the test run): when Corbin and Bret give someone on a losing run a title shot and Ellis picks NEXT SHOW, the ICE COLD rule took the belt off the match (Triple H v Seth came out as a plain Normal Match). #1 contender bookings now keep the title. js/5 | ✅ Done (21 Dec), in the folder |
+| 3 | BRET'S PAD TOUR (Nicko, 21 Dec): the first time a match goes live, Bret opens the pad guide and goes through it row by row (pins, submissions, Rumble/ladder pads, weapons and the DQ warning), then tells Ellis to tap the WINNER if there's no pad and where the 🎛️ PADS button is. Runs once; replaces his old one-line pad tip in the first match. js/6 | ✅ Done (21 Dec), in the folder |
+| 4 | COMMENTARY DESK COOLDOWN (Nicko, 21 Dec): the 'lost 5 in a row' title shot fired 9 times late in the test. Now at most one every 10 matches (about 3 or 4 shows); someone blocked by the cooldown can still get it on a later loss. Also cleared by a reset. js/3 | ✅ Done (21 Dec), in the folder |
+| 5 | GOOD GUY / BAD GUY MINIMUM STAY (Nicko, 21 Dec): after a turn, a superstar stays that way for at least 3 weeks (a show or a single match each), and good or bad deeds in that time don't count, so no more flipping straight back. js/7 | ✅ Done (21 Dec), in the folder |
+| 6 | FEWER LIMOS, MORE OFFICE TEAM-UPS (Nicko, 21 Dec): the limo secret meeting now needs 12 matches since the last one (was 5) plus a 1 in 2 roll. The WANT TO TEAM UP office scene for superstars who've become mates is now 1 in 2 (was 1 in 4). js/3, js/7 | ✅ Done (21 Dec), in the folder |
+
+---
+
 ## Batch 31 - pushed 21 Dec 2026 (commit 185c173)
 
 | # | Item | Status |
