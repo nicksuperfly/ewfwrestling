@@ -512,11 +512,7 @@ const matchTypeLogos = {
   "King of the Ring": "kotr_logo.png"
 };
 
-const stingerVideos = [
-  'EWF_Video1.mp4', 'EWFVideo_1.mp4', 'EWFVideo1.mp4', 'ewf_video1.mp4',
-  'EWF_Video2.mp4', 'EWFVideo_2.mp4', 'EWFVideo2.mp4', 'ewf_video2.mp4',
-  'EWF_Video3.mp4', 'EWFVideo_3.mp4', 'EWFVideo3.mp4', 'ewf_video3.mp4'
-];
+const stingerVideos = ['EWFVideo_1.mp4', 'EWFVideo_2.mp4', 'EWFVideo_3.mp4'];   // BATCH 33: only the three that exist (guessing the others delayed the logo clip)
 
 const matchCrowdSounds = ['match_crowd1.mp3', 'match_crowd2.mp3', 'match_crowd3.mp3', 'match_crowd4.mp3'];
 

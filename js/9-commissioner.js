@@ -413,13 +413,13 @@
   function drawTsRow() {
     const modal = document.getElementById('gmOfficeModal');
     if (!modal) return;
-    const devBtn = [...modal.querySelectorAll('button')].find(x => /devCheatLevelUp/.test(x.getAttribute('onclick') || ''));
-    if (!devBtn) return;
+    const anchor33 = modal.querySelector('.gm-safeguard-row');   // BATCH 33 (it used to look for the DEV button, which has moved)
+    if (!anchor33) return;
     let row = document.getElementById('ewfTextSizeRow');
     if (!row) {
       row = document.createElement('div');
       row.id = 'ewfTextSizeRow'; row.className = 'ewf-ts-row';
-      devBtn.parentElement.insertAdjacentElement('afterend', row);
+      anchor33.insertAdjacentElement('afterend', row);
     }
     const cur = (() => { try { return localStorage.getItem(TS_KEY) || 'normal'; } catch (e) { return 'normal'; } })();
     row.innerHTML = `<span>🔠 TEXT SIZE (THIS SCREEN):</span>` + [['normal', 'NORMAL'], ['large', 'LARGE'], ['xl', 'EXTRA LARGE']]

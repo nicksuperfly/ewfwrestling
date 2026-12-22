@@ -468,12 +468,15 @@
       box-shadow: 0 0 10px rgba(0, 212, 255, 0.85) !important;
     }
 
-    /* CENTERED HONORS: #1 CONTENDER & RUMBLE WINNER */
+    /* #1 CONTENDER & RUMBLE WINNER (BATCH 33: its own line between the photo and the name, so it never covers either) */
+    .card .mandatory-badge { position: static !important; transform: none !important; width: fit-content; margin: -4px auto 5px auto; }
     .momentum-contender {
-      position: absolute !important;
-      bottom: 6px !important;
-      left: 50% !important;
-      transform: translateX(-50%) !important;
+      position: static !important;
+      width: fit-content;
+      max-width: 100%;
+      box-sizing: border-box;
+      margin: -4px auto 5px auto;
+      font-family: 'Russo One', sans-serif;
       background: #ffd700;
       color: #000;
       font-size: 0.62rem;
@@ -2022,11 +2025,10 @@
         <div class="achievements-grid" id="gmAchievementsGrid"></div>
 
         <div class="gm-safeguard-row">
-          <button class="action-btn btn-blue" style="flex:1; font-size:0.75rem; padding: 10px;" onclick="exportGMSaveData()">💾 EXPORT SAVE FILE</button>
-          <button class="action-btn btn-blue" style="flex:1; font-size:0.75rem; padding: 10px;" onclick="document.getElementById('importSaveInput').click()">📥 RESTORE SAVE</button>
+          <!-- BATCH 33 (Nicko): saves, dev buttons and tests are all in DAD TOOLS now (js/20-batch33.js), behind the PIN -->
           <input type="file" id="importSaveInput" style="display:none;" accept=".json" onchange="importGMSaveData(event)">
-          <button class="action-btn btn-red" style="flex:1; font-size:0.75rem; padding: 10px; border-color:#ff0000; box-shadow: 0 0 10px #ff0000;" onclick="devCheatLevelUp()">⚡ DEV: UNLOCK ALL</button>
           <button class="action-btn btn-gold" style="flex:1; font-size:0.75rem; padding: 10px;" onclick="ewfReplayTutorial()">🎓 REPLAY TUTORIAL</button>
+          <button class="action-btn" id="ewfDadToolsBtn" style="flex:1; font-size:0.75rem; padding: 10px; background:#1a1a22; border-color:#777; color:#ccc;" onclick="ewfOpenDadTools()">🔐 DAD TOOLS</button>
         </div>
 
         <div class="modal-buttons" style="margin-top: 10px;">
@@ -2400,7 +2402,7 @@
           </div>
 
           <div id="qmWinnerSelectionList" class="vs-container"></div>
-          <div style="display: flex; gap: 12px; margin-top: 15px; flex-wrap: wrap; justify-content: center;">
+          <div style="display: flex; gap: 10px; margin: 15px auto 0 auto; max-width: 590px; flex-wrap: wrap; justify-content: center;">
             <button class="action-btn btn-red" id="settleRivalryBtn" style="display:none;" onclick="settleCurrentRivalry()">SETTLE RIVALRY 🏆</button>
             <button class="action-btn btn-red" onclick="showInterferenceMenu()">Run-In Interference!</button>
             <button class="action-btn btn-red" onclick="closeVideoModal()">Cancel Match</button>
@@ -2412,7 +2414,7 @@
           <div style="font-family: 'Russo One', sans-serif; font-size: 2rem; color: #ff3333; margin-bottom: 8px; text-transform: uppercase;">RUN-IN INTERFERENCE</div>
           <div style="display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 380px;">
             <button class="action-btn btn-red" id="sendInRivalBtn" style="display:none;">SEND IN RIVAL 💥</button>
-            <button class="action-btn btn-red" onclick="triggerManualLightsOutAmbush()">⚡ LIGHTS OUT AMBUSH</button>
+            <button class="action-btn btn-red" onclick="window.__ewfManualRunIn33 = true; triggerManualLightsOutAmbush()">⚡ LIGHTS OUT AMBUSH</button>
             <button class="action-btn btn-red" id="slambulanceInterferenceBtn" onclick="triggerSlambulanceInterference()">SLAMBULANCE ARRIVAL 🚑</button>
             <button class="action-btn btn-red" onclick="triggerRandomInterference()">RANDOM ATTACKER</button>
             <button class="action-btn btn-blue" id="tagPartnerInterferenceBtn">CALL TAG PARTNER</button>
@@ -2703,7 +2705,7 @@
         <label>Alliance Partner 1:</label><select id="alliance1Select"></select>
         <label>Alliance Partner 2:</label><select id="alliance2Select"></select>
         <label>Alliance Name:</label><input type="text" id="allianceNameInput">
-        <label>Team Glow Color:</label>
+        <label>Team Glow Colour:</label>
         <select id="allianceColorSelect"><option value="">None</option><option value="#ff3333">Red Glow</option><option value="#0066ff">Blue Glow</option><option value="#33cc33">Green Glow</option><option value="#d4af37">Gold Glow</option><option value="#9933ff">Purple Glow</option></select>
         <button type="button" class="action-btn btn-red" style="margin-top: 15px; width: 100%;" onclick="disbandAlliance()">Disband Active Alliance</button>
       </div>
@@ -2720,7 +2722,7 @@
       </div>
 
       <div id="universeTabInjuries" style="display: none;">
-        <div style="font-family:'Russo One'; font-size:0.85rem; color:#ccc; margin-bottom:8px;">HOSPITALIZED SUPERSTARS:</div>
+        <div style="font-family:'Russo One'; font-size:0.85rem; color:#ccc; margin-bottom:8px;">SUPERSTARS IN HOSPITAL:</div>
         <div class="feud-list" id="hospitalizedRosterListContainer"></div>
       </div>
 
@@ -2737,7 +2739,7 @@
   <div class="modal" id="historyModal">
     <div class="modal-content" style="max-width: 820px; width: 95%; text-align: center;">
       <img src="logo_notext.png" alt="EWF Logo" style="max-width: 140px; display: block; margin: 0 auto 10px auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.8));">
-      <h2>📜 EWF History, Records & Honors</h2>
+      <h2>📜 EWF History, Records & Honours</h2>
             
       <div class="history-tabs-nav">
         <button type="button" class="hist-tab-btn active" id="histTabAll" onclick="switchHistoryTab('all')">All Events</button>
@@ -2780,7 +2782,7 @@
           <div class="trophy-pedestal-card is-locked" id="trophyCard4" onclick="showTrophyDetail(4)"><img src="trophy_4.png" class="trophy-icon-img" alt="Streak" onerror="this.src='logo_notext.png'"><div class="trophy-title-text">THE STREAK</div><div class="trophy-progress-label" id="trophyProg4">0 / 10 Wins</div></div>
           <div class="trophy-pedestal-card is-locked" id="trophyCard5" onclick="showTrophyDetail(5)"><img src="trophy_5.png" class="trophy-icon-img" alt="Classics" onerror="this.src='logo_notext.png'"><div class="trophy-title-text">FIVE-STAR GENERAL</div><div class="trophy-progress-label" id="trophyProg5">0 / 10 Classics</div></div>
           <div class="trophy-pedestal-card is-locked" id="trophyCard6" onclick="showTrophyDetail(6)"><img src="trophy_6.png" class="trophy-icon-img" alt="Giant Slayer" onerror="this.src='kotr_crown.png'"><div class="trophy-title-text">SLAYER OF GIANTS</div><div class="trophy-progress-label" id="trophyProg6">LOCKED</div></div>
-          <div class="trophy-pedestal-card is-locked" id="trophyCard7" onclick="showTrophyDetail(7)"><img src="trophy_7.png" class="trophy-icon-img" alt="Tag Kings" onerror="this.src='whc.png'"><div class="trophy-title-text">TAG TEAM KINGS</div><div class="trophy-progress-label" id="trophyProg7">0 / 5 Defenses</div></div>
+          <div class="trophy-pedestal-card is-locked" id="trophyCard7" onclick="showTrophyDetail(7)"><img src="trophy_7.png" class="trophy-icon-img" alt="Tag Kings" onerror="this.src='whc.png'"><div class="trophy-title-text">TAG TEAM KINGS</div><div class="trophy-progress-label" id="trophyProg7">0 / 5 Defences</div></div>
           <div class="trophy-pedestal-card is-locked" id="trophyCard8" onclick="showTrophyDetail(8)"><img src="trophy_8.png" class="trophy-icon-img" alt="Fan Fav" onerror="this.src='logo_notext.png'"><div class="trophy-title-text">FAN FAVOURITE</div><div class="trophy-progress-label" id="trophyProg8">0 / 30 Plays</div></div>
           <div class="trophy-pedestal-card is-locked" id="trophyCard9" onclick="showTrophyDetail(9)"><img src="trophy_9.png" class="trophy-icon-img" alt="Tag Historian" onerror="this.src='logo_notext.png'"><div class="trophy-title-text" id="trophyTitle9">???</div><div class="trophy-progress-label" id="trophyProg9">???</div></div>
         </div>
@@ -2788,7 +2790,7 @@
         <div class="hof-candidates-drawer">
           <div class="hof-drawer-title">🏛️ HALL OF FAME WING (4+ Milestones)</div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <button type="button" class="hof-induct-chip-btn" style="background: linear-gradient(135deg, #00e5ff, #0066ff); color: #fff; box-shadow: 0 0 10px #00e5ff;" onclick="openHofTestPicker()">⚡ TEST CEREMONY</button>
+
             <div class="hof-candidate-chips" id="hofCandidateList"><span style="font-size: 0.75rem; color: #888;">No eligible superstars yet.</span></div>
           </div>
         </div>
@@ -2797,8 +2799,7 @@
       <!-- DEDICATED SHOWS CONTAINER (AMEND #2) -->
       <div id="historyShowsContainer" style="display: none; max-height: 480px; overflow-y: auto; text-align: left; padding: 6px;"></div>
 
-      <div class="modal-buttons" style="justify-content: space-between; margin-top: 20px;">
-        <button type="button" class="btn-cancel" style="background: #a00;" onclick="clearHistory()">Clear All Logs</button>
+      <div class="modal-buttons" style="justify-content: center; margin-top: 20px;">
         <button type="button" class="btn-cancel" onclick="closeHistoryModal()">Close</button>
       </div>
     </div>
@@ -3043,5 +3044,6 @@
   <script src="js/17-batch22.js"></script>
   <script src="js/18-chyna-jesse.js"></script>
   <script src="js/19-batch31.js"></script>
+<script src="js/20-batch33.js"></script>
 </body>
 </html>

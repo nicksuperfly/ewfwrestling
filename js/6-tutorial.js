@@ -455,8 +455,13 @@
         clearInterval(wait);
         clearInterval(guideTimer);
         patchState({ guidedMatch: false, guidedDone: true });
-        setTimeout(() => {
-          if (document.querySelector('.ewf-tut-bubble')) return;
+        // BATCH 33: if another tip or an unlock is up, wait for it (this message used to be lost)
+        const t33 = Date.now();
+        setTimeout(function natural() {
+          const live = typeof isMatchInProgressLooping !== 'undefined' && isMatchInProgressLooping;
+          const vm = document.getElementById('videoModal');
+          const busy = document.querySelector('.ewf-tut-bubble, .ewfp-scene') || (window.ewfScreenBusy && window.ewfScreenBusy()) || live || (vm && getComputedStyle(vm).display !== 'none');
+          if (busy) { if (Date.now() - t33 < 600000) setTimeout(natural, 1000); return; }
           showBubble({ text: `YOU'RE A NATURAL, GM ELLIS! That match is in the record books. The EWF is all yours now. I'll pop up with tips the first time you try something new. Now go make some history!`, nextLabel: 'THANKS, BRET! ➔', tipMode: true });
         }, 1500);
       }
@@ -484,7 +489,8 @@
     if (st.tipsSeen[key]) return;
     st.tipsSeen[key] = true; saveState(st);
     setTimeout(() => {
-      if (document.querySelector('.ewf-tut-bubble')) return;
+      // BATCH 33: if Bret's already talking, save this tip for next time instead of losing it
+      if (document.querySelector('.ewf-tut-bubble')) { const s = getState(); s.tipsSeen = s.tipsSeen || {}; s.tipsSeen[key] = false; saveState(s); return; }
       showBubble({ text: TIPS[key], nextLabel: 'GOT IT ➔', tipMode: true });
     }, 700);
   }
@@ -554,7 +560,6 @@
       { target: () => $('#gmNextUnlockText'), text: `Here's your <b>NEXT UNLOCK</b>. Tap it to see the full roadmap of rewards: new matches, huge events and surprise superstars!` },
       { target: () => byOnclick("playCommentatorIntro('bret')"), text: `This is your <b>PRODUCTION TEAM</b>. Tap any of us to watch our <b>INTROS</b> any time. Great for setting up the commentary desk!` },
       { target: () => $('#gmAchievementsGrid'), text: `Your <b>ACHIEVEMENTS</b>. Do big things in the EWF and they light up, each one worth bonus XP!` },
-      { target: () => byOnclick('exportGMSaveData'), text: `<b>SAVE FILE</b> makes a backup of your whole universe, and <b>RESTORE</b> brings it back. Ask a grown-up to keep your backup safe!` },
       { target: () => byOnclick('ewfReplayTutorial'), text: `And if you ever want me to show you around again, tap <b>REPLAY TUTORIAL</b>!` }
     ],
     history: [

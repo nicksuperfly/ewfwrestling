@@ -170,13 +170,8 @@
     c.classList.add('ewf18-uni');
     // Grown-ups tab: Reset Universe + the Archive Backup live here now
     const tabs = c.querySelector('.universe-tabs');
-    if (tabs && !$('tabBtnGrownups')) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'universe-tab-btn'; b.id = 'tabBtnGrownups';
-      b.innerHTML = '🔐 Grown-ups';
-      b.onclick = () => window.switchUniverseTab('grownups');
-      tabs.appendChild(b);
-    }
+    // BATCH 33 (Nicko): no Grown-ups tab any more. Backups and Reset Universe are in DAD TOOLS (GM Office, behind the PIN),
+    // and the boxes below stay tucked away in a panel that never opens.
     let gu = $('universeTabGrownups');
     if (!gu) {
       gu = document.createElement('div');

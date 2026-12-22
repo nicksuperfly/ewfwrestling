@@ -77,7 +77,7 @@ function replaceInjuredWrestlerInActiveShow(injuredId) {
 
         logShowFalloutEvent(
           'injury',
-          `🚨 EMERGENCY MEDICAL SUB: ${sub.name.toUpperCase()} replaced hospitalized ${injuredW.name.toUpperCase()} in ${bout.order}!`
+          `🚨 EMERGENCY MEDICAL SUB: ${sub.name.toUpperCase()} replaced the injured ${injuredW.name.toUpperCase()} in ${bout.order}!`
         );
       }
     }
@@ -886,6 +886,36 @@ function getWrestlerMomentum(wrestlerId) {
   return { status: 'neutral', wins, total, streak };
 }
 
+// BATCH 33: did this superstar win or lose this history entry? Reads each side of "X def. Y" properly, so tag partners
+// count as winners, and a guest referee (or someone who only ran in) doesn't pick up a loss. null = not their match.
+function ewfResultFor33(h, id, NAME) {
+  if (!h || !h.text) return null;
+  const t = String(h.text).toUpperCase();
+  if (t.includes('ROYAL RUMBLE WINNER')) return h.winnerId === id ? 'win' : null;
+  if (h.type !== 'match') return null;
+  const i = t.indexOf(' DEF. ');
+  if (i < 0) return null;
+  if (Array.isArray(h.pids) && Array.isArray(h.wids)) return h.wids.includes(id) ? 'win' : (h.pids.includes(id) ? 'loss' : null);   // newer entries know exactly who was in it
+  const side = s => { const inner = s.match(/\(([^)]*)\)\s*$/); return (inner ? inner[1] : s).trim(); };
+  const winS = side(t.slice(0, i)), loseS = side(t.slice(i + 6).split(/ BY | \[| \(TIME| \(REF/)[0]);
+  if (h.winnerId === id || winS.includes(NAME)) return 'win';
+  return loseS.includes(NAME) ? 'loss' : null;
+}
+window.ewfResultFor33 = ewfResultFor33;
+// BATCH 33: a 5-star classic is a MATCH. Title lines, the briefcase and the crown repeat the same match, so they don't count again.
+function ewfIsClassic33(h) {
+  if (!h || !(h.rating === 5 || (h.text && h.text.includes('★★★★★')))) return false;
+  return / def\. /i.test(h.text || '') || /ROYAL RUMBLE WINNER/i.test(h.text || '');
+}
+window.ewfIsClassic33 = ewfIsClassic33;
+
+// BATCH 33: a team name from two superstars: PUNK & ROLLINS, but TRIPLE H and STONE COLD keep their whole name ("ROCK & H" was silly)
+function ewfTeamName33(a, b) {
+  const short = w => { const n = String(w.name).replace(/^The /i, ''), last = n.split(' ').pop(); return last.length < 3 || /^stone cold/i.test(n) ? n : last; };
+  return `${short(a)} & ${short(b)}`.toUpperCase();
+}
+window.ewfTeamName33 = ewfTeamName33;
+
 function getSuperstarConsecutiveLosses(wrestlerId) {
   const history = typeof getHistory === 'function' ? getHistory() : (JSON.parse(localStorage.getItem('main_event_history') || '[]'));
   const wrestler = getWrestlerById(wrestlerId);
@@ -895,16 +925,9 @@ function getSuperstarConsecutiveLosses(wrestlerId) {
   let lossStreak = 0;
 
   for (const h of history) {
-    if (!h || !h.text) continue;
-    const textUpper = h.text.toUpperCase();
-    const isTrueDecision = textUpper.includes(' DEF. ') ||
-                           (h.winnerId && (textUpper.includes('DEF.') || textUpper.includes('VICTORY') || textUpper.includes('WON') || textUpper.includes('WINNER')));
-
-    if (isTrueDecision && (textUpper.includes(wNameUpper) || h.winnerId === wrestlerId)) {
-      const isWin = (h.winnerId === wrestlerId);
-      if (isWin) break;
-      lossStreak++;
-    }
+    const res = ewfResultFor33(h, wrestlerId, wNameUpper);   // BATCH 33
+    if (res === 'win') break;
+    if (res === 'loss') lossStreak++;
   }
   return lossStreak;
 }
@@ -1732,7 +1755,7 @@ function checkBloodFeudActivation(feud) {
 
   logShowFalloutEvent('feud', `💀 BLOOD FEUD ERUPTED: ${wA.name.toUpperCase()} vs ${wB.name.toUpperCase()} can't stand each other any more!`);
 
-  let waited27 = 0;
+  let waited27 = 0, waited33 = 0;
   const showModal = () => {
     // BATCH 27 (Nicko): never during a live match or an entrance (it popped up, with its sound, under a title match)
     try {
@@ -1747,6 +1770,8 @@ function checkBloodFeudActivation(feud) {
       if (typeof window.processNextPostMatchEvent === 'function' && window.postMatchEventQueue) window.processNextPostMatchEvent();   // carry on with anything else after the match
       return;
     }
+    // BATCH 33: look again right before it opens (a press conference or a promotion may have started while this waited)
+    if ((document.querySelector('.ewfp-scene') || (window.ewfUnlockBusy && window.ewfUnlockBusy())) && waited33 < 300) { waited33++; setTimeout(showModal, 1000); return; }
     const modal = document.getElementById('bloodFeudAlertModal');
     const namesEl = document.getElementById('bloodFeudAlertNames');
     if (modal && namesEl) {
@@ -1953,11 +1978,7 @@ function confirmSettleBloodFeud() {
   }
   logShowFalloutEvent('feud', `💀 BLOOD FEUD SETTLED: The war between ${wrestlerA.name.toUpperCase()} and ${wrestlerB.name.toUpperCase()} concluded!`);
 
-  if (typeof unlockAchievement === 'function') {
-    unlockAchievement('grudge_settler');
-  }
-
-  closeBloodFeudOverlay();
+  closeBloodFeudOverlay();   // BATCH 33: Grudge Settler is for WINNING the showdown (js/5), not for calling it off
   
   const loser = Math.random() > 0.5 ? wrestlerA : wrestlerB;
   forceIceMomentum(loser.id);
@@ -2245,6 +2266,9 @@ function checkEmergencyBoardroomBanner() {
       }
     }
   }
+  // BATCH 33: nobody's hurt any more, so take the old banner down (its button could strip someone who'd already lost the belt)
+  const old33 = document.getElementById('boardroomAlertPromptBar');
+  if (old33) old33.remove();
 }
 
 function showBoardroomDecreePrompt(champId, titleCode, titleName, titleImg, reason) {
@@ -2349,7 +2373,14 @@ window.executeBoardroomStripTitle = function(champId, titleCode, titleName, quie
   if (typeof playSubBassBoom === 'function') playSubBassBoom();
 
   const holders = getTitleHolders();
-  holders[titleCode] = null;
+  // BATCH 33: only ever strip the superstar who really holds it
+  if (titleCode === 'tag') {
+    if (![holders.tag1, holders.tag2].includes(champId)) return;
+    holders.tag1 = null; holders.tag2 = null;
+  } else {
+    if (holders[titleCode] !== champId) return;
+    holders[titleCode] = null;
+  }
   setTitleHolders(holders);
 
   if (typeof resetTitleDefense === 'function') resetTitleDefense(titleCode);
@@ -2380,6 +2411,7 @@ window.executeBoardroomGrantGrace = function(champId) {
 
 // --- CUTSCENE 4: MIDNIGHT SYNDICATE SUMMIT ---
 window.checkMidnightSyndicateTrigger = function() {
+  if (window.activeShowSession) return false;   // BATCH 33: the limo waits until the show's over
   const profile = typeof getGMProfile === 'function' ? getGMProfile() : { stats: { matches: 0 } };
   const curMatches = (profile && profile.stats && profile.stats.matches) || 0;
   const lastSummit = parseInt(localStorage.getItem('ewf_last_summit_match') || '-10', 10);
@@ -2507,19 +2539,17 @@ window.openLimoSummitModal = function(wA, wB) {
 
 window.confirmLimoSummitAlliance = function(p1Id, p2Id) {
   closeLimoSummitModal();
-  openUniverseModal();
-  switchUniverseTab('alliances');
-  const sel1 = document.getElementById('alliance1Select');
-  const sel2 = document.getElementById('alliance2Select');
-  if (sel1) sel1.value = p1Id;
-  if (sel2) sel2.value = p2Id;
-  // BATCH 23 (Nicko): fill in the team's legendary name (THE BLOODLINE etc.) and refresh the preview
-  try {
-    const nm = document.getElementById('allianceNameInput');
-    const leg = (window.EWF_LEGENDS || []).find(l => l.ids.includes(p1Id) && l.ids.includes(p2Id) && p1Id !== p2Id);
-    if (nm && leg && !nm.value.trim()) { nm.value = leg.name; nm.dataset.ewfAuto = leg.name; }
-    [sel1, sel2].forEach(e => { if (e) e.dispatchEvent(new Event('change')); });
-  } catch (e) {}
+  // BATCH 33: YES makes them a team there and then. (It used to open the Universe with the form filled in, and if Ellis
+  // didn't press Save there was no team at all.) Legendary names still win; otherwise it's their two names.
+  const a = getWrestlerById(p1Id), b = getWrestlerById(p2Id);
+  if (!a || !b || p1Id === p2Id) return;
+  const leg = (window.EWF_LEGENDS || []).find(l => l.ids.includes(p1Id) && l.ids.includes(p2Id));
+  const name = leg ? leg.name : ewfTeamName33(a, b);
+  saveAlliance(p1Id, p2Id, name, '#d4af37');
+  if (typeof saveHistoryLog === 'function') saveHistoryLog(`🤝 TAG TEAM FORMED: ${a.name.toUpperCase()} & ${b.name.toUpperCase()} shook hands in the limo. They're now ${name}!`, 'match');
+  try { const c = new Audio('locker_cheer.mp3'); c.volume = 0.8; c.play().catch(() => {}); } catch (e) {}
+  try { window.ewfToast && window.ewfToast(`🤝 <b>${a.name}</b> and <b>${b.name}</b> are a TAG TEAM: <b>${name}</b>! Want a different name? Change it in the EWF Universe.`, 6000); } catch (e) {}
+  if (typeof renderGrid === 'function') renderGrid();
 };
 
 window.ewfSummitNoDeal = function(a, b) {   // BATCH 25: remember the NO DEAL so the same pair isn't offered again
@@ -3057,7 +3087,7 @@ window.resolveCommentaryRedemptionChoice = function(choice) {
   // Choice === 'wait': Keep active #1 Contender Title Shot Lock badge on the superstar
   grantContenderTitleShotLock(contender.id);
   if (typeof saveHistoryLog === 'function') {
-    saveHistoryLog(`⭐ #1 CONTENDER LOCK GRANTED: Bret Hart & GM Ellis awarded ${contender.name.toUpperCase()} an official #1 Contender Title Shot Lock after an 8-loss streak!`, 'booking');
+    saveHistoryLog(`⭐ #1 CONTENDER LOCK GRANTED: Bret Hart & GM Ellis awarded ${contender.name.toUpperCase()} an official #1 Contender Title Shot Lock after losing 5 in a row!`, 'booking');
   }
   alert(`⭐ #1 CONTENDER TITLE SHOT LOCK ACTIVE!\n\n${contender.name.toUpperCase()} now holds an official #1 Contender Title Shot Lock on the roster until their championship match takes place.`);
   if (typeof renderGrid === 'function') renderGrid();
@@ -4101,7 +4131,7 @@ function renderGrid() {
         `;
 
         if (totalDefenses > 0) {
-          defensePillHTML = `<div class="defense-counter-pill">${totalDefenses} DEFENSE${totalDefenses > 1 ? 'S' : ''}</div>`;
+          defensePillHTML = `<div class="defense-counter-pill">${totalDefenses} DEFENCE${totalDefenses > 1 ? 'S' : ''}</div>`;
         }
       }
 
@@ -4167,16 +4197,16 @@ function renderGrid() {
         ${(!wrestler.isDefault && !wrestler.code) ? `<button class="delete-btn" onclick="event.stopPropagation(); deleteWrestler('${wrestler.id}')">✕</button>` : ''}
         ${injuryBadgeHTML}
         ${rivalBadgeHTML}
-        ${mandatoryBadgeHTML}
         ${mitbBadgeHTML}
         ${kotrCrownHTML}
         ${titleBadgesHTML}
         ${defensePillHTML}
         ${momentumBadgeHTML}
-        ${contenderBadgeHTML}
         ${hofCrestHTML}
-        ${allianceHTML}
         <img src="${wrestler.image}" class="wrestler-photo" style="${customPhotoStyle}" alt="${wrestler.name}" onerror="handleImgError(this, '${wrestler.id}')">
+        ${mandatoryBadgeHTML}
+        ${contenderBadgeHTML}
+        ${allianceHTML}
         <h3 style="color: ${nameColor}">${wrestler.name}</h3>
       `;
       card.onclick = () => handleCardClick(wrestler);
@@ -4229,9 +4259,11 @@ window.renderGrid = renderGrid;
   function show(opts) {
     const p = P(); if (!p) return false;
     const go = () => { try { p._scene(opts); } catch (e) { console.warn(e); } };
-    if (document.querySelector('.ewfp-scene')) {
+    // BATCH 33: also wait for the big alerts and winner screens (a press conference used to open underneath a Blood Feud alert)
+    const busy33 = () => document.querySelector('.ewfp-scene') || (window.ewfBigScreenUp33 && window.ewfBigScreenUp33());
+    if (busy33()) {
       const t0 = Date.now();
-      const wait = () => (document.querySelector('.ewfp-scene') && Date.now() - t0 < 120000) ? setTimeout(wait, 500) : go();
+      const wait = () => (busy33() && Date.now() - t0 < 120000) ? setTimeout(wait, 500) : go();
       setTimeout(wait, 500);
     } else go();
     return true;
@@ -4320,6 +4352,17 @@ window.renderGrid = renderGrid;
   window.openBoardroomDecreeModal = function (champId, titleCode, reason = 'Title Inactivity') {
     if (!P() || !getWrestlerById(champId)) return oldBoardroom.apply(this, arguments);
     try { closeUniverseModal(); } catch (e) {}
+    // BATCH 33: check it's still true before the Board meets
+    {
+      const h = getTitleHolders() || {};
+      const holds = titleCode === 'tag' ? [h.tag1, h.tag2].includes(champId) : h[titleCode] === champId;
+      const w = getWrestlerById(champId), t = BTITLES.find(x => x.code === titleCode) || BTITLES[0];
+      if (!holds || (/medical|injur|trauma/i.test(reason || '') && !getInjuryRecord(champId))) {
+        try { checkEmergencyBoardroomBanner(); } catch (e) {}
+        try { window.ewfToast && window.ewfToast(holds ? `✅ ${w.name} is fit again and keeps the ${t.name}!` : `✅ No meeting needed: ${w.name} doesn't hold the ${t.name} any more.`, 5000); } catch (e) {}
+        return;
+      }
+    }
     boardroom(champId, titleCode, '', reason);
   };
   window.ewfBoardroomTest = (stage) => { const h = getTitleHolders(); boardroom(h.whc, 'whc', stage || 'final'); };

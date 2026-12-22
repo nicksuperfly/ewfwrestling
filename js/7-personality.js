@@ -1117,7 +1117,7 @@
       text: `These two are proper <b>MATES</b> now. They're in your office asking to become an official <b>TAG TEAM</b>. What do you say, GM?`,
       buttons: [
         { label: '🤝 MAKE IT OFFICIAL', cls: 'green', fn: () => {
-          const name = `${a.name.split(' ').pop()} & ${b.name.split(' ').pop()}`.toUpperCase();
+          const name = window.ewfTeamName33(a, b);   // BATCH 33
           if (typeof saveAlliance === 'function') saveAlliance(a.id, b.id, name, '#00ffcc');
           log(`🤝 TAG TEAM FORMED: ${NM(a)} & ${NM(b)} are now an official team!`, 'match');
           sfx('locker_cheer.mp3', 0.8);
@@ -2017,6 +2017,7 @@
       return true;
     } catch (e) { return false; }
   }
+  window.ewfUndoAvailable = undoAvailable;   // BATCH 33: for the DAD TOOLS menu
   window.ewfUndoReset = function () {
     try {
       const snap = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
@@ -2037,7 +2038,7 @@
         const r = orig.apply(this, a);
         try {
           let b = document.getElementById('ewfUndoResetBtn');
-          const devBtn = [...document.querySelectorAll('#gmOfficeModal button')].find(x => /devCheatLevelUp/.test(x.getAttribute('onclick') || ''));
+          const devBtn = null;   // BATCH 33: UNDO RESET is in DAD TOOLS now (js/20)
           if (undoAvailable() && devBtn) {
             if (!b) {
               b = document.createElement('button');

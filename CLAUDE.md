@@ -8,14 +8,14 @@ Nicko is the user. Ellis is the player. Write everything the app shows for a kid
 
 - Repo: github.com/nicksuperfly/ewfwrestling. Nicko commits and pushes himself with GitHub Desktop. Never commit or push for him unless he asks.
 - Live site: ellis-wrestling-federation.netlify.app. Netlify is linked to GitHub, so every push to main deploys automatically. (The old ellismainevent site is stopped.)
-- Plain static site, no build step: index.html plus js/1 to js/19, images and mp3s in the root, pad sounds in sounds/.
+- Plain static site, no build step: index.html plus js/1 to js/20, images and mp3s in the root, pad sounds in sounds/.
 - BATCHES.md is the change log. Newest batch at the top.
 
 ## Code structure
 
 - js/1-vault-audio.js: SECRET_TALENT_VAULT (code-unlock superstars), showIntros (comma separated URLs pick one at random), show names and logos.
 - js/2: achievements, GM profile, levels (LEVEL_LADDER), unlock showcase, commentator intros.
-- js/3: storylines and feuds (getRivalries, getAlliances). js/4: tournaments, Rumble, history screen. js/5: match engine and generateShowCard. js/6: tutorial (Bret's walkthroughs). js/7: personality, promos (PROMO_TAGS for fight promos), nicknames, EWFP scene engine. js/8: create a show. js/9: commissioner. js/10: MIDI pad engine (sounds("pin - kickout", N) counts numbered files). js/11 to js/19: later batches.
+- js/3: storylines and feuds (getRivalries, getAlliances). js/4: tournaments, Rumble, history screen. js/5: match engine and generateShowCard. js/6: tutorial (Bret's walkthroughs). js/7: personality, promos (PROMO_TAGS for fight promos), nicknames, EWFP scene engine. js/8: create a show. js/9: commissioner. js/10: MIDI pad engine (sounds("pin - kickout", N) counts numbered files). js/11 to js/19: later batches. js/20: Dad Tools menu and Batch 33.
 - Later batches extend earlier code with wrappers: save the original, reassign both window.X and the bare global, and mark the wrapper with a __bNN flag so it never double-wraps. Add new batch work this way (or in a new js/NN file plus a script tag at the end of index.html) rather than rewriting old files.
 - window.ewfPostProcessShowCard(showKey, bouts, activeW) is the hook for changing a generated card.
 - Belt placement per superstar: BELT_FIT in js/17 ({ y, x, s } plus optional mc: {...} override for the match card).
@@ -59,7 +59,7 @@ Nicko wants a full play-through in a real browser before Christmas Day. Goal: ch
 
 **Test helpers already in the code**
 - `ewfSethAttackTest()` (Seth's mystery attack), `ewfStephHijackTest()` (Stephanie grabs the mic), `ewfBoardroomTest()` (boardroom decree), `ewfTrophyTest(n)`, `ewfTeasePlan()` (what tease is armed for this match), `ewfPadTour()` (Bret's pad tour, runs once).
-- Dad Tools in the GM Office (behind the PIN) can jump levels; ask Nicko rather than guessing the PIN.
+- 🔐 DAD TOOLS in the GM Office (behind the PIN) has every backup, test and reset in one menu (js/20). From the console, `ewfDadToolsTest()` opens it without the PIN; ask Nicko rather than guessing the PIN. New test buttons go in this menu, not on Ellis's screens.
 
 **What to expect (these are by design, not bugs)**
 - Pacing from the 21 Dec automated run: Level 20 after about 35 shows / 114 matches. Levels 2 and 3 come in the first match and show; Levels 4 to 8 about a show each; then 2 to 4 shows a level. WrestleMania (600 XP) is open from Level 1.
@@ -67,7 +67,7 @@ Nicko wants a full play-through in a real browser before Christmas Day. Goal: ch
 - Corbin and Bret's "lost 5 in a row" title shot: at most one every 10 matches.
 - A superstar who turns good or bad stays that way for at least 3 weeks (a week = a show, or a single match). At most a third of the roster can be bad guys at once.
 - Tag teams form from the limo (rarer now), the "want to team up" office scene (needs two unteamed mates), Story Line alliances, the Hall of Fame handshake, the DX reunion and the Universe screen.
-- Rare by nature: boardroom decree (a champion out injured for a while), loser leaves the EWF (same pair 15+ meetings and a blood feud showdown), Money in the Bank stalking, Road to WrestleMania (after a Royal Rumble where the winner isn't already the World champion).
+- Rare by nature: hospital escapes (at least 8 weeks apart), boardroom decree (a champion out injured for a while), loser leaves the EWF (same pair 15+ meetings and a blood feud showdown), Money in the Bank stalking, Road to WrestleMania (after a Royal Rumble where the winner isn't already the World champion).
 
 **Reporting**
 - Write findings for Nicko in plain English: what you did, what happened, what should have happened, screenshot. Separate real bugs from tuning suggestions.
@@ -75,5 +75,5 @@ Nicko wants a full play-through in a real browser before Christmas Day. Goal: ch
 
 ## Current state (22 Dec 2026)
 
-- Batch 31 pushed 21 Dec (commits 185c173 and e1800db).
-- Batch 32 (fixes from the full test run: unlock screens coming back after SKIP INTRO, #1 contender title shots losing the belt, Bret's pad tour, commentary desk cooldown, good/bad guy minimum stay, fewer limos and more office team-ups) is being pushed 22 Dec. Check `git log` and BATCHES.md for the latest.
+- Batch 32 pushed 22 Dec (commit 66885e7). A full Level 1 to 20 play-through was done on it (131 matches, 40 shows).
+- Batch 33 (fixes from that play-through, fewer hospital escapes, one Dad Tools menu) pushed 22 Dec as V1.0. Check `git log` and BATCHES.md for the latest.

@@ -148,7 +148,7 @@
     const box = $('historyList'); if (!box) return;
     css(); classicsCss();
     const hist = (typeof getHistory === 'function' ? getHistory() : []) || [];
-    const items = hist.filter(it => it && (it.rating === 5 || (it.text && it.text.includes('★★★★★'))));
+    const items = hist.filter(window.ewfIsClassic33);   // BATCH 33: one row per match (title, briefcase and crown lines repeated it)
     if (!items.length) { box.innerHTML = `<div style="text-align:center; color:#777; padding:20px; font-family:'Russo One';">No records found.</div>`; return; }
     const face = (w, cls) => `<img src="${w.image}" alt="${w.name}" title="${w.name}" onerror="this.src='logo_notext.png'">`;
     box.innerHTML = items.map(it => {

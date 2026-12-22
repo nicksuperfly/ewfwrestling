@@ -70,7 +70,7 @@ function renderHistoryUI(filterType = 'all') {
   if (filterType === 'titles') {
     filtered = history.filter(item => item && (item.type === 'title-change' || (item.text && (item.text.includes('CHAMPION') || item.text.includes('🏆')))));
   } else if (filterType === 'classics') {
-    filtered = history.filter(item => item && (item.rating === 5 || (item.text && item.text.includes('★★★★★'))));
+    filtered = history.filter(ewfIsClassic33);   // BATCH 33
   }
 
   if (filtered.length === 0) { 
@@ -127,12 +127,8 @@ function renderVictoriesLeaderboard() {
   // Cumulative Career Wins Count
   const winCounts = {};
   unlockedWrestlers.forEach(w => { winCounts[w.id] = 0; });
-  history.forEach(item => {
-    if (!item) return;
-    if (item.type === 'match' && item.winnerId && winCounts[item.winnerId] !== undefined) {
-      winCounts[item.winnerId]++;
-    }
-  });
+  // BATCH 33: tag partners get their win too, and one match is one win
+  unlockedWrestlers.forEach(w => { const N = w.name.toUpperCase(); history.forEach(h => { if (ewfResultFor33(h, w.id, N) === 'win') winCounts[w.id]++; }); });
 
   if (currentVictoriesSubMode === 'total') {
     // MODE 1: ALL-TIME TOTAL
@@ -256,6 +252,7 @@ function renderVictoriesLeaderboard() {
 }
 
 function clearHistory() { 
+  // BATCH 33: this lives in DAD TOOLS now, behind the PIN
   if (confirm("Clear all history logs and career victory records?")) { 
     try { localStorage.removeItem('main_event_history'); } catch (e) {} 
     if (typeof switchHistoryTab === 'function') switchHistoryTab(window.activeHistoryTab || 'all'); 
@@ -1088,13 +1085,14 @@ function evaluateAllMilestones() {
 
     let histWhc = false, histIc = false, histHc = false, histTag = false;
     history.forEach(h => {
-      const textUpper = (h.text || '').toUpperCase();
-      const isReignLog = h.type === 'title-change' || textUpper.includes('CHAMPION') || textUpper.includes('🏆');
+      const textUpper = ((h && h.text) || '').toUpperCase();
+      // BATCH 33: only lines that say they WON or KEPT a belt. (Being booked in a title match, or a "Hardcore Match", used to count.)
+      const isReignLog = /NEW (WHC |IC |HARDCORE |TAG )?CHAMPIONS?:|FIRST EVER CHAMPION|TITLE RETAINED/.test(textUpper);
       if (isReignLog && textUpper.includes(wNameUpper)) {
-        if (textUpper.includes('WHC') || textUpper.includes('WORLD HEAVYWEIGHT')) histWhc = true;
-        if (textUpper.includes('IC') || textUpper.includes('INTERCONTINENTAL')) histIc = true;
-        if (textUpper.includes('HARDCORE')) histHc = true;
-        if (textUpper.includes('TAG')) histTag = true;
+        if (/NEW WHC CHAMPION|WORLD HEAVYWEIGHT CHAMPIONSHIP/.test(textUpper)) histWhc = true;
+        if (/NEW IC CHAMPION|INTERCONTINENTAL CHAMPIONSHIP/.test(textUpper)) histIc = true;
+        if (/NEW HARDCORE CHAMPION|HARDCORE CHAMPIONSHIP/.test(textUpper)) histHc = true;
+        if (/NEW TAG CHAMPION|TAG TEAM CHAMPIONSHIP/.test(textUpper)) histTag = true;
       }
     });
 
@@ -1117,8 +1115,9 @@ function evaluateAllMilestones() {
   allW.forEach(w => {
     let winStreak = 0;
     for (let h of history) {
-      if (h.type === 'match' && h.text && h.text.toUpperCase().includes(w.name.toUpperCase())) {
-        if (h.winnerId === w.id) winStreak++;
+      const res33 = ewfResultFor33(h, w.id, w.name.toUpperCase());   // BATCH 33: run-ins and Rumble entrances don't break a streak
+      if (res33) {
+        if (res33 === 'win') winStreak++;
         else winStreak = 0;
         if (winStreak >= 10) {
           if (!m.the_streak) m.the_streak = { unlocked: true, holder: w.id };
@@ -1128,7 +1127,7 @@ function evaluateAllMilestones() {
     }
   });
 
-  const fiveStars = history.filter(h => h.rating === 5 || (h.text && h.text.includes('★★★★★'))).length;
+  const fiveStars = history.filter(ewfIsClassic33).length;   // BATCH 33
   // --- BATCH 5 ITEM 12 FIX: AUTO-RECONCILE FIVE-STAR GENERAL IN MILESTONES ---
   if (m.five_star_general && fiveStars < 10) {
     delete m.five_star_general;
@@ -1171,12 +1170,10 @@ function renderRecordBookUI() {
 
   const winCounts = {};
   allW.forEach(w => { winCounts[w.id] = 0; });
-  history.forEach(h => {
-    if (h.winnerId && winCounts[h.winnerId] !== undefined) winCounts[h.winnerId]++;
-  });
+  allW.forEach(w => { const N = w.name.toUpperCase(); history.forEach(h => { if (ewfResultFor33(h, w.id, N) === 'win') winCounts[w.id]++; }); });   // BATCH 33
 
   const sortedWins = [...allW].sort((a,b) => (winCounts[b.id]||0) - (winCounts[a.id]||0));
-  const fiveStarBouts = history.filter(h => h.rating === 5);
+  const fiveStarBouts = history.filter(ewfIsClassic33);   // BATCH 33
 
   container.innerHTML = `
     <h3 style="font-family:'Russo One'; color:#ffd700; font-size:0.95rem; margin-bottom:8px;">🏆 ALL-TIME FEDERATION RECORDS</h3>
@@ -1194,9 +1191,9 @@ function renderRecordBookUI() {
           <td style="color:#00ffcc; font-weight:bold;">${fiveStarBouts.length} Classics</td>
         </tr>
         <tr>
-          <td>CURRENT LONGEST TITLE DEFENSE STREAK</td>
+          <td>MOST TITLE DEFENCES RIGHT NOW</td>
           <td>ACTIVE CHAMPIONS</td>
-          <td style="color:#00ff66; font-weight:bold;">${Math.max(...Object.values(getDefenses()))} Defenses</td>
+          <td style="color:#00ff66; font-weight:bold;">${Math.max(...Object.values(getDefenses()))} Defences</td>
         </tr>
       </tbody>
     </table>
@@ -1270,7 +1267,7 @@ function renderTrophyCabinetUI() {
 
   const t5 = document.getElementById('trophyCard5');
   const p5 = document.getElementById('trophyProg5');
-  const fiveStars = history.filter(h => h.rating === 5).length;
+  const fiveStars = history.filter(ewfIsClassic33).length;   // BATCH 33
   if (m.five_star_general?.unlocked && fiveStars >= 10) {
     t5?.classList.replace('is-locked', 'is-unlocked');
     if (p5) p5.innerText = "UNLOCKED ⭐";
@@ -1294,7 +1291,7 @@ function renderTrophyCabinetUI() {
     attachGmTrophyBadge(t7, 'TAG TEAM KINGS');
   } else {
     t7?.classList.replace('is-unlocked', 'is-locked');
-    if (p7) p7.innerText = `${defenses.tag || 0} / 5 Defenses`;
+    if (p7) p7.innerText = `${defenses.tag || 0} / 5 Defences`;
   }
 
   const t8 = document.getElementById('trophyCard8');
@@ -1394,7 +1391,7 @@ function openHofTestPicker() {
   `;
   gmCard.onclick = () => {
     picker.style.display = 'none';
-    launchHofCeremony('gm-ellis', 'EXECUTIVE PROMOTER TROPHY');
+    launchHofCeremony('gm-ellis', 'EXECUTIVE PROMOTER TROPHY', true);
   };
   list.appendChild(gmCard);
 
@@ -1411,7 +1408,7 @@ function openHofTestPicker() {
     `;
     card.onclick = () => {
       picker.style.display = 'none';
-      launchHofCeremony(w.id);
+      launchHofCeremony(w.id, null, true);
     };
     list.appendChild(card);
   });
@@ -1419,7 +1416,7 @@ function openHofTestPicker() {
   picker.style.display = 'flex';
 }
 
-function launchHofCeremony(wrestlerId, trophyTitle = null) {
+function launchHofCeremony(wrestlerId, trophyTitle = null, justTesting = false) {   // BATCH 33: a test from DAD TOOLS saves nothing
   const allW = (typeof window.wrestlers !== 'undefined' && Array.isArray(window.wrestlers) && window.wrestlers.length > 0)
     ? window.wrestlers
     : (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : (typeof defaultWrestlers !== 'undefined' ? defaultWrestlers : []));
@@ -1461,6 +1458,8 @@ function launchHofCeremony(wrestlerId, trophyTitle = null) {
       proc.innerHTML = `“For outstanding excellence, milestone achievements, and permanent contributions to the squared circle, <span class="hof-proclamation-name">${displayName}</span> is officially enshrined into the EWF Hall of Fame.”`;
     }
   }
+
+  if (justTesting) { if (overlay) overlay.style.display = 'flex'; return; }   // BATCH 33
 
   try {
     let inducted = JSON.parse(localStorage.getItem('ewf_hof_inductees')) || [];

@@ -1505,7 +1505,7 @@
     try { m = (typeof getMilestones === 'function' ? getMilestones() : {}) || {}; } catch (e) {}
     const out = TROPHIES.filter(t => {
       if (t.key === 'tag_historian') { try { return (JSON.parse(localStorage.getItem('ewf_legends_reunited') || '[]') || []).length >= 5; } catch (e) { return false; } }
-      if (t.key === 'five_star_general') { try { return !!(m.five_star_general && m.five_star_general.unlocked) && getHistory().filter(h => h.rating === 5).length >= 10; } catch (e) { return false; } }
+      if (t.key === 'five_star_general') { try { return !!(m.five_star_general && m.five_star_general.unlocked) && getHistory().filter(ewfIsClassic33).length >= 10; } catch (e) { return false; } }
       return !!(m[t.key] && m[t.key].unlocked);
     });
     return { m, out };

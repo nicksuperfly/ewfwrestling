@@ -1148,7 +1148,7 @@ function playCommentatorIntro(who) {
   const commentators = {
     bret: {
       name: "Bret 'The Hitman' Hart",
-      role: "Lead Color Analyst",
+      role: "Lead Colour Analyst",
       url: "https://www.youtube.com/watch?v=3KhudlnBhfw",
       image: "brethart.png"
     },

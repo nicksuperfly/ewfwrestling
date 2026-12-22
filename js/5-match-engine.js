@@ -3690,6 +3690,8 @@ function attachBackgroundLoopFallback(iframe, bgVideoId) {
 function startRumbleTimer() {
   // BATCH 7 ITEM 6: Once the Rumble has a winner, nothing may re-open the Rumble HUD
   if (window.rumbleConcluded) return;
+  // BATCH 33: the last entrant walked out to an empty ring, so they've won (it used to be a dead end with nobody left to eliminate)
+  if (ewfFinishRumbleIfWon()) return;
   if (typeof stopEntranceCrowd === 'function') stopEntranceCrowd(true);
   if (typeof enableWakeLock === 'function') enableWakeLock();
   isMatchInProgressLooping = true;
@@ -3841,7 +3843,12 @@ function eliminateFromRumble(wrestler) {
   
   if (typeof saveHistoryLog === 'function') saveHistoryLog(`✖ ROYAL RUMBLE ELIMINATION: ${wrestler.name.toUpperCase()} was thrown over the top rope!`, 'match');
   renderRumbleHudDOM();
+  ewfFinishRumbleIfWon();
+}
 
+// BATCH 33: one check for "is there only one left?", used after every elimination AND when the last entrant arrives
+function ewfFinishRumbleIfWon() {
+  if (window.rumbleConcluded) return false;
   if (rumbleUnenteredQueue.length === 0 && rumbleInRingList.length === 1) {
     const winner = rumbleInRingList[0];
     // BATCH 7 ITEM 6: Lock the Rumble as finished and kill any pending entrance timers
@@ -3869,7 +3876,9 @@ function eliminateFromRumble(wrestler) {
       setElDisplay('rumbleTimerContainer', 'none');
       if (typeof showRumbleCoronationOverlay === 'function') showRumbleCoronationOverlay(winner);
     }, 1500);
+    return true;
   }
+  return false;
 }
 
 /* --------------------------------------------------------------------------
@@ -4208,9 +4217,18 @@ function executePendingReturnAmbushIfArmed() {
 /* --------------------------------------------------------------------------
    12. IN-MATCH INTERFERENCE, LIGHTS OUT & DIRECT MITB CASH-IN
    -------------------------------------------------------------------------- */
+// BATCH 33: everyone who can't run in on this match: the superstars in it AND the special guest referee
+function ewfInThisMatch33() {
+  const ids = (activeBookedMatch.participants || []).filter(Boolean).map(w => w.id);
+  const ref = activeBookedMatch.referee || (typeof pickedReferee !== 'undefined' ? pickedReferee : null);
+  if (ref && ref.id && /Special Guest Referee/i.test(activeBookedMatch.matchType || '')) ids.push(ref.id);
+  return ids;
+}
+window.ewfInThisMatch33 = ewfInThisMatch33;
+
 window.triggerManualLightsOutAmbush = function() {
   const allWrestlers = typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers().filter(w => typeof getInjuryRecord === 'function' && !getInjuryRecord(w.id)) : defaultWrestlers;
-  const matchIds = (activeBookedMatch.participants || []).map(w => w.id);
+  const matchIds = ewfInThisMatch33();
   let freeWrestlers = allWrestlers.filter(w => !matchIds.includes(w.id));
   if (freeWrestlers.length === 0) { alert("Nobody is free to run in right now!"); return; }
 
@@ -4305,8 +4323,10 @@ function executeLightsOutAmbush(attacker, isReturn = false, customMsg = null) {
 
         if (typeof unlockAchievement === 'function') {
           if (isReturn) unlockAchievement('back_from_dead');
-          else unlockAchievement('calling_backup');
+          else if (window.__ewfManualRunIn33) unlockAchievement('calling_backup');   // BATCH 33: only when Ellis calls the run-in himself
         }
+
+        window.__ewfManualRunIn33 = false;
 
         const banner = document.getElementById('ambushBanner');
         if (banner) {
@@ -4802,7 +4822,7 @@ window.showInterferenceMenu = function() {
 
 window.triggerSlambulanceInterference = function() {
   const allWrestlers = typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers().filter(w => typeof getInjuryRecord === 'function' && !getInjuryRecord(w.id)) : defaultWrestlers;
-  const matchIds = (activeBookedMatch.participants || []).map(w => w.id);
+  const matchIds = ewfInThisMatch33();
   const availableAttackers = allWrestlers.filter(w => !matchIds.includes(w.id));
   if (availableAttackers.length === 0) { alert("Nobody is free to run in right now!"); return; }
   const attacker = availableAttackers[Math.floor(Math.random() * availableAttackers.length)];
@@ -4817,7 +4837,7 @@ window.triggerSlambulanceInterference = function() {
 
 window.triggerRandomInterference = function() {
   const allWrestlers = typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers().filter(w => typeof getInjuryRecord === 'function' && !getInjuryRecord(w.id)) : defaultWrestlers;
-  const matchIds = (activeBookedMatch.participants || []).map(w => w.id);
+  const matchIds = ewfInThisMatch33();
   const availableAttackers = allWrestlers.filter(w => !matchIds.includes(w.id));
   if (availableAttackers.length === 0) { alert("Nobody is free to run in right now!"); return; }
   executeInterference(availableAttackers[Math.floor(Math.random() * availableAttackers.length)]);
@@ -4827,7 +4847,7 @@ window.showChooseAttackerList = function() {
   const container = document.getElementById('chooseAttackerList');
   const wrapper = document.getElementById('chooseAttackerContainer');
   const allWrestlers = typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers().filter(w => typeof getInjuryRecord === 'function' && !getInjuryRecord(w.id)) : defaultWrestlers;
-  const matchIds = (activeBookedMatch.participants || []).map(w => w.id);
+  const matchIds = ewfInThisMatch33();
   const availableAttackers = allWrestlers.filter(w => !matchIds.includes(w.id));
   if (availableAttackers.length === 0) { alert("Nobody is free to run in right now!"); return; }
 
@@ -4846,6 +4866,7 @@ window.showChooseAttackerList = function() {
 };
 
 function executeInterference(attacker) {
+  window.__ewfManualRunIn33 = true;   // BATCH 33: Ellis picked this one from the RUN-IN menu
   executeLightsOutAmbush(attacker, false);
 }
 
@@ -4862,7 +4883,6 @@ window.settleCurrentRivalry = function() {
       if (typeof removeRivalry === 'function') removeRivalry(currentRiv.id);
       if (typeof saveHistoryLog === 'function') saveHistoryLog(`🔥 FEUD SETTLED: ${currentPlayingWrestler.name.toUpperCase()} defeated ${lastMatchLoser.name.toUpperCase()} to end their rivalry!`, 'match');
       currentMatchSummary.feudStatus = "🔥 RIVALRY SETTLED";
-      if (typeof unlockAchievement === 'function') unlockAchievement('grudge_settler');
       setElDisplay('settleRivalryBtn', 'none');
       alert(`🔥 The feud between ${currentPlayingWrestler.name} and ${lastMatchLoser.name} is officially settled!`);
     }
@@ -4891,11 +4911,7 @@ window.selectSummaryRating = function(rating) {
       star.style.transform = 'scale(1)';
     }
   });
-
-  if (currentMatchSummary.rating === 5 && typeof unlockAchievement === 'function') {
-    unlockAchievement('five_star_standard');
-  }
-};
+};   // BATCH 33: Five-Star Standard is now earned when the 5 stars are confirmed, not when the pad fills them in
 
 function evaluatePostMatchRivalry(participants) {
   if (!participants || participants.length < 2) return null;
@@ -5238,18 +5254,9 @@ window.declareMatchWinner = function(resultData) {
   setElDisplay('videoCloseBtn', 'flex');
 
   const settleBtn = document.getElementById('settleRivalryBtn');
-  if (settleBtn && currentRiv && !isBloodFeudBlowoff) {
-    settleBtn.style.display = 'inline-block';
-    if (currentRiv.heat >= 3) {
-      settleBtn.innerText = "💀 SETTLE BLOOD FEUD BLOWOFF";
-      settleBtn.onclick = () => { if (typeof openBloodFeudShowdown === 'function') openBloodFeudShowdown(primaryWinnerObj, lastMatchLoser, currentRiv); };
-    } else {
-      settleBtn.innerText = "🔥 Settle Rivalry";
-      settleBtn.onclick = window.settleCurrentRivalry;
-    }
-  } else if (settleBtn) {
-    settleBtn.style.display = 'none';
-  }
+  // BATCH 33: this button sits on the MATCH IN PROGRESS screen, which has already closed by now, so it only ever turned up
+  // in the NEXT match and settled the wrong feud. Feuds are settled in the ring or in a blood feud showdown.
+  if (settleBtn) settleBtn.style.display = 'none';
 
   const locks = typeof getMandatoryLocks === 'function' ? getMandatoryLocks() : {};
   if (activeBookedMatch.isTitleMatch && activeBookedMatch.titleCode === 'ic' && locks.kotrIc) { if (typeof clearMandatoryLock === 'function') clearMandatoryLock('ic'); }
@@ -5423,7 +5430,7 @@ function displayVictoryTitleChyron(winner, isNew, titleName, isVacant = false, t
     shadowCol = 'rgba(255, 215, 0, 0.75)';
   } else {
     const defenseCount = typeof getTitleDefenseCount === 'function' ? getTitleDefenseCount(titleCode) : 0;
-    text = `★ ...AND STILL ${titleName.toUpperCase()}! (DEFENSE #${defenseCount}) ★`;
+    text = `★ ...AND STILL ${titleName.toUpperCase()}! (DEFENCE #${defenseCount}) ★`;
     
     if (titleCode === 'whc') { borderCol = '#ffd700'; textCol = '#ffd700'; shadowCol = 'rgba(255, 215, 0, 0.75)'; }
     else if (titleCode === 'ic') { borderCol = '#0088ff'; textCol = '#0088ff'; shadowCol = 'rgba(0, 136, 255, 0.75)'; }
@@ -5559,7 +5566,7 @@ window.skipToMatchSummary = function() {
 
   if (s.titleName) {
     if (s.titleWon) recapHTML += `<div style="color:#ffd700;">🏆 <strong>AND NEW:</strong> ${s.titleName.toUpperCase()}! (Reign Begins)</div>`;
-    else recapHTML += `<div style="color:#00ff66;">🏆 <strong>AND STILL:</strong> ${s.titleName.toUpperCase()}! (Defense #${finalDefenseCount})</div>`;
+    else recapHTML += `<div style="color:#00ff66;">🏆 <strong>AND STILL:</strong> ${s.titleName.toUpperCase()}! (Defence #${finalDefenseCount})</div>`;
   }
   if (s.referee) recapHTML += `<div>👔 <strong>SPECIAL GUEST REFEREE:</strong> ${s.referee}</div>`;
   if (s.interference) recapHTML += `<div style="color:#ff4444;">🚨 <strong>RINGSIDE INCIDENT:</strong> Ambush by ${s.interference.toUpperCase()}!</div>`;
@@ -5651,7 +5658,7 @@ window.confirmAndLogMatchSummary = function() {
     if (s.titleName && s.titleWon) {
       if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 NEW CHAMPION: ${winnerName} captured the ${s.titleName}!${matchDurationText}`, 'title-change', null, matchQuality);
     } else if (s.titleName) {
-      if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 TITLE RETAINED: ${winnerName} retained the ${s.titleName}! (Defense #${finalDefenseCount || 0})${matchDurationText}`, 'title-change', null, matchQuality);
+      if (typeof saveHistoryLog === 'function') saveHistoryLog(`🏆 TITLE RETAINED: ${winnerName} retained the ${s.titleName}! (Defence #${finalDefenseCount || 0})${matchDurationText}`, 'title-change', null, matchQuality);
     }
 
     const refTag = s.referee ? ` (Ref: ${s.referee})` : '';
@@ -5671,11 +5678,12 @@ window.confirmAndLogMatchSummary = function() {
     }
 
     // Sync Five-Star General stat & enforce 10/10 Classics unlock threshold
+    if (matchQuality === 5 && !/^🎲/.test(s.interference || '') && typeof unlockAchievement === 'function') unlockAchievement('five_star_standard');   // BATCH 33
     if (matchQuality === 5 && typeof getGMProfile === 'function' && typeof saveGMProfile === 'function') {
       const prof = getGMProfile();
       prof.stats = prof.stats || {};
       const confirmedFiveStars = (typeof getHistory === 'function')
-        ? getHistory().filter(h => h && (h.rating === 5 || (h.text && h.text.includes('★★★★★')))).length
+        ? getHistory().filter(ewfIsClassic33).length
         : ((prof.stats.fiveStars || 0) + 1);
       prof.stats.fiveStars = confirmedFiveStars;
       saveGMProfile(prof);
@@ -5720,6 +5728,10 @@ window.confirmAndLogMatchSummary = function() {
         
         if (window.activeShowSession.showKey === 'kotr' && curBout && curBout.order === 'MAIN EVENT') {
           if (typeof setKotrHolder === 'function') setKotrHolder(winnerId);
+          // BATCH 33: winning it in a show now means the same as winning the tournament on its own: a shot at the
+          // Intercontinental title, and the crown (js/20 plays the coronation before the show highlights)
+          try { if ((getTitleHolders() || {}).ic !== winnerId) localStorage.setItem('kotr_ic_mandatory', winnerId); } catch (e) {}
+          window.__ewfKotrCrown33 = s.winner;
           if (typeof unlockAchievement === 'function') unlockAchievement('crown_the_king');
           if (typeof saveHistoryLog === 'function') saveHistoryLog(`👑 KING OF THE RING: ${winnerName} won the tournament!`, 'match', winnerId, 5);
         }
@@ -6505,7 +6517,8 @@ window.loadAndPlayYouTube = function(url, isCashIn = false, hideMITB = false, is
   if (mitbUiBtn) {
     // BATCH 26 (Nicko): no cash-in by a briefcase holder who is already IN this match (John Cena was offered one)
     const holderInMatch = !!(mitbHolder && typeof activeBookedMatch !== 'undefined' && activeBookedMatch && (activeBookedMatch.participants || []).some(p => p && p.id === mitbHolder.id));
-    if (!hideMITB && mitbHolder && isPlayingActiveChamp && currentPlayingWrestler.id !== mitbHolder.id && !holderInMatch) {
+    const holderHurt33 = !!(mitbHolder && typeof getInjuryRecord === 'function' && getInjuryRecord(mitbHolder.id));   // BATCH 33: no cashing in from a hospital bed
+    if (!hideMITB && mitbHolder && isPlayingActiveChamp && currentPlayingWrestler.id !== mitbHolder.id && !holderInMatch && !holderHurt33) {
       mitbUiBtn.style.display = 'block';
       mitbUiBtn.innerText = `💼 CASH IN (${mitbHolder.name.toUpperCase()})!`;
       mitbUiBtn.onclick = (e) => {
@@ -6751,19 +6764,22 @@ function checkPostInjuryBoardroomDispatch() {
   setTimeout(() => {
     const titles = typeof getTitleHolders === 'function' ? getTitleHolders() : {};
     const injuries = typeof getInjuries === 'function' ? getInjuries() : [];
-    const injuredChamps = [titles.whc, titles.ic, titles.hardcore, titles.us, titles.tag1, titles.tag2].filter(Boolean);
-    const hasInjuredChamp = injuredChamps.some(id => injuries.some(inj => inj.id === id && inj.severity === 'major'));
+    // BATCH 33: straight to the meeting (CONVENE BOARD used to open the Universe, then needed pressing again there).
+    // Tag champions are left out: the Board has never had a meeting for them, so the button led nowhere.
+    const hurtCode = ['whc', 'ic', 'hardcore', 'us'].find(c => titles[c] && injuries.some(inj => inj.id === titles[c] && inj.severity === 'major'));
 
-    if (hasInjuredChamp) {
+    if (hurtCode) {
+      const hurtId = titles[hurtCode];
+      const hurtW = typeof getWrestlerById === 'function' ? getWrestlerById(hurtId) : null;
       if (typeof checkEmergencyBoardroomBanner === 'function') checkEmergencyBoardroomBanner();
       if (typeof showUniverseBulletin === 'function') {
         showUniverseBulletin({
           icon: '⚖️',
           kicker: 'BOARDROOM CRISIS',
           title: 'TITLE IN JEOPARDY',
-          body: 'A reigning champion has suffered critical trauma and is hospitalized. The Board of Directors must review the title status.',
-          confirmBtn: 'CONVENE BOARD ➔',
-          tab: 'titles'
+          body: `${hurtW ? hurtW.name : 'A champion'} is badly hurt and in hospital, so they can't defend the title. The Board of Directors want a meeting with you, GM!`,
+          confirmBtn: 'MEET THE BOARD ➔',
+          onConfirm: () => window.openBoardroomDecreeModal(hurtId, hurtCode, 'Major Medical Trauma')
         });
       }
     }
@@ -6790,7 +6806,7 @@ window.triggerSlambulanceEvacuation = function(loser, isMajor) {
     const duration = `${n26} WEEK${n26 === 1 ? '' : 'S'}`;   // BATCH 26: injuries are in weeks
     diag.innerHTML = `
       CLASSIFICATION: ${isMajor ? 'CRITICAL TRAUMA' : 'MINOR INJURY'}<br>
-      OFFICIAL MEDICAL SHELF: HOSPITALIZED FOR ${duration}!
+      OFFICIAL MEDICAL SHELF: IN HOSPITAL FOR ${duration}!
     `;
   }
 

@@ -10,7 +10,34 @@ How we work:
 
 ---
 
-## Batch 32 - in progress (from the full Level 1 to 20 test run, 21 Dec)
+## Batch 33 - pushed 22 Dec 2026 as V1.0 (fixes from Claude Code's full Level 1 to 20 play-through)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | DAD TOOLS MENU (Nicko, 22 Dec): one 🔐 DAD TOOLS button in the GM Office, one PIN, then a menu to pick from: backups, restore, pad test, level up, teases, mystery attack, rivalry and Hall of Fame ceremonies, intro video, walk downs, unlock everything, clear the history, reset the EWF (asks for the PIN again) and undo reset. Gone from Ellis's screens: EXPORT / RESTORE SAVE, DEV: UNLOCK ALL and the Dad row (GM Office), TEST CEREMONY and Clear All Logs (History), and the Grown-ups tab (EWF Universe). The full backup replaces the old EXPORT, which missed things; old EWF_Career_Save files can still be restored. Testing a Hall of Fame ceremony no longer saves it. js/20 (new), js/4, js/6, js/7, js/9, js/13, index.html | ✅ Done (22 Dec), in the folder |
+| 2 | FEWER HOSPITAL ESCAPES (Nicko, 22 Dec): there were about 10 in 131 matches. Now one roll a week for each injury (it was every match), much lower chances (5 to 20%, was 15 to 80%), at least 8 weeks between escapes, and only about 1 in 4 is let back on the roster early. Should be about 2 or 3 over the same stretch. js/11 | ✅ Done (22 Dec), in the folder |
+| 3 | ROYAL RUMBLE DEAD END: if the last superstar walked out to an empty ring there was nobody left to throw out, so the match couldn't finish. They now win it. js/5 | ✅ Done (22 Dec), in the folder |
+| 4 | 2 OUT OF 3 FALLS FINISHING TWICE: a late pad press after the second fall could end the match again. Falls lock once someone has 2, and every match starts 0-0. js/11 | ✅ Done (22 Dec), in the folder |
+| 5 | BOARD TAKING THE BELT OFF THE WRONG CHAMPION: the red meeting banner stayed up after the champion was fit or had lost the belt. It now clears itself, the Board checks who holds the title first, and MEET THE BOARD goes straight to the meeting. js/3, js/5 | ✅ Done (22 Dec), in the folder |
+| 6 | KING OF THE RING SHOW: winning it in the show's main event now gives the crown screen and the Intercontinental title shot, the same as the tournament. js/5, js/20 | ✅ Done (22 Dec), in the folder |
+| 7 | BRIEFCASE FROM A HOSPITAL BED: an injured Money in the Bank holder can't cash in. js/5 | ✅ Done (22 Dec), in the folder |
+| 8 | LIMO: YES makes the tag team straight away (it opened the Universe and needed saving). Team names read better too: TRIPLE H and STONE COLD keep their whole name. js/3, js/7 | ✅ Done (22 Dec), in the folder |
+| 9 | FIRE AND ICE BADGES show as soon as the app opens. js/20 | ✅ Done (22 Dec), in the folder |
+| 10 | WINS AND LOSSES: tag partners get their win, and guest referees and run-ins don't get a loss. Losing runs, the leaderboard, the Record Book and the 10-win streak trophy all use the same count now. js/3, js/4 | ✅ Done (22 Dec), in the folder |
+| 11 | GRAND SLAM TROPHY only counts belts really won (being booked in a title match used to count). js/4 | ✅ Done (22 Dec), in the folder |
+| 12 | 5-STAR CLASSICS: each match counts once. Title, briefcase and crown lines were counted again. js/3, js/4, js/5, js/12, js/19 | ✅ Done (22 Dec), in the folder |
+| 13 | SUPERSTAR CARDS: team names, #1 CONTENDER, RUMBLE WINNER and TITLE LOCK have their own line between the photo and the name, so belts and badges don't cover them. js/3, index.html | ✅ Done (22 Dec), in the folder |
+| 14 | MATCH SCREEN: the LEVEL, music and HOME buttons hide during matches and videos (they covered the X and the LIVE badge), RUN-IN stays inside the panel, and the white X hides during the Undertaker, Kane and DX teases. js/20, index.html | ✅ Done (22 Dec), in the folder |
+| 15 | BIG SCREENS WAIT THEIR TURN: the limo, the briefcase winner, press conferences and Blood Feud alerts no longer open on top of each other. js/3, js/20 | ✅ Done (22 Dec), in the folder |
+| 16 | ACHIEVEMENTS: Five-Star Standard comes when the 5 stars are confirmed (it fired when the pad filled them in), Calling for Backup only when Ellis calls the run-in, Grudge Settler only for winning the showdown. js/3, js/5, index.html | ✅ Done (22 Dec), in the folder |
+| 17 | GUEST REFEREE can't run in on the match they're refereeing. js/5 | ✅ Done (22 Dec), in the folder |
+| 18 | SETTLE RIVALRY button removed: it only turned up in the next match and settled the wrong feud. js/5 | ✅ Done (22 Dec), in the folder |
+| 19 | BRET'S MESSAGES: 'You're a natural, GM Ellis!' waits if something else is on screen, and a tip that's blocked is saved for next time. js/6 | ✅ Done (22 Dec), in the folder |
+| 20 | SMALL ONES: the EWF logo clip starts quicker, and UK spellings (Honours, Defences, Colour, in hospital). js/1, js/2, js/3, js/4, js/5, index.html | ✅ Done (22 Dec), in the folder |
+
+---
+
+## Batch 32 - pushed 22 Dec 2026 (commit 66885e7)
 
 | # | Item | Status |
 |---|------|--------|
