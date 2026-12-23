@@ -336,4 +336,49 @@
   // built straight away so the page never jumps. Refreshed once the rest of the app has set itself up
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   window.addEventListener('load', () => setTimeout(() => { next(); wrapWinner(); wrapVideos(); onOpen('mitbCoronationOverlay', money); onOpen('hofCeremonyOverlay', fireworks); }, 2000));   // after js/18 and js/20 have added theirs
+
+  /* ---------- 12-inch tablet fixes (Batch 35, 23 Dec run-through) ---------- */
+  const css34 = document.createElement('style');
+  css34.textContent = `
+    @media (min-width: 700px) { #ewfXmas h1 { font-size: clamp(2rem, 5.1vw, 4.4rem) !important; white-space: nowrap; } }
+    #ehSignOffBtn { position: sticky; bottom: 14px; z-index: 20; box-shadow: 0 -4px 34px 14px rgba(0,0,0,.85); }
+    @media (min-width: 1000px) { .bsb-fighter-name { max-width: 165px; } .bsb-faceoff-col > .bsb-fighter-name { max-width: none; } }
+  `;
+  document.head.appendChild(css34);
+
+  /* ---------- a reveal that was cut short plays again (Batch 35) ----------
+     A level counts as "seen" as soon as its screen opens. If the app is closed or refreshed before the reveal is
+     over, Ellis would never see it. So remember which reveal is open, and open it again next time (twice at most). */
+  const REVEAL = 'ewf_reveal_open';
+  const readReveal = () => { try { return JSON.parse(localStorage.getItem(REVEAL)); } catch (e) { return null; } };
+  const cut = readReveal();
+  const origLvl = window.triggerLevelUpSequence;
+  if (typeof origLvl === 'function' && !origLvl.__b35) {
+    const w = function (lvl) {
+      try {
+        const seen = JSON.parse(localStorage.getItem('ewf_acknowledged_levels') || '[]');
+        const was = readReveal();
+        if (!seen.includes(lvl)) localStorage.setItem(REVEAL, JSON.stringify({ level: lvl, tries: was && was.level === lvl ? was.tries : 0 }));
+      } catch (e) {}
+      return origLvl.apply(this, arguments);
+    };
+    w.__b35 = true; window.triggerLevelUpSequence = w; try { triggerLevelUpSequence = w; } catch (e) {}
+  }
+  let quiet = 0, holdReveal = !!cut;
+  setInterval(() => {
+    if (holdReveal || !localStorage.getItem(REVEAL)) { quiet = 0; return; }
+    if (window.ewfUnlockBusy && window.ewfUnlockBusy()) { quiet = 0; return; }
+    if (++quiet >= 5) { quiet = 0; localStorage.removeItem(REVEAL); }   // the reveal is over
+  }, 500);
+  if (cut) setTimeout(() => {
+    try {
+      const seen = JSON.parse(localStorage.getItem('ewf_acknowledged_levels') || '[]');
+      if (cut.level && (cut.tries || 0) < 2 && typeof getGMLevel === 'function' && getGMLevel() >= cut.level) {
+        localStorage.setItem('ewf_acknowledged_levels', JSON.stringify(seen.filter(l => l !== cut.level)));
+        localStorage.setItem(REVEAL, JSON.stringify({ level: cut.level, tries: (cut.tries || 0) + 1 }));
+        checkNextQueuedLevelUp();
+      } else localStorage.removeItem(REVEAL);
+    } catch (e) {}
+    holdReveal = false;
+  }, 2500);
 })();

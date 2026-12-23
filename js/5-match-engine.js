@@ -985,6 +985,37 @@ window.renderBookShowCardModal = function() {
 window.shuffleBout = function(idx) {
   if (!window.activeShowSession) return;
   const bout = window.activeShowSession.bouts[idx];
+  // BATCH 35: the King of the Ring final is always the two semi-final winners, so a reroll only changes the match type
+  if (bout && window.activeShowSession.showKey === 'kotr' && bout.order === 'MAIN EVENT') {
+    if ((bout.participants || []).filter(Boolean).length < 2) return;
+    const types34 = ['Normal Match', 'Submission Match', 'Falls Count Anywhere', 'Last Man Standing', '2 out of 3 Falls', 'Hardcore Match', 'Tables Match', 'Steel Cage Match']
+      .filter(t => t !== bout.matchType && !isMatchTypeLocked(t).locked);
+    bout.matchType = types34[Math.floor(Math.random() * types34.length)] || 'Normal Match';
+    try { const audio = typeof titleClinkSound !== 'undefined' ? titleClinkSound : new Audio('title_clink.mp3'); audio.currentTime = 0; audio.play().catch(() => {}); } catch (e) {}
+    renderBookShowCardModal();
+    return;
+  }
+  // BATCH 35: a reroll used to turn the Royal Rumble and Money in the Bank into an ordinary match. They stay what they
+  // are now, and only the line-up changes (when there's someone free who isn't in it yet)
+  if (bout && (bout.formatKey === 'rumble' || bout.formatKey === 'mitb')) {
+    const isRumble35 = bout.formatKey === 'rumble';
+    const now35 = (bout.participants || []).filter(Boolean);
+    const taken35 = window.activeShowSession.bouts.filter((b, i) => i !== idx).flatMap(b => (b.participants || []).map(p => p && p.id));
+    const fit35 = (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : [])
+      .filter(w => !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id)) && !taken35.includes(w.id));
+    const champ35 = isRumble35 ? null : ((typeof getTitleHolders === 'function' ? getTitleHolders() : {}) || {}).whc;   // the briefcase is a shot at the World Champion, so the champion stays out
+    const spare35 = fit35.filter(w => w.id !== champ35 && !now35.some(p => p.id === w.id)).sort(() => Math.random() - 0.5);
+    if (!spare35.length) {
+      alert(`Everyone who's free is already in ${isRumble35 ? 'the Royal Rumble' : 'Money in the Bank'}! Try rerolling one of the other matches.`);
+      return;
+    }
+    // at least one new face, then a random mix of the rest
+    const rest35 = [...now35, ...spare35.slice(1)].sort(() => Math.random() - 0.5).slice(0, Math.max(now35.length, 2) - 1);
+    bout.participants = [spare35[0], ...rest35].sort(() => Math.random() - 0.5);
+    try { const audio = typeof titleClinkSound !== 'undefined' ? titleClinkSound : new Audio('title_clink.mp3'); audio.currentTime = 0; audio.play().catch(() => {}); } catch (e) {}
+    renderBookShowCardModal();
+    return;
+  }
   // BATCH 24: rerolling the Survivor Series 3-on-3 picks new teams from everyone who's free
   if (bout && bout.formatKey === 'survivor' && typeof window.ewfMakeSurvivorBout === 'function') {
     const allW24 = (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : []).filter(w => !(typeof getInjuryRecord === 'function' && getInjuryRecord(w.id)));
@@ -2801,7 +2832,8 @@ function spinMysteryRouletteStaged() {
   }, 5000);
 
   T(() => {
-    const possibleFormats = [2, 3, 4];
+    // BATCH 35: never land on a match that needs more superstars than are signed and fit (it could be a Fatal 4-Way with two people)
+    const possibleFormats = [2, 3, 4].filter(n => n <= allWrestlers.length);
     const randomCount = possibleFormats[Math.floor(Math.random() * possibleFormats.length)];
     activeBookedMatch.formatCount = randomCount;
     activeBookedMatch.formatKey = randomCount === 2 ? '1v1' : randomCount === 3 ? 'triple' : 'fatal';

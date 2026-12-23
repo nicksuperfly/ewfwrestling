@@ -1179,7 +1179,13 @@
       const busy16 = () => unlockBusy() || (typeof window.ewfScreenBusy === 'function' && window.ewfScreenBusy());
       if (busy16()) {
         const started = Date.now();
+        // BATCH 35: a breaking storyline that is waiting its turn is dropped if Ellis has already started something else
+        // (it used to open on top of the next match, and its "match right now" button mixed the two matches together)
+        const inShow35 = !!window.activeShowSession;
+        const movedOn35 = () => !!args[2] && !inShow35 && (!!window.activeShowSession ||
+          (!unlockBusy() && ['videoModal', 'bookShowModal', 'bookShowCardModal'].some(visible)));
         const retry = () => {
+          if (movedOn35()) return;
           if (busy16() && Date.now() - started < 180000) return setTimeout(retry, 600);
           window.openStorylineModal(...args);
         };

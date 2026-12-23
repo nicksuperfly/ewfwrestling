@@ -224,7 +224,7 @@
     overlay('👑 CROWN YOUR WINNER!', `Who won by ${method.toUpperCase()}?`, crownOptions(), o => {
       st.method = method;
       o.fire();
-    }, [{ label: '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => { st.method = null; } }]);
+    }, [{ label: '↩ KEEP FIGHTING (PRESSED BY ACCIDENT)', cls: '', fn: () => { st.method = null; activeBookedMatch.__coWin = false; activeBookedMatch.__retainWhy = null; } }]);
   }
 
   function whoWonTheFall(method) {
@@ -249,6 +249,7 @@
       banner(`${w.name.toUpperCase()} WINS 2 FALLS!`, 'linear-gradient(180deg,#ffd700,#7a5a00)');
       setTimeout(() => window.declareMatchWinner({ isTagTeam: false, winner: w, losers: p.filter(x => x.id !== id) }), 900);
     } else {
+      activeBookedMatch.__coWin = false; activeBookedMatch.__retainWhy = null; { const st34 = matchState(); if (st34) st34.method = null; }   // BATCH 35: a DQ or count out FALL is over once it is counted; only the last fall decides the belt
       if (w) banner(`${w.name.toUpperCase()} WINS A FALL!`, 'linear-gradient(180deg,#ffd700,#7a5a00)');
       drawFalls();
     }

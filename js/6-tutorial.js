@@ -307,6 +307,15 @@
   window.ewfOpenChristmasWelcome = openChristmasWelcome;
   function maybeChristmas() {
     const st = getState();
+    // BATCH 35: the app was closed or refreshed part-way through the welcome, the walk downs or the tour, so Bret picks
+    // up where he left off (he used to vanish, and all his later tips with him)
+    if (st.xmasDone && !st.tourDone) {
+      const signed = (typeof getUnlockedWrestlers === 'function') ? getUnlockedWrestlers().length : 0;
+      if (st.broadcastIntroDone) setTimeout(startTour, 2000);   // let the page settle first, so his spotlight lands in the right place
+      else if (signed) setTimeout(window.ewfTutorialAfterSigning, 1100);
+      else setTimeout(bretCodeMessage, 2000);
+      return;
+    }
     if (st.xmasDone || st.broadcastIntroDone) return;
     const count = (typeof getUnlockedWrestlers === 'function') ? getUnlockedWrestlers().length : 0;
     if (count >= 2) return;

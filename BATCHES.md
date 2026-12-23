@@ -10,6 +10,24 @@ How we work:
 
 ---
 
+## Batch 35 - V1.2, on the batch-34 branch, 23 Dec 2026 (fixes from Claude Code's last run-through, Levels 1 to 16 and every show)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | KING OF THE RING FINAL (Nicko, 23 Dec): rerolling the final could swap out the two semi-final winners. A reroll of the final now only changes the match type. js/5 | ✅ Done (23 Dec), in the folder |
+| 2 | 2 OUT OF 3 FALLS TITLE MATCHES (Nicko, 23 Dec): one DQ or count out fall made the champion keep the belt even if they lost the next fall fair and square. Now only the deciding fall counts. js/11 | ✅ Done (23 Dec), in the folder |
+| 3 | ELIMINATION MATCHES (Nicko, 23 Dec): tapping the winner while the 1-2-3 was still playing brought up WHO GOT ELIMINATED? over the celebration, and could count the match twice. js/12 | ✅ Done (23 Dec), in the folder |
+| 4 | SIGN OFF BUTTON (Nicko, 23 Dec): it sat just below the screen on a 12-inch tablet after a show. It now stays on screen. js/21 | ✅ Done (23 Dec), in the folder |
+| 5 | CHRISTMAS WELCOME (Nicko, 23 Dec): the second tree dropped onto its own line on the tablet. Now all on one line. js/21 | ✅ Done (23 Dec), in the folder |
+| 6 | LONG NAMES (Nicko, 23 Dec): THE UNDERTAKER and TO BE DETERMINED were cut short on show cards. js/21 | ✅ Done (23 Dec), in the folder |
+| 7 | MYSTERY MATCH (Nicko, 23 Dec): with only 2 or 3 superstars signed, the lever could land on a Fatal 4-Way or Triple Threat without enough people. It now only picks matches there are enough fit superstars for. js/5 | ✅ Done (23 Dec), in the folder |
+| 8 | STORYLINE OVER A LIVE MATCH (Nicko, 23 Dec): a storyline waiting for an achievement to clear could open on top of the next match if Ellis had already started one, and its match button mixed the two together. Now it's skipped if he has moved on. js/7 | ✅ Done (23 Dec), in the folder |
+| 9 | REROLLING THE RUMBLE AND MONEY IN THE BANK (Nicko, 23 Dec): a reroll turned them into an ordinary match. They now stay what they are and only the line-up changes. If everyone is already in, a message says so. The World Champion still stays out of Money in the Bank. js/5 | ✅ Done (23 Dec), in the folder |
+| 10 | CUT-SHORT REVEALS (Nicko, 23 Dec): closing or refreshing the app during a level-up lost the reveal for good. It now plays again next time (twice at most). js/21 | ✅ Done (23 Dec), in the folder |
+| 11 | BRET COMES BACK (Nicko, 23 Dec): closing or refreshing during the Christmas welcome, the commentator walk downs or the tour made Bret vanish, with all his later tips. He now picks up where he left off. js/6 | ✅ Done (23 Dec), in the folder |
+
+---
+
 ## Batch 34 - V1.1, on the batch-34 branch, going to the test address 22 Dec 2026 (the bits Nicko liked from the V2 try-out)
 
 | # | Item | Status |
