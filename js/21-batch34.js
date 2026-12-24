@@ -382,3 +382,27 @@
     holdReveal = false;
   }, 2500);
 })();
+
+/* BATCH 36: FULL SCREEN ON THE TABLET
+   js/5 asks for full screen when a finger lands, which the browser refuses, and then never asks again.
+   So on a touchscreen, ask when the finger lifts, on any tap where the game isn't already filling the screen. */
+(function () {
+  if (window.__b36Fill || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  const root = document.documentElement;
+  if (!root.requestFullscreen) return;
+  window.__b36Fill = true;
+  const sideways = () => { try { const p = screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  const fill = () => {
+    if (document.fullscreenElement) return;
+    try { root.requestFullscreen({ navigationUI: 'hide' }).then(sideways).catch(() => {}); } catch (e) {}
+  };
+  // a moment later, so a match video that wants the screen on this tap gets it first
+  document.addEventListener('touchend', () => setTimeout(fill, 60), { capture: true, passive: true });
+  // closing a video leaves full screen: go back to the full screen game, not to the browser's tabs
+  const exit = document.exitFullscreen;
+  document.exitFullscreen = function () {
+    if (document.fullscreenElement === root) return Promise.resolve();
+    return exit.apply(document, arguments);
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !document.hidden) setTimeout(fill, 60); });
+})();

@@ -10,7 +10,17 @@ How we work:
 
 ---
 
-## Batch 35 - V1.2, on the batch-34 branch, 23 Dec 2026 (fixes from Claude Code's last run-through, Levels 1 to 16 and every show)
+## Batch 36 - on the batch-34 branch, ready to push 24 Dec 2026 (full screen on Ellis's tablet)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | FULL SCREEN ON THE TABLET (Nicko, 24 Dec): opened from a Chrome shortcut, the game never filled the screen. It asked when a finger landed, which Chrome refuses, and never asked again. It now asks when the finger lifts, turns landscape, and goes back to full screen after a video closes. Tried on Ellis's tablet: full screen on the first tap. js/21 | ✅ Done (24 Dec), in the folder |
+
+Good to know: the INSTALLED app (Chrome's "Install") often ignores taps on Ellis's Xiaomi tablet. The tablet stops the game's window coming to the front. It isn't a bug in the game, and turning animations off or reinstalling didn't help. Use Chrome's "Create shortcut" instead.
+
+---
+
+## Batch 35 - V1.2, on the batch-34 branch, pushed 23 Dec 2026 (commit 1bd69b7), live on ewfwrestling.netlify.app (fixes from Claude Code's last run-through, Levels 1 to 16 and every show)
 
 | # | Item | Status |
 |---|------|--------|
