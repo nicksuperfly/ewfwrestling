@@ -1042,17 +1042,10 @@
   const ATT_KEY = 'ewf_injury_attackers';
   // BATCH 26 (Nicko): injuries are now in weeks (a show, or one match on its own). Weeks left -> chance in each live
   // match the attacker is in. Not in the week they got hurt.
-  // BATCH 33 (Nicko: too many hospital escapes, about 10 in 131 matches): much rarer, so it's a shock when it happens.
-  //  - one roll a WEEK for each injury (it used to roll again in every match on the show)
-  //  - much smaller chances, and nobody else can escape for 8 weeks after the last one
-  //  - most of them get dragged back to hospital still injured; only about 1 in 4 is let back on the roster early
-  const CHANCE = { 4: 0.05, 3: 0.10, 2: 0.15, 1: 0.20 };
-  const ROGUE = { 4: 0.15, 3: 0.20, 2: 0.25, 1: 0.30 };
-  const ESCAPE_GAP = 8, ESCAPE_KEY = 'ewf_hospital_escape_wk', ROLL_KEY = 'ewf_hospital_rolls';
-  const weekNow = () => (typeof window.ewfWeekNo === 'function' ? window.ewfWeekNo() : 0);
-  const escapeTooSoon = () => { const l = parseInt(localStorage.getItem(ESCAPE_KEY) || '', 10); return !isNaN(l) && weekNow() >= l && weekNow() - l < ESCAPE_GAP; };
-  const rolledThisWeek = id => { let m = {}; try { m = JSON.parse(localStorage.getItem(ROLL_KEY) || '{}') || {}; } catch (e) {} if (m[id] === weekNow()) return true; m[id] = weekNow(); try { localStorage.setItem(ROLL_KEY, JSON.stringify(m)); } catch (e) {} return false; };
-  try { ['ewf_hospital_escape_wk', 'ewf_hospital_rolls'].forEach(k => { if (typeof EWF_BACKUP_KEYS !== 'undefined' && !EWF_BACKUP_KEYS.includes(k)) EWF_BACKUP_KEYS.push(k); }); } catch (e) {}
+  // BATCH 37 (Nicko, 26 Dec): back to the odds from before Batch 33. Ellis mostly plays single matches, so weeks fly by and
+  // the rarer escapes hardly ever happened. No weekly limit and no 8 week gap any more.
+  const CHANCE = { 4: 0.15, 3: 0.30, 2: 0.50, 1: 0.80 };
+  const ROGUE = { 4: 0.20, 3: 0.20, 2: 0.50, 1: 0.70 };
   const attackers = () => { try { return JSON.parse(localStorage.getItem(ATT_KEY) || '{}'); } catch (e) { return {}; } };
   const saveAttackers = m => { try { localStorage.setItem(ATT_KEY, JSON.stringify(m)); } catch (e) {} };
   const wById = id => (typeof getUnlockedWrestlers === 'function' ? getUnlockedWrestlers() : []).find(w => w.id === id) || null;
@@ -1094,14 +1087,12 @@
     activeBookedMatch.__b15Interf = serial16;
     plan = null;
     if (fmt() === 'rumble') return;
-    if (escapeTooSoon()) return;   // BATCH 33
     const ids = (activeBookedMatch.participants || []).filter(Boolean).map(p => p.id);
     const map = attackers();
     const injuries = (typeof getInjuries === 'function' ? getInjuries() : []) || [];
     const doneMap = interfered();
     const cands = injuries.filter(i => i && i.severity === 'major' && map[i.id] && ids.includes(map[i.id]) && !ids.includes(i.id) && CHANCE[i.remaining] && !i.fresh && !doneMap[i.id]); // BATCH 16 ITEM 9: once per injury
     for (const inj of cands.sort(() => Math.random() - 0.5)) {
-      if (rolledThisWeek(inj.id)) continue;   // BATCH 33: one roll a week each
       if (Math.random() < CHANCE[inj.remaining]) {
         plan = { victimId: inj.id, attackerId: map[inj.id], remaining: inj.remaining, at: 30 + Math.floor(Math.random() * 31), rogue: Math.random() < ROGUE[inj.remaining], match: activeBookedMatch };
         break;
@@ -1151,7 +1142,6 @@
     if (!v || !a) return;
     isRunInActive = true;
     markInterfered(v.id);
-    try { localStorage.setItem(ESCAPE_KEY, String(weekNow())); } catch (e) {}   // BATCH 33
     try { if (typeof currentMatchSummary !== 'undefined' && currentMatchSummary) currentMatchSummary.interference = `${v.name} (REVENGE)`; } catch (e) {}
     try { localStorage.setItem(REVEAL_KEY, JSON.stringify({ v: v.id, a: a.id, rogue: !!pl.rogue })); } catch (e) {}
     badBlood(v, a, 'came back from injury to get revenge');

@@ -10,7 +10,17 @@ How we work:
 
 ---
 
-## Batch 36 - on the batch-34 branch, ready to push 24 Dec 2026 (full screen on Ellis's tablet)
+## Batch 37 - on the batch-34 branch, not pushed yet (first fixes after Christmas Day)
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | HOSPITAL ESCAPES BACK TO THE OLD ODDS (Nicko, 26 Dec): Ellis mostly plays single matches, so weeks fly by and the Batch 33 odds made escapes too rare. Back to 15, 30, 50 and 80% (4, 3, 2 and 1 weeks left), and 20, 20, 50 and 70% of those are let back on the roster early. No one-roll-a-week limit and no 8 week gap. Still one escape per injury, and never in the week they got hurt. js/11 | ✅ Done (26 Dec), in the folder |
+| 2 | HANDICAP LINE-UP (Ellis, 26 Dec): the line-up on Choose Your Match read A VS B VS C, like a triple threat. It now reads A VS B & C. Mystery Match had no VS at all, and now shows the same. js/5 | ✅ Done (26 Dec), in the folder |
+| 3 | TAG AND SURVIVOR LINE-UPS (26 Dec): the same mix-up, with VS between partners. Now A & B VS C & D, including tag matches from a storyline. js/3, js/5, js/7 | ✅ Done (26 Dec), in the folder |
+
+---
+
+## Batch 36 - on the batch-34 branch, pushed 24 Dec 2026 (commit a543fcd), live on ewfwrestling.netlify.app (full screen on Ellis's tablet)
 
 | # | Item | Status |
 |---|------|--------|

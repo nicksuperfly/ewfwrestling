@@ -2648,6 +2648,20 @@ window.openSuperstarPickerForRef = function() {
 
 window.closeSlotPickerModal = function() { setElDisplay('slotPickerModal', 'none'); };
 
+// BATCH 37 (Ellis): partners get "&" between them and the two sides get "VS", so a handicap match doesn't look like a
+// triple threat. Returns the divider that goes after person number idx (0 = first).
+window.ewfVsDivider = function(formatKey, idx, count) {
+  const mates = formatKey === 'handicap' ? idx >= 1
+    : formatKey === 'tag' ? idx !== 1
+    : formatKey === 'survivor' ? idx !== Math.floor(count / 2) - 1
+    : false;
+  const d = document.createElement('div');
+  d.className = 'vs-divider';
+  d.innerText = mates ? '&' : 'VS';
+  if (mates) d.style.color = '#ffd700';
+  return d;
+};
+
 window.confirmHandpickLineup = function() {
   if (pickedParticipants.some(w => w === null)) { alert("Pick a superstar for every spot!"); return; }
   if (activeBookedMatch.matchType === 'Special Guest Referee' && !pickedReferee) { alert("Pick a Special Guest Referee for this match!"); return; }
@@ -2685,10 +2699,8 @@ window.confirmHandpickLineup = function() {
       }, idx * 800);
 
       if (idx < quickMatchQueue.length - 1) {
-        const vsBlock = document.createElement('div');
-        vsBlock.className = 'vs-divider';
+        const vsBlock = window.ewfVsDivider(activeBookedMatch.formatKey, idx, quickMatchQueue.length);   // BATCH 37
         vsBlock.style.animationDelay = `${(idx * 0.8) + 0.4}s`;
-        vsBlock.innerText = (activeBookedMatch.formatKey === 'tag' && idx === 1) ? 'VS (TAG TEAM)' : 'VS';
         listContainer.appendChild(vsBlock);
       }
     });
@@ -2905,7 +2917,9 @@ function spinMysteryRouletteStaged() {
         card.style.animationDelay = `${idx * 0.8}s`;
         card.innerHTML = `<img src="${w.image}" alt="${w.name}" onerror="handleImgError(this, '${w.id}')"><div>${w.name}</div>`;
         listContainer.appendChild(card);
-        
+        // BATCH 37 (Ellis): 1 VS 2 & 3, so it can't be mistaken for a triple threat
+        if (activeBookedMatch.formatKey === 'handicap' && idx < activeBookedMatch.participants.length - 1) listContainer.appendChild(window.ewfVsDivider('handicap', idx, 3));
+
         T(() => {
           try {
             const slam = typeof matchCardSlamSound !== 'undefined' ? matchCardSlamSound : new Audio('match_card_slam.mp3');

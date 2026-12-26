@@ -3972,10 +3972,7 @@ function launchStorylineMatch() {
       wBlock.innerHTML = `<img src="${w.image}" alt="${w.name}" onerror="handleImgError(this, '${w.id}')"><div>${w.name}</div>`;
       listContainer.appendChild(wBlock);
       if (idx < quickMatchQueue.length - 1) {
-        const vsBlock = document.createElement('div');
-        vsBlock.className = 'vs-divider';
-        vsBlock.innerText = (activeBookedMatch.formatKey === 'tag' && idx === 1) ? 'VS (TAG TEAM)' : 'VS';
-        listContainer.appendChild(vsBlock);
+        listContainer.appendChild(window.ewfVsDivider(activeBookedMatch.formatKey, idx, quickMatchQueue.length));   // BATCH 37
       }
     });
   }

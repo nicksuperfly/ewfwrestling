@@ -2248,7 +2248,7 @@
                 storyBypassIds = ps.map(w => w.id);
                 quickMatchQueue = [...ps];
                 const list = document.getElementById('qmWrestlersList');
-                if (list) list.innerHTML = ps.map((w, i) => `<div class="vs-wrestler"><img src="${w.image}" alt="${w.name}" onerror="handleImgError(this, '${w.id}')"><div>${w.name}</div></div>${i < 3 ? `<div class="vs-divider">${i === 1 ? 'VS (TAG TEAM)' : 'VS'}</div>` : ''}`).join('');
+                if (list) list.innerHTML = ps.map((w, i) => `<div class="vs-wrestler"><img src="${w.image}" alt="${w.name}" onerror="handleImgError(this, '${w.id}')"><div>${w.name}</div></div>${i < 3 ? window.ewfVsDivider('tag', i, 4).outerHTML : ''}`).join('');   // BATCH 37
               }
             } catch (e) { console.warn(e); }
           } },
